@@ -1,0 +1,1279 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fa } from './tessera'
+import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
+import { TestsPane, type Running } from './Tests'
+import { counted, taskPass, RUN_MS } from './testrun'
+import { Stage, SelfVideo, type Cue } from './Stage'
+import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
+import { runTests } from './sandbox'
+import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
+import { dictationSupported, useDictation } from './dictation'
+
+type Phase = 'hello' | 'coding' | 'wrap' | 'done'
+type IvyState = 'speaking' | 'listening' | 'quiet'
+// The thread in the Ivy pane: what Ivy said, what the candidate said or typed, and what happened in the workspace.
+type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
+// What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
+type Spot = 'self' | 'call' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
+
+// The project task is independent work: Ivy does not hint or comment until the candidate submits.
+const SILENT = true
+// Every fixed line Ivy says, fetched from ElevenLabs ahead of time so nothing waits on the network.
+// The opening: Ivy greets the candidate, says what she is and what kind of interview this is, asks one
+// general question, and only then moves to the coding part.
+const GREET = `Hi ${CANDIDATE.first}, I'm Ivy. Welcome to your interview with ${COMPANY} for the ${ROLE.toLowerCase()} role.`
+const AI_NOTE = 'I am an AI agent, and I run this interview. It is a coding interview: you work in a real workspace, and I ask you a few questions along the way.'
+const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
+const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
+const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
+// What the candidate would say about themselves; the demo and the flow control use it.
+const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
+const LINES = [
+  GREET,
+  AI_NOTE,
+  ASK_INTRO,
+  THANKS,
+  TO_CODING,
+  'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
+  'It opens in your workspace now, as the first file.',
+  'This is your workspace. I am on the line the whole session: talk to me, or type in the box below.',
+  'On the left are the project files. The README is the brief; everything you need is in it.',
+  'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
+  'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
+  'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
+  'The workspace is yours. I will check in after each step.',
+  'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
+  'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
+  'How did you verify that the result works?',
+  'And what would you improve next, and why?',
+  `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`,
+]
+// The code a run is about: everything the tests can see.
+const codeOf = (files: File[]) => files.filter((f) => f.language === 'javascript').map((f) => `${f.name}\n${f.value}`).join('\n')
+const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const mmss = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
+
+// The task in Replit's shape: Ivy in the agent pane on the left, the workspace in the middle, files on the
+// right. Ivy drives the script; the candidate works and answers. With `demo` on, the candidate's part is
+// played too, so the whole session records as a video.
+// The presenter's bar stays open when Previous opens the session again.
+let barOpen = false
+// The session can open at any step of the flow (see FLOW): the state a candidate would have reached by then
+// is put in place. The flow control's Previous uses it, and so do `?at=task` and `?at=wrap`.
+const filesAt = (step: number): File[] => {
+  // Tickets fixed before this step: ticket 1 by step 9, ticket 2 by step 10, all three from step 11 on.
+  const fixed = Math.max(0, Math.min(step - 8, TASKS.length))
+  let code = STARTER.find((f) => f.name === DEMO_FILE)!.value
+  for (const edits of DEMO_EDITS.slice(0, fixed)) for (const e of edits) code = code.replace(e.find, () => e.replace)
+  return fixed ? STARTER.map((f) => (f.name === DEMO_FILE ? { ...f, value: code } : f)) : STARTER
+}
+
+export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: number; t0?: number; onBack?: (step: number, clock: number) => void }) {
+  // `?at=task` opens straight into the unlocked workspace, `?at=wrap` at the questions, `?at=9` at step 9 of the
+  // flow: for checking parts without playing what comes before.
+  const jump = new URLSearchParams(window.location.search).get('at')
+  // The step the session opens at; 0 is the Join screen.
+  const start = from ?? (jump === 'wrap' ? 12 : jump === 'task' ? 5 : Math.max(0, Math.min(Number(jump) || 0, 13)))
+  const [phase, setPhase] = useState<Phase>(start >= 13 ? 'done' : start >= 12 ? 'wrap' : start >= 4 ? 'coding' : 'hello')
+  const [files, setFiles] = useState<File[]>(() => filesAt(start))
+  const [active, setActive] = useState(start >= 8 ? TESTS : start >= 7 ? PREVIEW : start >= 6 ? TERMINAL : 'README.md')
+  // From step 8 on there is a run behind the candidate; it is made on the way in.
+  const [seeding, setSeeding] = useState(start >= 8)
+  const [run, setRun] = useState<RunResult | null>(null)
+  // A run in progress in the Tests tab; the result lands in `run` when its last step is done.
+  const [running, setRunning] = useState<Running | null>(null)
+  const pendingRun = useRef<Promise<RunResult> | null>(null)
+  // Ends the on-screen part of a run at once, for the flow control.
+  const finishRun = useRef<(() => void) | null>(null)
+  // The last finished run: the task the candidate was on, and the code it ran against.
+  const [last, setLast] = useState<{ result: RunResult; taskAt: number; code: string } | null>(null)
+  // Tasks go in order: the candidate is on this one until it passes and they proceed.
+  const [taskAt, setTaskAt] = useState(Math.max(0, Math.min(start - 9, TASKS.length - 1)))
+  const taskAtRef = useRef(taskAt)
+  taskAtRef.current = taskAt
+  const lastRef = useRef(last)
+  lastRef.current = last
+  // From scratch: the steps the candidate has completed, in the sandbox's own terms.
+  const [installed, setInstalled] = useState(start >= 6)
+  const [devRunning, setDevRunning] = useState(start >= 7)
+  const [committed, setCommitted] = useState(false)
+  const script = useRef<((cmd: string) => void) | null>(null)
+  const [ivy, setIvy] = useState<IvyState>('quiet')
+  const ivyRef = useRef<IvyState>('quiet')
+  ivyRef.current = ivy
+  const [caption, setCaption] = useState('')
+  const [lines, setLines] = useState<Line[]>([])
+  const [spot, setSpot] = useState<Spot>(null)
+  const [submitted, setSubmitted] = useState(start >= 12)
+  const [confirm, setConfirm] = useState(false)
+  const [openTask, setOpenTask] = useState<string | null>(null)
+  // The steps are one line of progress; the list opens on a click.
+  const [stepsOpen, setStepsOpen] = useState(false)
+  const [chatOpen, setChatOpen] = useState(true)
+  const [leaving, setLeaving] = useState(false)
+  const startedAt = useRef(t0 ?? Date.now())
+  // Below 1100px the files pane goes; the tree is reachable through the tabs.
+  const [narrow, setNarrow] = useState(window.innerWidth < 1100)
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 1100)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const [chat, setChat] = useState('')
+  const [micOn, setMicOn] = useState(true)
+  // While Ivy listens and the mic is on, speech lands in the message box; the candidate sends when ready.
+  const typedBase = useRef('')
+  const hearing = ivy === 'listening' && !demo && micOn && dictationSupported()
+  useDictation(hearing, (final, interim) => {
+    const base = typedBase.current
+    const spoken = [final, interim].filter(Boolean).join(' ')
+    setChat(base ? (spoken ? `${base} ${spoken}` : base) : spoken)
+  })
+  useEffect(() => {
+    if (ivy === 'listening') typedBase.current = ''
+  }, [ivy])
+  const [offline, setOffline] = useState(false)
+  const listenResolve = useRef<((text?: string) => void) | null>(null)
+  // What the candidate would answer to the question Ivy is waiting on; the flow control sends it.
+  const demoAnswerRef = useRef('')
+  // The workspace unlocks once Ivy has shown it.
+  const [started, setStarted] = useState(start >= 5)
+  // Nothing plays until the candidate joins; demo too, one click.
+  const [joined, setJoined] = useState(from !== undefined && from >= 1)
+  // The workspace walkthrough shows the whole workspace; the part Ivy is talking about and the parts
+  // she has finished are at full strength, the parts still to come are dimmed. The set holds the parts reached so
+  // far; null = no walkthrough, everything at full strength.
+  const [reveal, setReveal] = useState<Set<string> | null>(start >= 5 ? null : new Set())
+  const bring = (part: string) => setReveal((r) => (r ? new Set(r).add(part) : r))
+  // fr keeps the part's frame at full strength and dims what is inside it; rv dims the whole element.
+  const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
+  const rv = (part: string) => `transition-opacity duration-300 ${!reveal || reveal.has(part) ? 'opacity-100' : 'opacity-40'}`
+  const [cue, setCue] = useState<Cue | null>(null)
+  // The README card stays on screen for a moment after the workspace comes up, then fades over the editor.
+  const [handoff, setHandoff] = useState(false)
+  useEffect(() => {
+    if (!handoff) return
+    const t = window.setTimeout(() => setHandoff(false), 700)
+    return () => window.clearTimeout(t)
+  }, [handoff])
+  // The candidate's own camera, shown on the stage.
+  const [selfStream, setSelfStream] = useState<MediaStream | null>(null)
+  useEffect(() => {
+    if (!joined) return
+    let st: MediaStream | undefined
+    navigator.mediaDevices?.getUserMedia({ video: { width: 480 }, audio: false }).then((m) => ((st = m), setSelfStream(m))).catch(() => {})
+    return () => st?.getTracks().forEach((t) => t.stop())
+  }, [joined])
+  // The v bar: mute Ivy, skip the intro, skip the walkthrough. `skip` makes every remaining line of that part return at once.
+  const [bar, setBarState] = useState(barOpen)
+  const setBar = (f: (v: boolean) => boolean) => setBarState((v) => (barOpen = f(v)))
+  const barRef = useRef(false)
+  barRef.current = bar
+  const [muted, setMutedState] = useState(isMuted())
+  const [paused, setPausedState] = useState(isPaused())
+  const pause = (v: boolean) => (setPaused(v), setPausedState(v))
+  const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
+  // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `asked` is the question on screen
+  // while the candidate answers on the stage; `heard` is the answer, shown for a moment once it is in.
+  const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
+  const [asked, setAsked] = useState('')
+  const [heard, setHeard] = useState('')
+  const lastActivity = useRef(Date.now())
+  const filesRef = useRef(files)
+  filesRef.current = files
+  const alive = useRef(true)
+  const threadEnd = useRef<HTMLDivElement>(null)
+
+  // The preview can open in a window of its own; it reads the files from here.
+  useEffect(() => {
+    try {
+      localStorage.setItem('ivy-files', JSON.stringify(files))
+    } catch {
+      /* storage off */
+    }
+  }, [files])
+  useEffect(() => {
+    alive.current = true
+    elevenReady().then((ok) => {
+      if (ok) void prefetchAll(LINES)
+    })
+    return () => ((alive.current = false), stopSpeaking(), setPaused(false))
+  }, [])
+  useEffect(() => {
+    const off = () => setOffline(true)
+    const on = () => setOffline(false)
+    window.addEventListener('offline', off)
+    window.addEventListener('online', on)
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'o' && (e.metaKey || e.ctrlKey)) (e.preventDefault(), setOffline((v) => !v))
+      const el = e.target as HTMLElement | null
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || !!el.closest('.monaco-editor'))
+      if (e.key === 'v' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) setBar((v) => !v)
+      if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && barRef.current) flowRef.current?.go()
+      if (e.key === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && barRef.current) backRef.current()
+    }
+    window.addEventListener('keydown', key)
+    return () => (window.removeEventListener('offline', off), window.removeEventListener('online', on), window.removeEventListener('keydown', key))
+  }, [])
+  useEffect(() => {
+    threadEnd.current?.scrollIntoView({ block: 'end' })
+  }, [lines, caption])
+
+  const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
+
+  // Ivy says a line: the text streams in with the voice, and stays in the thread when done.
+  const say = useCallback(async (text: string) => {
+    if (!alive.current || skip.current) return
+    setIvy('speaking')
+    setCaption('')
+    await speak(text, (upto) => setCaption(text.slice(0, upto)))
+    if (!alive.current) return
+    if (!skip.current) add('ivy', text)
+    setCaption('')
+  }, [])
+
+  // Ivy waits for the candidate. Live: the candidate speaks (the words land in the box) or types, then presses Send.
+  // Demo: the candidate's answer arrives on its own.
+  const listen = useCallback(
+    async (demoAnswer: string, demoAfter = 3000): Promise<string | undefined> => {
+      if (!alive.current) return
+      setIvy('listening')
+      if (demo) {
+        await wait(demoAfter)
+        if (!alive.current) return
+        add('you', demoAnswer)
+        await wait(600)
+        setIvy('quiet')
+        return demoAnswer
+      }
+      demoAnswerRef.current = demoAnswer
+      const said = await new Promise<string | undefined>((resolve) => {
+        listenResolve.current = (text) => {
+          if (text) add('you', text)
+          listenResolve.current = null
+          resolve(text)
+        }
+      })
+      setIvy('quiet')
+      return said
+    },
+    [demo],
+  )
+
+  const show = useCallback(async (s: Spot, text: string) => {
+    if (s === 'call' || s === 'controls' || s === 'tasks') setChatOpen(true)
+    setSpot(s)
+    await say(text)
+    setSpot(null)
+  }, [say])
+
+  // The played candidate, shown move by move: a pointer that travels to what they click, a caret where they
+  // type, and time to read in between. `hurry` (Speed up, in the v bar) cuts the waits of the step in hand.
+  const hand = useRef<Hand | null>(null)
+  const [acting, setActingState] = useState(false)
+  const actingRef = useRef(false)
+  const setActing = (v: boolean) => ((actingRef.current = v), setActingState(v))
+  const [ptr, setPtr] = useState<{ x: number; y: number; ms: number } | null>(null)
+  const [ptrClick, setPtrClick] = useState(0)
+  const hurry = useRef(false)
+  const pace = (ms: number) => wait(hurry.current ? Math.min(ms, 30) : ms)
+  const moveTo = async (x: number, y: number, ms = 700) => {
+    if (!alive.current) return
+    const go = hurry.current ? 120 : ms
+    setPtr({ x, y, ms: go })
+    await wait(go + 80)
+  }
+  const find = (sel: string) => document.querySelector<HTMLElement>(sel)
+  const pointAt = async (el: Element | null, ms?: number) => {
+    if (!el) return false
+    const r = el.getBoundingClientRect()
+    await moveTo(r.left + r.width / 2, r.top + r.height / 2, ms)
+    return true
+  }
+  const press = async (el: Element | null) => {
+    if (!(await pointAt(el))) return false
+    await pace(180)
+    setPtrClick((n) => n + 1)
+    await pace(320)
+    return true
+  }
+  // A tab in the strip; if it is closed, the file's row in the tree.
+  const openTab = async (name: string) => {
+    if (!(await press(find(`[data-act="tab:${name}"]`)))) await press(find(`[data-spot="file:${name}"]`))
+    setActive(name)
+    await pace(700)
+  }
+  const pressRun = async () => {
+    await press(find('[data-act="run"]'))
+    hurry.current = false
+    return doRunRef.current()
+  }
+  // A command in Terminal 1, a key at a time, then Enter.
+  const typeCmd = async (cmd: string) => {
+    if (actingRef.current) return
+    setActing(true)
+    try {
+      await openTab(TERMINAL)
+      await pointAt(document.getElementById(`term-${TERMINAL}`), 500)
+      setPtrClick((n) => n + 1)
+      await pace(400)
+      for (let n = 1; n <= cmd.length; n++) {
+        hand.current?.typeCmd(cmd.slice(0, n))
+        await pace(70 + Math.random() * 60)
+      }
+      await pace(500)
+      hand.current?.typeCmd('')
+      script.current?.(cmd)
+    } finally {
+      hurry.current = false
+      setActing(false)
+      setPtr(null)
+    }
+  }
+  // The candidate reads the ticket in the README: the file opens, scrolls to the ticket, the pointer follows the text.
+  const readTicket = async (i: number) => {
+    await openTab('README.md')
+    const h = Array.from(document.querySelectorAll<HTMLElement>('[data-spot="editor"] h3')).find((el) => el.textContent?.startsWith(`Ticket ${i + 1}`))
+    if (!h) return
+    h.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    await pace(900)
+    const r = h.getBoundingClientRect()
+    await moveTo(r.left + 60, r.top + r.height / 2, 600)
+    await pace(1300)
+    await moveTo(r.left + 320, r.top + r.height + 44, 1600)
+    await pace(1100)
+    await moveTo(r.left + 140, r.top + r.height + 96, 1600)
+    await pace(1400)
+  }
+  // The candidate tries the app in the Preview: before the change to see the fault, after it to see it gone.
+  const tryPreview = async (i: number, after: boolean) => {
+    await openTab(PREVIEW)
+    await wait(400)
+    const frame = find('iframe[title="Preview of the app"]') as HTMLIFrameElement | null
+    // The app is rebuilt when the tab opens and its books take a moment to load: wait for the list, at any speed.
+    for (let k = 0; k < 50 && alive.current && !frame?.contentDocument?.querySelector('h2'); k++) await wait(100)
+    await pace(700)
+    const doc = frame?.contentDocument
+    const win = frame?.contentWindow as (Window & typeof globalThis) | null | undefined
+    if (!frame || !doc || !win) return
+    const box = frame.getBoundingClientRect()
+    const to = async (el: Element, ms?: number) => {
+      const r = el.getBoundingClientRect()
+      await moveTo(box.left + r.left + Math.min(r.width / 2, 120), box.top + r.top + r.height / 2, ms)
+    }
+    const setValue = (el: HTMLInputElement | HTMLSelectElement, value: string, event: string) => {
+      const proto = el.tagName === 'SELECT' ? win.HTMLSelectElement.prototype : win.HTMLInputElement.prototype
+      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value)
+      el.dispatchEvent(new win.Event(event, { bubbles: true }))
+    }
+    try {
+      if (i === 0) {
+        const input = doc.querySelector('input')
+        if (!input) return
+        await to(input)
+        setPtrClick((n) => n + 1)
+        await pace(400)
+        for (let n = 1; n <= 4; n++) (setValue(input, 'dune'.slice(0, n), 'input'), await pace(220))
+        // Before: nothing is found. After: Dune is there.
+        const count = doc.querySelector('.count')
+        if (count) await to(count, 600)
+        await pace(2200)
+        await to(input, 500)
+        for (let n = 3; n >= 0; n--) (setValue(input, 'dune'.slice(0, n), 'input'), await pace(120))
+        await pace(500)
+      } else if (i === 1) {
+        const star = doc.querySelector<HTMLElement>('button[aria-label="Add to favorites"]')
+        if (!star) return
+        await to(star)
+        setPtrClick((n) => n + 1)
+        star.click()
+        await pace(500)
+        const count = doc.querySelector('.count')
+        if (count) await to(count, 700)
+        await pace(2000)
+        if (after) {
+          const again = doc.querySelector<HTMLElement>('button[aria-label="Remove from favorites"]')
+          if (again) {
+            await to(again)
+            setPtrClick((n) => n + 1)
+            again.click()
+            await pace(500)
+            if (count) await to(count, 700)
+            await pace(1600)
+          }
+        }
+      } else {
+        const select = doc.querySelector('select')
+        if (!select) {
+          // Before: there is nothing to sort with. The pointer goes over where it should be.
+          const count = doc.querySelector('.count')
+          if (count) await to(count)
+          await pace(2000)
+          return
+        }
+        for (const v of ['title', 'year', 'rating']) {
+          await to(select, 500)
+          setPtrClick((n) => n + 1)
+          await pace(400)
+          setValue(select, v, 'change')
+          const first = doc.querySelector('h2')
+          if (first) await to(first, 700)
+          await pace(1700)
+        }
+      }
+    } catch {
+      /* the preview was rebuilt under the pointer; the candidate moves on */
+    }
+  }
+
+  // The candidate at the keyboard: for each edit, the old text is selected and removed, and the new text is typed
+  // a key at a time, with the caret on it and the line in view.
+  const typeEdits = useCallback(async (edits: { find: string; replace: string }[]) => {
+    await openTab(DEMO_FILE)
+    const put = (value: string) => setFiles((fs) => fs.map((f) => (f.name === DEMO_FILE ? { ...f, value } : f)))
+    for (const e of edits) {
+      if (!alive.current) return
+      const src = filesRef.current.find((f) => f.name === DEMO_FILE)!.value
+      const at = src.indexOf(e.find)
+      if (at < 0) continue
+      const before = src.slice(0, at)
+      const after = src.slice(at + e.find.length)
+      // What both texts start with stays; only the rest is removed and typed.
+      let keep = 0
+      while (keep < e.find.length && e.find[keep] === e.replace[keep]) keep++
+      // The pointer goes to the place, and what is about to go is selected.
+      const xy = hand.current?.mark(DEMO_FILE, at + keep, at + e.find.length)
+      if (xy) await moveTo(xy.x + 4, xy.y + 4)
+      setPtrClick((n) => n + 1)
+      await pace(keep < e.find.length ? 1300 : 700)
+      if (keep < e.find.length) {
+        put(before + e.find.slice(0, keep) + after)
+        await pace(60)
+        hand.current?.mark(DEMO_FILE, at + keep, at + keep)
+        await pace(500)
+      }
+      for (let n = keep + 1; n <= e.replace.length; n++) {
+        const ch = e.replace[n - 1]
+        // The editor indents a new line by itself.
+        if (ch === ' ' && (e.replace[n - 2] === ' ' || e.replace[n - 2] === '\n') && e.replace[n] === ' ') continue
+        // Speed up: the text lands a dozen keys at a time.
+        if (hurry.current && n % 12 && n < e.replace.length) continue
+        put(before + e.replace.slice(0, n) + after)
+        lastActivity.current = Date.now()
+        await pace(14)
+        hand.current?.mark(DEMO_FILE, at + n, at + n)
+        await pace(ch === '\n' ? 320 : 55 + Math.random() * 70)
+      }
+      put(before + e.replace + after)
+      await pace(700)
+    }
+    hand.current?.clear()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // The demo candidate works a ticket straight to the reference fix.
+  const typeTicket = useCallback((i: number) => typeEdits(DEMO_EDITS[i]), [typeEdits])
+
+  // A run: the tests really execute at once, the Tests tab shows the steps running together for a moment, and when the run
+  // is done the result counts: the steps update, Ivy checks in and the thread notes the outcome.
+  const doRun = useCallback((): Promise<RunResult> => {
+    if (pendingRun.current) return pendingRun.current
+    lastActivity.current = Date.now()
+    const at = taskAtRef.current
+    const code = codeOf(filesRef.current)
+    const started = Date.now()
+    setRunning({ at: started, result: null, taskAt: at })
+    setActive(TESTS)
+    const p = (async () => {
+      let r: RunResult
+      try {
+        r = await runTests(filesRef.current)
+      } catch (e) {
+        r = { tests: [], log: [], error: e instanceof Error ? e.message : String(e), ms: 0 }
+      }
+      if (alive.current) setRunning({ at: started, result: r, taskAt: at })
+      await new Promise<void>((done) => {
+        const t = window.setTimeout(done, Math.max(0, RUN_MS - (Date.now() - started)))
+        finishRun.current = () => (window.clearTimeout(t), done())
+      })
+      finishRun.current = null
+      pendingRun.current = null
+      if (alive.current) {
+        setRunning(null)
+        setRun(r)
+        setLast({ result: r, taskAt: at, code })
+        const c = counted(r, at)
+        const passed = c.filter((t) => t.pass).length
+        add('event', r.error ? `Ran the tests · ${r.error}` : `Ran the tests · ${passed} of ${c.length} pass`, r.error || passed < c.length ? 'warn' : 'ok')
+      }
+      return r
+    })()
+    pendingRun.current = p
+    return p
+  }, [])
+  // Submit from the Tests tab: if the code changed since the last run, the tests run again first; then the
+  // candidate confirms.
+  const stale = !!last && last.code !== codeOf(files)
+  const doRunRef = useRef(doRun)
+  doRunRef.current = doRun
+  const askSubmit = useCallback(async () => {
+    if (pendingRun.current || !lastRef.current || lastRef.current.code !== codeOf(filesRef.current)) await doRun()
+    if (alive.current) setConfirm(true)
+  }, [doRun])
+  // The task in hand passes: the next one opens, with the file to work in.
+  const proceed = () => {
+    if (taskAt >= TASKS.length - 1 || !taskPass(run, taskAt)) return
+    setTaskAt(taskAt + 1)
+    add('event', `Moved on to ticket ${taskAt + 2} · ${TASKS[taskAt + 1].title}`, 'ok')
+    setActive('src/App.jsx')
+  }
+
+  // Which steps are done, from what the sandbox has seen.
+  const taskPasses = (i: number) => taskPass(run, i)
+  const done: Record<StepId, boolean> = {
+    install: installed,
+    dev: devRunning,
+    test: !!run,
+    t1: taskPasses(0),
+    t2: taskPasses(1),
+    t3: taskPasses(2),
+    submit: submitted,
+  }
+  const doneCount = STEPS.filter((st) => done[st.id]).length
+  // Ivy checks in once per finished step, with the next one.
+  const NEXT: Partial<Record<StepId, string>> = {
+    install: 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.',
+    dev: 'The app is up. Try searching for dune in lower case: nothing shows, and that is ticket one. Run the tests next and see what fails.',
+    test: 'Some tests fail on purpose; they describe the tickets. Start with ticket one, the search, in src, App dot jsx.',
+    t1: 'Search works; ticket one passes. Next is ticket two: the star does nothing and the favorites count never changes.',
+    t2: 'Favorites work. Ticket three is a feature: add a Sort dropdown above the list.',
+    t3: 'All three tickets pass. If you have time, ticket four is in the README, and add a test of your own. Submit from the bar at the bottom when you are ready.',
+  }
+  const spoken = useRef<Set<StepId>>(new Set())
+  const checkin = useRef(0)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  useEffect(() => {
+    if (phase !== 'coding' || !started) return
+    // The furthest step just finished gets Ivy's line; anything before it counts as seen.
+    const fresh = STEPS.filter((st) => done[st.id] && !spoken.current.has(st.id) && NEXT[st.id])
+    if (!fresh.length) return
+    const st = fresh[fresh.length - 1]
+    STEPS.slice(0, STEPS.indexOf(st) + 1).forEach((e) => spoken.current.add(e.id))
+    const line = NEXT[st.id]!
+    // Only the newest check-in is spoken: if another step finishes while this one waits, this one stays a note.
+    const mine = ++checkin.current
+    queue.current = queue.current.then(async () => {
+      await wait(600)
+      if (!alive.current) return
+      add('event', `Step done · ${st.title}`, 'ok')
+      if (mine !== checkin.current) return
+      await say(line)
+      setIvy('quiet')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installed, devRunning, run, committed, phase, started])
+
+  // The script. Each phase is one async run; it stops if the component goes away.
+  useEffect(() => {
+    if (phase !== 'hello' || !joined) return
+    let on = true
+    ;(async () => {
+      await wait(800)
+      if (!on) return
+      // The brief is the README and nothing else. Ivy does not walk through it: she shows the whole file, says
+      // that everything is in it, and it moves into the editor's place for the candidate to read.
+      const go = (c: Cue) => setCue(c)
+      go({ section: 'intro' })
+      // First the people part: who Ivy is, what this interview is, and one general question. The code comes after.
+      if (start <= 1) {
+        setHelloAt('greet')
+        await say(GREET)
+        await say(AI_NOTE)
+      }
+      if (start <= 2) await say(ASK_INTRO)
+      if (skip.current === 'greet') skip.current = null
+      if (!on) return
+      if (!skip.current && start <= 2) {
+        setHelloAt('ask')
+        setAsked(ASK_INTRO)
+        const answer = await listen(DEMO_INTRO, 5200)
+        setAsked('')
+        if (!on) return
+        // The answer stays on screen for a moment; longer when it was played for the candidate.
+        if (answer && !skip.current) {
+          setHeard(answer)
+          await wait(demo || answer === DEMO_INTRO ? 3200 : 1200)
+          setHeard('')
+          if (!on) return
+        }
+      }
+      setHelloAt('brief')
+      await say(THANKS)
+      await say(TO_CODING)
+      go({ section: 'readme', readme: 'all' })
+      await say('Everything for this task is in one file, the README. If you are ever in doubt, open it.')
+      // The same README moves to where the editor is; the workspace comes up around it.
+      const moved = !skip.current
+      go({ section: 'workspace' })
+      await say('It opens in your workspace now, as the first file.')
+      if (on && moved) setHandoff(true)
+      if (on) setPhase('coding')
+    })()
+    return () => {
+      on = false
+    }
+  }, [phase, joined, say, listen])
+
+  useEffect(() => {
+    if (phase !== 'coding' || start >= 5) return
+    if (skip.current === 'intro') skip.current = null
+    let on = true
+    setActive('README.md')
+    bring('editor')
+    ;(async () => {
+      await wait(600)
+      if (!on) return
+      // The whole workspace is on screen; the part Ivy names comes to full strength and stays there, the parts
+      // she has not reached yet are dimmed. The editor holds the README that just moved in, so it starts lit.
+      bring('call')
+      bring('self')
+      bring('composer')
+      await show('call', 'This is your workspace. I am on the line the whole session: talk to me, or type in the box below.')
+      bring('files')
+      await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
+      await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
+      await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
+      bring('steps')
+      bring('actions')
+      await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
+      if (!on) return
+      setReveal(null)
+      await say('The workspace is yours. I will check in after each step.')
+      if (!on) return
+      setReveal(null)
+      setIvy('quiet')
+      setStarted(true)
+      skip.current = null
+      setSpot(null)
+      setCaption('')
+      lastActivity.current = Date.now()
+      if (!demo) return
+      // The demo candidate, from scratch, waiting for Ivy between steps.
+      const quiet = async () => {
+        while (on && ivyRef.current === 'speaking') await wait(300)
+      }
+      await wait(2000)
+      script.current?.('npm install')
+      await wait(2600)
+      await quiet()
+      if (!on) return
+      script.current?.('npm run dev')
+      await wait(2500)
+      await quiet()
+      if (!on) return
+      script.current?.('npm test')
+      await wait(600)
+      await doRun()
+      await wait(1500)
+      await quiet()
+      if (!on) return
+      const say2 = ['The search compares the title as typed. Lower casing both sides, trimming, and checking the author too.', 'toggleFavorite mutates the array, so React never sees a change. Returning a new array, and removing on the second click.', 'Adding a sort state, a labelled select, and sorting a copy of the visible books.']
+      for (let i = 0; i < TASKS.length; i++) {
+        add('you', say2[i])
+        await typeTicket(i)
+        await wait(800)
+        if (!on) return
+        await doRun()
+        await wait(1500)
+        await quiet()
+        if (!on) return
+        if (i < TASKS.length - 1) {
+          setTaskAt(i + 1)
+          add('event', `Moved on to ticket ${i + 2} · ${TASKS[i + 1].title}`, 'ok')
+        }
+      }
+      add('you', 'All three tickets green. Submitting.')
+      await wait(1200)
+      if (on) await askSubmit()
+      await wait(1600)
+      if (on) submit()
+    })()
+    return () => {
+      on = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, demo, say, show, typeTicket, doRun, askSubmit])
+
+  useEffect(() => {
+    if (phase !== 'wrap' || !joined) return
+    let on = true
+    ;(async () => {
+      await wait(800)
+      if (!on) return
+      await say('Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.')
+      await listen('Three changes in src/App.jsx. Search now lower cases and trims the query and checks the author as well as the title. Favorites return a new array instead of mutating state, and a second click removes the book. And there is a Sort select that orders a copy of the visible books by title, year or rating.', 5600)
+      if (!on) return
+      await say('Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?')
+      await listen('No assistant on this one. I read App.jsx against the failing tests, saw the case sensitive includes and the push on state, and wrote the fixes by hand.', 4200)
+      if (!on) return
+      await say('How did you verify that the result works?')
+      await listen('I ran the tests after each ticket, all twelve pass, and checked the Preview: dune finds Dune, the star fills and the count moves, and each sort option reorders the list while a search is on.', 4800)
+      if (!on) return
+      await say('And what would you improve next, and why?')
+      await listen('Ticket four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
+      if (!on) return
+      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`)
+      if (on) setPhase('done')
+    })()
+    return () => {
+      on = false
+    }
+  }, [phase, joined, say, listen])
+
+  // A tick so the elapsed clock moves.
+  const [, force] = useState(0)
+  useEffect(() => {
+    const id = window.setInterval(() => force((n) => n + 1), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  // Nothing happening for a while: Ivy offers one hint. Off for the project task.
+  const hinted = useRef(false)
+  useEffect(() => {
+    if (phase !== 'coding' || !started || demo || SILENT) return
+    const id = window.setInterval(() => {
+      if (ivy === 'quiet' && !hinted.current && Date.now() - lastActivity.current > 45000) {
+        hinted.current = true
+        say('Want a hint? Look at how the search compares the title with what you typed.')
+      }
+    }, 2000)
+    return () => window.clearInterval(id)
+  }, [phase, started, demo, ivy, say])
+
+  const submit = () => {
+    setConfirm(false)
+    setSubmitted(true)
+    add('event', 'Submitted your work · the code is read only now', 'ok')
+    setPhase('wrap')
+  }
+  const sendChat = () => {
+    const t = chat.trim()
+    if (!t) return
+    setChat('')
+    typedBase.current = ''
+    if (listenResolve.current) return listenResolve.current(t)
+    add('you', t)
+    // A how-to question during the task: the matching help page opens, and Ivy says so in one line.
+    const hit = phase === 'coding' && started ? HELP_TOPICS.find((h) => h.match.test(t)) : undefined
+    if (!hit) return
+    setActive(hit.file)
+    queue.current = queue.current.then(async () => {
+      await say(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
+      setIvy('quiet')
+    })
+  }
+
+  const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
+
+  // The presenter's way through the whole session, in the bar that opens on v: one Next button that does the
+  // step in front of it, from Join to the end screen. It uses the same commands, edits and answers as the demo.
+  const FLOW = ['Join', 'Greeting', 'About you', 'Brief', 'Walkthrough', 'Install', 'Start the app', 'Run the tests', 'Ticket 1', 'Ticket 2', 'Ticket 3', 'Submit', 'Questions', 'End']
+  // A ticket as a candidate works it, every move on screen: proceed, read the ticket, try the fault in the
+  // Preview, change the code, run the tests, read what failed, fix it, run again, and try it in the Preview.
+  const playTicket = async (i: number) => {
+    if (actingRef.current) return
+    setActing(true)
+    try {
+      const p = DEMO_PLAY[i]
+      if (taskAtRef.current < i) {
+        await openTab(TESTS)
+        await press(find('[data-act="proceed"]'))
+        setTaskAt(i)
+        add('event', `Moved on to ticket ${i + 1} · ${TASKS[i].title}`, 'ok')
+        await pace(900)
+      }
+      await readTicket(i)
+      if (!alive.current) return
+      await tryPreview(i, false)
+      if (!alive.current) return
+      add('you', p.say)
+      await typeEdits(p.first)
+      if (!alive.current) return
+      await pressRun()
+      // The run is on screen with what went wrong; the candidate reads it, then goes back to the file.
+      if (!alive.current) return
+      await pointAt(find('[data-act="fail"]') ?? find('[data-act="result"]'))
+      await pace(2800)
+      add('you', p.oops)
+      await pace(900)
+      await typeEdits(p.fix)
+      if (!alive.current) return
+      await pressRun()
+      if (!alive.current) return
+      await pointAt(find('[data-act="result"]'))
+      await pace(2200)
+      await tryPreview(i, true)
+    } finally {
+      hurry.current = false
+      hand.current?.clear()
+      setActing(false)
+      setPtr(null)
+    }
+  }
+  const fixTicket = (i: number) => void playTicket(i)
+  const playRun = async () => {
+    if (actingRef.current) return
+    setActing(true)
+    try {
+      await pressRun()
+    } finally {
+      setActing(false)
+      setPtr(null)
+    }
+  }
+  const playSubmit = async () => {
+    if (actingRef.current) return
+    setActing(true)
+    try {
+      await press(find('[data-act="submit"]'))
+    } finally {
+      setActing(false)
+      setPtr(null)
+    }
+    void askSubmit()
+  }
+  // Opening at a step past the first run: the tests run on the code as it stands there, without the show.
+  useEffect(() => {
+    if (!seeding) return
+    let on = true
+    const at = taskAtRef.current
+    runTests(filesRef.current)
+      .catch((e): RunResult => ({ tests: [], log: [], error: e instanceof Error ? e.message : String(e), ms: 0 }))
+      .then((r) => {
+        if (!on) return
+        setRun(r)
+        setLast({ result: r, taskAt: at, code: codeOf(filesRef.current) })
+        setSeeding(false)
+      })
+    return () => {
+      on = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const flow: { at: number; next: string; go: () => void; busy?: boolean } | null = (() => {
+    if (seeding) return { at: start, next: 'Getting the step ready', go: () => {}, busy: true }
+    if (!joined) return { at: 0, next: 'Join', go: () => ((startedAt.current = Date.now()), setJoined(true)) }
+    if (phase === 'hello') {
+      if (helloAt === 'greet') return { at: 1, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
+      if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
+      return { at: 3, next: 'Walkthrough', go: () => ((skip.current = 'intro'), stopSpeaking(), pause(false), setCaption('')) }
+    }
+    if (phase === 'coding' && !started) return { at: 4, next: 'Start the task', go: () => ((skip.current = 'tour'), stopSpeaking(), pause(false), setSpot(null), setCaption('')) }
+    if (phase === 'coding') {
+      if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
+      if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
+      if (confirm) return { at: 11, next: 'Confirm submit', go: () => submit() }
+      if (!installed) return { at: 5, next: 'Install', go: () => void typeCmd('npm install') }
+      if (!devRunning) return { at: 6, next: 'Start the app', go: () => void typeCmd('npm run dev') }
+      if (!run) return { at: 7, next: 'Run the tests', go: () => void playRun() }
+      const i = TASKS.findIndex((_t, k) => !taskPass(run, k))
+      if (i >= 0) return { at: 8 + i, next: `Fix ticket ${i + 1}`, go: () => (stopSpeaking(), fixTicket(i)) }
+      return { at: 11, next: 'Submit', go: () => (stopSpeaking(), void playSubmit()) }
+    }
+    if (phase === 'wrap') return { at: 12, next: ivy === 'listening' ? 'Answer' : 'Skip to the answer', go: () => (ivy === 'listening' ? listenResolve.current?.(demoAnswerRef.current) : stopSpeaking()) }
+    return null
+  })()
+  const flowRef = useRef(flow)
+  flowRef.current = flow
+  // Previous: the session opens again at the step before this one. While the candidate is at work on a step
+  // or a run is on, it opens again at the start of that step.
+  const at = flow?.at ?? FLOW.length - 1
+  const backTo = seeding ? -1 : phase === 'coding' && started && (acting || !!running) ? at : at - 1
+  const back = () => backTo >= 0 && onBack?.(backTo, startedAt.current)
+  const backRef = useRef(back)
+  backRef.current = back
+  // Press v: a floating bar to mute Ivy, pause her, and step back and forth through the whole session. Press v
+  // again to hide it. It is the presenter's, not the candidate's: dark glass, icons only, the words in the tooltips.
+  const barEl = bar && (
+        <div className={`glass fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-xl p-1 ${phase === 'hello' && joined ? (asked ? 'bottom-64' : 'bottom-24') : 'bottom-14'}`}>
+          <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-label={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
+            <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
+          </button>
+          <button type="button" onClick={() => pause(!paused)} title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} className={`glass-btn ${paused ? 'is-on' : ''}`}>
+            <Fa name={paused ? 'o-play' : 'o-pause'} size={16} />
+          </button>
+          <span className="glass-rule" />
+          <button type="button" onClick={back} disabled={backTo < 0} title={backTo < 0 ? 'First step' : backTo === at ? `Start ${FLOW[at]} again (p)` : `Previous: ${FLOW[backTo]} (p)`} aria-label="Previous step" className="glass-btn">
+            <Fa name="o-arrow-right" size={16} className="-scale-x-100" />
+          </button>
+          {/* The flow: where the session is, a block per step, and the step's name. */}
+          <span className="flex items-center gap-2 px-2">
+            <span className="flex items-center gap-0.5" aria-hidden>
+              {FLOW.map((name, i) => <span key={name} title={name} className={`glass-step ${i < at ? 'is-done' : i === at ? 'is-now' : ''}`} />)}
+            </span>
+            <span className="glass-text whitespace-nowrap t-p3 font-medium">{FLOW[at]}</span>
+          </span>
+          <button type="button" onClick={flow?.go} disabled={!flow || flow.busy} title={!flow ? 'End of the session' : flow.busy ? flow.next : `Next: ${flow.next} (n)`} aria-label="Next step" className="glass-btn">
+            <Fa name="o-arrow-right" size={16} />
+          </button>
+        </div>
+      )
+  // After every hook: the end screen replaces the workspace.
+  if (phase === 'done') return <><Done run={run} used={elapsed} />{barEl}</>
+  const locked = phase !== 'coding' || submitted || !started
+  const canRun = phase === 'coding' && started
+
+  return (
+    <div className="flex h-full bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
+
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {offline && (
+          <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
+            <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
+          </div>
+        )}
+        {(phase === 'hello' || handoff) && (
+          <div className={phase === 'hello' ? 'flex min-h-0 flex-1' : 'pointer-events-none absolute inset-0 z-20 flex'}>
+            <Stage
+              cue={cue}
+              ivy={paused ? 'quiet' : ivy}
+              caption={caption}
+              stream={selfStream}
+              handoff={handoff && phase !== 'hello'}
+              heard={heard}
+              answer={phase === 'hello' && asked && ivy === 'listening' ? { question: asked, value: chat, onChange: (v) => ((typedBase.current = v), setChat(v)), onSend: sendChat, hearing, micOn, onMic: () => setMicOn((v) => !v), played: demo, focus: !bar } : null}
+            />
+          </div>
+        )}
+        {phase !== 'hello' && (
+        <div className="layout-in flex min-h-0 flex-1">
+          <Workspace
+            files={files}
+            active={active}
+            setActive={setActive}
+            onEdit={(name, value) => {
+              lastActivity.current = Date.now()
+              setFiles((fs) => fs.map((f) => (f.name === name && !f.readOnly ? { ...f, value } : f)))
+            }}
+            onFiles={(u) => {
+              lastActivity.current = Date.now()
+              setFiles(u)
+            }}
+            onEvent={(text, tone) => add('event', text, tone)}
+            run={last ? { ...last.result, tests: counted(last.result, last.taskAt) } : null}
+            onRun={doRun}
+            testsPane={<TestsPane running={running} last={last} taskAt={taskAt} stale={stale} installed={installed} onProceed={proceed} />}
+            onLeave={() => setLeaving(true)}
+            onSubmit={askSubmit}
+            canSubmit={!locked && !running && !!last}
+            submitLabel={last && stale ? 'Run and submit' : 'Submit'}
+            running={!!running}
+            locked={locked}
+            canRun={canRun}
+            showFiles={!narrow}
+            elapsed={mmss(elapsed)}
+            onToggleChat={() => setChatOpen((v) => !v)}
+            installed={installed}
+            devRunning={devRunning}
+            onAction={(k) => (k === 'install' ? setInstalled(true) : k === 'dev' ? setDevRunning(true) : setCommitted(true))}
+            script={script}
+            hand={hand}
+            reveal={reveal}
+          />
+          {/* On the right: the channel with Ivy, as a Crucible workspace channel: header, the call, the thread, pinned tasks, composer. */}
+          {chatOpen && (
+            <aside className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
+              {/* Push Pane Header: 44 high, title and a chip, one action. */}
+              <div className={`flex h-11 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3 py-1 ${fr('call')}`}>
+                <span className="min-w-0 truncate t-p2 font-medium">Project task</span>
+                <span className="inline-flex h-5.5 shrink-0 items-center rounded-full bg-[var(--tsr-gray-fill)] px-2 t-p3 font-medium text-[var(--tsr-gray-text)]">{COMPANY}</span>
+              </div>
+
+              {/* The call: Ivy on audio. The candidate's own tile sits at the bottom right of the workspace. */}
+              <div data-spot="call" className={`flex h-14 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3 ${fr('call')}`}>
+                <span className={`ivy-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)] ${ivy === 'speaking' ? 'is-speaking' : ''}`}>
+                  <Fa name="o-sparkles" size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block t-p2 font-medium">Ivy</span>
+                  <span className="block truncate t-p3 text-[var(--tsr-text-tertiary)]">{paused ? 'Paused' : ivy === 'speaking' ? 'Speaking' : ivy === 'listening' ? 'Listening to you' : started && phase === 'coding' ? 'Quiet until you submit' : 'On the line'}</span>
+                </span>
+                {ivy === 'speaking' && !paused && <span className="level flex items-end gap-0.5"><span /><span /><span /><span /></span>}
+                {ivy === 'listening' && <Fa name="o-microphone" size={16} className="text-[var(--tsr-success-strong)]" />}
+              </div>
+
+              {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
+              <div className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${rv('call')}`}>
+                {lines.map((l, i) =>
+                  l.who === 'event' ? (
+                    <div key={i} className="mb-3 flex items-start gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
+                      <Fa name={l.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-1 shrink-0 ${l.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
+                      <span>
+                        {l.text} <span className="text-[var(--tsr-text-subtle)]">· {l.t}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <Msg key={i} who={l.who} t={l.t}>
+                      {l.text}
+                    </Msg>
+                  ),
+                )}
+                {(ivy === 'speaking' || caption) && (
+                  <Msg who="ivy" t={clock()}>
+                    <span className="caret">{caption}</span>
+                  </Msg>
+                )}
+                {ivy === 'listening' && (
+                  <div className="mb-3 flex items-center gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
+                    <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> Ivy is waiting for your answer. Speak or type, then send.
+                  </div>
+                )}
+                <div ref={threadEnd} />
+              </div>
+
+              {/* The steps, pinned above the composer: the current one marked, the two coding steps open to their brief. */}
+              <div data-spot="tasks" className={`mx-3 mb-2 rounded-lg border border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
+                {/* Progress in one line: a block per step, filled when done. The README holds what the steps are. */}
+                <button type="button" onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left t-p3 hover:bg-[var(--tsr-bg-muted)]">
+                  <span className="font-medium">Progress</span>
+                  <span className="flex items-center gap-0.5" aria-hidden>
+                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : 'bg-[var(--tsr-bg-elevated)]'}`} />)}
+                  </span>
+                  <span className="ml-auto tabular text-[var(--tsr-text-body)]">{doneCount} of {STEPS.length} done</span>
+                  <Fa name={stepsOpen ? 'o-chevron-down' : 'o-chevron-up'} size={11} className="shrink-0 text-[var(--tsr-text-subtle)]" />
+                </button>
+                {stepsOpen && (
+                <ol className="max-h-[260px] overflow-auto border-t border-[var(--tsr-border-subtle)]">
+                  {STEPS.map((st, i) => {
+                    const isDone = done[st.id]
+                    const t = st.task
+                    const results = t ? (run?.tests.filter((x) => t.tests.includes(x.name)) ?? []) : []
+                    const passed = results.filter((x) => x.pass).length
+                    const openNow = openTask === st.id
+                    return (
+                      <li key={st.id} className={i > 0 ? 'border-t border-[var(--tsr-border-subtle)]' : ''}>
+                        <button type="button" onClick={() => setOpenTask(openNow ? null : st.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left t-p3 hover:bg-[var(--tsr-bg-muted)]">
+                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${isDone ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
+                            {isDone ? <Fa name="o-check" size={10} /> : i + 1}
+                          </span>
+                          <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-[var(--tsr-text-body)]' : ''}`}>{st.title}</span>
+                          {t && run && !isDone && <span className="shrink-0 tabular t-p3 text-[var(--tsr-warning-strong)]">{passed}/{t.tests.length}</span>}
+                          <Fa name={openNow ? 'o-chevron-up' : 'o-chevron-down'} size={11} className="shrink-0 text-[var(--tsr-text-subtle)]" />
+                        </button>
+                        {openNow && (
+                          <div className="px-3 pb-3 pl-10 t-p3 text-[var(--tsr-text-body)]">
+                            <p dangerouslySetInnerHTML={{ __html: (t ? t.brief : st.hint).replace(/\*\*(.+?)\*\*/g, '<b class="text-[var(--tsr-text-primary)]">$1</b>').replace(/`(.+?)`/g, '<code class="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p3 text-[var(--tsr-text-primary)]">$1</code>') }} />
+                            {t && (
+                              <ul className="mt-2 flex flex-col gap-0.5">
+                                {t.tests.map((n) => {
+                                  const r = run?.tests.find((x) => x.name === n)
+                                  return (
+                                    <li key={n} className="flex items-center gap-1.5">
+                                      <Fa name={r ? (r.pass ? 'o-check-circle' : 'o-x-circle') : 'o-minus'} size={12} className={r ? (r.pass ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-error-strong)]') : 'text-[var(--tsr-text-subtle)]'} />
+                                      <span className="mono truncate t-p3">{n}</span>
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                            )}
+                            {t && (
+                              <button type="button" onClick={() => setActive('src/App.jsx')} className="mt-2 t-p3 font-medium text-[var(--tsr-interactive-link)] hover:underline">
+                                Open src/App.jsx
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+                )}
+              </div>
+
+              {/* The composer, as in a Crucible channel: who it goes to, a small toolbar, the box. */}
+              <div className="px-3 pb-3">
+                <div data-spot="controls" className={`rounded-lg border border-[var(--tsr-border-subtle)] focus-within:border-[var(--tsr-interactive-primary)] ${fr('composer')}`}>
+                  <textarea
+                    value={chat}
+                    onChange={(e) => ((typedBase.current = e.target.value), setChat(e.target.value))}
+                    onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), sendChat())}
+                    placeholder={hearing ? 'Listening. Your words appear here as you speak.' : ivy === 'listening' ? 'Type your answer' : 'Message #ws/ivy-task'}
+                    rows={ivy === 'listening' ? 4 : 2}
+                    className="block w-full resize-none bg-transparent px-3 pt-2 t-p2 outline-none placeholder:text-[var(--tsr-text-subtle)]"
+                  />
+                  <div className="flex h-11 items-center gap-2 px-1">
+                    <button type="button" onClick={() => setMicOn((v) => !v)} title={!micOn ? 'Muted. Click to unmute' : hearing ? 'Listening. Click to mute' : ivy === 'listening' && !demo && !dictationSupported() ? 'No speech to text in this browser. Type your answer' : 'Mic on. Click to mute'} aria-label={micOn ? 'Mute the mic' : 'Unmute the mic'} className={`relative flex h-9 w-9 items-center justify-center rounded-lg ${hearing || !micOn ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'border border-[var(--tsr-border-subtle)] text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]'}`}>
+                      <Fa name={micOn ? 'o-microphone' : 'o-microphone-slash'} size={14} />
+                      {hearing && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] pulse-dot" />}
+                    </button>
+                    <span className="t-p3 text-[var(--tsr-text-subtle)]">{ivy === 'listening' ? 'Send when you are done' : 'Enter to send'}</span>
+                    <button type="button" onClick={sendChat} aria-label="Send" disabled={!chat.trim()} className="t-focus ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-[var(--tsr-interactive-link)] transition-colors duration-150 hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] disabled:opacity-50 disabled:hover:bg-transparent">
+                      <Fa name="o-paper-airplane" size={16} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
+
+        </div>
+        )}
+        {/* The candidate's own video tile: bottom left of the workspace, above the dock, over the foot of the files pane. */}
+        {phase !== 'hello' && (
+          <div data-spot="self" className={`absolute bottom-16 left-3 z-10 aspect-[284/172] w-[176px] overflow-hidden rounded-lg bg-[var(--tsr-bg-elevated)] shadow-md ${fr('self')}`}>
+            <SelfVideo stream={selfStream} />
+            <span className="absolute bottom-1 left-1 flex h-5 items-center gap-1 rounded bg-[var(--tsr-bg-overlay-primary)] px-1 t-p4 text-[var(--tsr-text-on-primary)]">
+              {CANDIDATE.name} <Fa name={micOn ? 'o-microphone' : 'o-microphone-slash'} size={10} />
+            </span>
+          </div>
+        )}
+
+        {/* One click before anything plays: browsers only allow sound after a gesture, and it is the candidate's moment to join. */}
+        {!joined && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--tsr-bg-surface)]/70 backdrop-blur-sm">
+            <div className="flex w-[480px] flex-col items-center gap-3 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 text-center shadow-md">
+              <span className="ivy-avatar flex h-10 w-10 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)]">
+                <Fa name="o-sparkles" size={20} />
+              </span>
+              <div className="t-p1 font-medium">Ivy is ready</div>
+              <p className="t-p2 text-[var(--tsr-text-body)]">Your camera and microphone are on for the whole session, and the sandbox is recorded for the {COMPANY} team. Press Join when you are.</p>
+              <button type="button" onClick={() => ((startedAt.current = Date.now()), setJoined(true))} className="t-focus mt-2 flex h-9 items-center gap-2 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium transition-colors duration-150 text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)]">
+                Join
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Spotlight id={spot} />
+
+      {/* The played candidate's pointer, with their name on it, and a ring where they click. */}
+      {ptr && (
+        <div className="ptr" style={{ transform: `translate(${ptr.x}px, ${ptr.y}px)`, ['--ptr-ms' as string]: `${ptr.ms}ms` }} aria-hidden>
+          {ptrClick > 0 && <span key={ptrClick} className="ptr-click absolute -left-3 -top-3 h-6 w-6 rounded-full border-2 border-[var(--tsr-interactive-primary)]" />}
+          <svg width="18" height="22" viewBox="0 0 18 22" className="drop-shadow-sm">
+            <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-interactive-primary)" stroke="var(--tsr-bg-surface)" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+          <span className="absolute left-4 top-5 whitespace-nowrap rounded bg-[var(--tsr-interactive-primary)] px-1.5 t-p4 font-medium text-[var(--tsr-text-on-primary)]">{CANDIDATE.first}</span>
+        </div>
+      )}
+      {barEl}
+
+      {leaving && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-primary)]">
+          <div className="w-[480px] rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 shadow-md">
+            <div className="mb-2 t-h5">Leave the session?</div>
+            <p className="mb-5 t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Leaving ends the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you leave.'}</p>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setLeaving(false)} className="t-focus-gray h-9 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 t-p2 font-medium text-[var(--tsr-text-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
+                Stay
+              </button>
+              <button type="button" onClick={() => (setLeaving(false), stopSpeaking(), setPhase('done'))} className="h-9 rounded-lg bg-[var(--tsr-destructive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-destructive-hover)] active:bg-[var(--tsr-destructive-click)]">
+                Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-primary)]">
+          <div className="w-[480px] rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 shadow-md">
+            <div className="mb-2 t-h5">Submit your work?</div>
+            <p className="mb-5 t-p2 text-[var(--tsr-text-body)]">
+              {last ? (last.result.error ? 'The last run did not compile. ' : `${last.result.tests.filter((t) => t.pass).length} of ${last.result.tests.length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
+              This is your answer. After submitting you cannot edit the code.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirm(false)} className="t-focus-gray h-9 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 t-p2 font-medium text-[var(--tsr-text-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
+                Keep working
+              </button>
+              <button type="button" onClick={submit} className="h-9 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)]">
+                Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// One message in the channel: a square avatar, the name and time, the text.
+function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: ReactNode }) {
+  // Tessera Chat: Recipient bubbles sit left with the display picture and a header; Sender bubbles sit right.
+  if (who === 'you')
+    return (
+      <div className="mb-3 flex flex-col items-end">
+        <span className="mb-1 flex items-baseline gap-2 t-p3">
+          <span className="text-[var(--tsr-text-subtle)]">{t}</span>
+          <span className="font-medium">You</span>
+        </span>
+        <span className="max-w-[85%] rounded-lg bg-[var(--tsr-bg-accent)] px-3 py-2 t-p2">{children}</span>
+      </div>
+    )
+  return (
+    <div className="mb-3 flex items-start gap-2">
+      <span className="ivy-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)]"><Fa name="o-sparkles" size={16} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="mb-1 flex items-baseline gap-2 t-p3">
+          <span className="font-medium">Ivy</span>
+          <span className="text-[var(--tsr-text-subtle)]">{t}</span>
+        </span>
+        <span className="inline-block max-w-full rounded-lg bg-[var(--tsr-bg-elevated)] px-3 py-2 t-p2">{children}</span>
+      </span>
+    </div>
+  )
+}
+
+// The part of the screen Ivy is talking about, drawn over everything so no pane clips it.
+function Spotlight({ id }: { id: Spot }) {
+  const [box, setBox] = useState<DOMRect | null>(null)
+  useEffect(() => {
+    if (!id) {
+      setBox(null)
+      return
+    }
+    const measure = () => {
+      const el = document.querySelector<HTMLElement>(`[data-spot="${id}"]`)
+      setBox(el ? el.getBoundingClientRect() : null)
+    }
+    measure()
+    const t = window.setInterval(measure, 250)
+    window.addEventListener('resize', measure)
+    return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
+  }, [id])
+  if (!id || !box) return null
+  return (
+    <div className="spot-ring" style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8 }}>
+      <span className="spot-tag">Ivy</span>
+    </div>
+  )
+}
+
+function Done({ run, used }: { run: RunResult | null; used: number }) {
+  const pass = run && !run.error ? run.tests.filter((t) => t.pass).length : 0
+  return (
+    <div className="flex min-h-full items-center justify-center bg-[var(--tsr-bg-muted)] p-8">
+      <div className="w-full max-w-[520px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-10 text-center">
+        <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
+          <Fa name="o-check" size={26} />
+        </span>
+        <h1 className="mb-1 t-h2">Task complete</h1>
+        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks, {CANDIDATE.first}. Everything is saved for the {COMPANY} team.</p>
+        <dl className="mb-6 grid grid-cols-3 gap-3">
+          {[
+            ['Project task', 'Submitted'],
+            ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
+            ['Time used', `${Math.max(1, Math.round(used / 60))} min`],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-lg bg-[var(--tsr-bg-muted)] p-3">
+              <dt className="t-p3 text-[var(--tsr-text-body)]">{k}</dt>
+              <dd className="t-p2 font-medium">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="t-p2 text-[var(--tsr-text-body)]">A member of the {COMPANY} team will be in touch within three working days. You can close this window.</p>
+      </div>
+    </div>
+  )
+}

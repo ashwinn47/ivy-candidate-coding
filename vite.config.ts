@@ -1,0 +1,68 @@
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+
+// Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
+// when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
+// Without either the route answers 503 and the browser's own voice speaks instead.
+const ELEVEN_MODEL = 'eleven_flash_v2_5'
+const xml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c] as string)
+function tts(env: Record<string, string>): Plugin {
+  const engine = env.ELEVENLABS_API_KEY ? 'elevenlabs' : env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? 'azure' : null
+  const azureVoice = env.AZURE_SPEECH_VOICE || 'en-IN-NeerjaNeural'
+  return {
+    name: 'ivy-tts',
+    configureServer(server) {
+      server.middlewares.use('/api/tts', async (req, res) => {
+        if (req.method === 'GET') {
+          res.setHeader('content-type', 'application/json')
+          return res.end(JSON.stringify({ ready: !!engine, engine, voice: engine === 'azure' ? azureVoice : undefined }))
+        }
+        if (!engine) {
+          res.statusCode = 503
+          return res.end('No speech engine is set up')
+        }
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        const { text, voiceId } = JSON.parse(raw || '{}') as { text?: string; voiceId?: string }
+        if (!text || text.length > 2000) {
+          res.statusCode = 400
+          return res.end('Bad request')
+        }
+        let r: Response
+        if (engine === 'elevenlabs') {
+          if (!voiceId || !/^[A-Za-z0-9]{10,40}$/.test(voiceId)) {
+            res.statusCode = 400
+            return res.end('Bad request')
+          }
+          r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+            method: 'POST',
+            headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+            body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
+          })
+        } else {
+          const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${azureVoice}"><prosody rate="+4%">${xml(text)}</prosody></voice></speak>`
+          r = await fetch(`https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            method: 'POST',
+            headers: { 'Ocp-Apim-Subscription-Key': env.AZURE_SPEECH_KEY, 'content-type': 'application/ssml+xml', 'x-microsoft-outputformat': 'audio-24khz-96kbitrate-mono-mp3', 'user-agent': 'ivy-candidate' },
+            body: ssml,
+          })
+        }
+        if (!r.ok) {
+          res.statusCode = 502
+          return res.end(`${engine === 'elevenlabs' ? 'ElevenLabs' : 'Azure Speech'} error ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`)
+        }
+        res.setHeader('content-type', 'audio/mpeg')
+        res.end(Buffer.from(await r.arrayBuffer()))
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    plugins: [react(), tailwindcss(), tts(env)],
+    server: { port: 4212, strictPort: true },
+  }
+})

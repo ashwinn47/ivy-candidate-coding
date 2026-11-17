@@ -1,0 +1,86 @@
+@import "tailwindcss";
+/* Tessera tokens and the 16 text styles, under the utilities so a weight utility can turn a P style into its L twin. */
+@import "./tessera.css" layer(components);
+
+/* Everything on screen takes its colour, type, radius and motion from Tessera. Two things have no Tessera
+   equivalent and are flagged for the design lead: a monospace face for code and the terminal (Roboto Mono, the
+   same family), and the looping level, orb and caret animations. */
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-primary); font: 400 0.875rem/1.25rem var(--tsr-font); -webkit-font-smoothing: antialiased; }
+.mono { font-family: 'Roboto Mono', ui-monospace, Menlo, Consolas, monospace; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* The part of the screen Ivy is talking about: the Tessera focus ring, held, with a small "Ivy" tag. */
+.spot-ring { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--tsr-radius-lg, 8px); box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); transition: left var(--tsr-dur-base, 200ms), top var(--tsr-dur-base, 200ms), width var(--tsr-dur-base, 200ms), height var(--tsr-dur-base, 200ms); animation: fade-in 200ms ease-out both; }
+.spot-tag { position: absolute; top: -12px; left: 12px; background: var(--tsr-interactive-primary); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.125rem var(--tsr-font); padding: 0 8px; border-radius: 999px; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fade-in 200ms ease-out both; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+@keyframes caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+.caret::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--tsr-text-primary); animation: caret 0.9s steps(1) infinite; }
+@keyframes level { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.level span { display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: var(--tsr-interactive-primary); animation: level 0.9s ease-in-out infinite; transform-origin: bottom; }
+.level span:nth-child(2) { animation-delay: 0.15s; } .level span:nth-child(3) { animation-delay: 0.3s; } .level span:nth-child(4) { animation-delay: 0.45s; }
+
+/* The stage: components fade in when Ivy names them and out when she moves on; 200 and 300 ms only. */
+@keyframes slide-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.slide-in { animation: slide-in 300ms ease-out backwards; }
+@keyframes fade-out { to { opacity: 0; transform: translateY(-8px); } }
+.fade-out { animation: fade-out 200ms ease-in both; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.panel-in { animation: panel-in 300ms ease-out 200ms backwards; }
+@keyframes fold-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.fold-in { animation: fold-in 200ms ease-out both; }
+@keyframes layout-in { from { opacity: 0; } to { opacity: 1; } }
+.layout-in { animation: layout-in 300ms ease-out both; }
+/* The README card, once the workspace is up underneath it: it fades away over the editor. */
+@keyframes card-out { to { opacity: 0; } }
+.card-out { animation: card-out 200ms ease-in 400ms both; }
+/* Ivy on audio: the Tessera AI gradient (blue to purple), breathing; faster while she speaks. */
+@keyframes orb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.ivy-orb { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); animation: orb 4s ease-in-out infinite; }
+.ivy-orb.is-speaking { animation-duration: 1.4s; }
+.focus-ring { box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); }
+.line-band { background: var(--tsr-bg-accent); box-shadow: inset 4px 0 0 var(--tsr-interactive-primary); }
+
+/* Ivy's avatar: the Tessera AI gradient, round. */
+.ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
+/* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
+button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }
+
+/* Workspace walkthrough: the whole workspace is on screen. The part Ivy is talking about and the parts she has
+   finished are at full strength; the contents of the parts still to come are dimmed, while frames (borders, bars, boxes) keep their strength.
+   A child marked part-frame keeps its own frame the same way. */
+.part > *, .part > .part-frame > * { transition: opacity 300ms ease-out; }
+.part-off > :not(.part-frame), .part-off > .part-frame > * { opacity: 0.4; }
+
+/* A step that is running: the arrows turn. */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1s linear infinite; }
+
+/* Who wrote a line, in the editor's gutter: Ivy's lines came with the project, the candidate's are new or changed. */
+.by-ivy-bar { margin-left: 4px; width: 3px !important; border-radius: 2px; background: var(--tsr-ai-purple); opacity: 0.5; }
+.by-you-bar { margin-left: 4px; width: 3px !important; border-radius: 2px; background: var(--tsr-interactive-primary); }
+.by-you-line { background: var(--tsr-bg-accent); }
+
+/* The played candidate: a caret and a selection in the editor that do not need the focus, and their pointer. */
+.ghost-caret { display: inline-block; width: 0; height: 1.25em; margin-right: 0; border-left: 2px solid var(--tsr-interactive-primary); vertical-align: text-bottom; animation: caret 1s steps(1) infinite; }
+.ghost-select { background: var(--tsr-bg-accent-elevated); }
+.ptr { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; transition: transform var(--ptr-ms, 700ms) cubic-bezier(0.45, 0, 0.25, 1), opacity 200ms; will-change: transform; }
+@keyframes ptr-click { from { transform: scale(0.4); opacity: 0.7; } to { transform: scale(1.6); opacity: 0; } }
+.ptr-click { animation: ptr-click 350ms ease-out both; }
+
+/* The presenter's bar: dark glass over the workspace, the same in light and dark mode. */
+.glass { background: color-mix(in srgb, var(--tsr-zinc-950, black) 62%, transparent); border: 1px solid color-mix(in srgb, white 16%, transparent); box-shadow: 0 8px 32px color-mix(in srgb, black 35%, transparent), inset 0 1px 0 color-mix(in srgb, white 12%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); color: white; }
+.glass-btn { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; border-radius: 8px; color: color-mix(in srgb, white 88%, transparent); transition: background-color 150ms; }
+.glass-btn:hover:not(:disabled) { background: color-mix(in srgb, white 14%, transparent); }
+.glass-btn:active:not(:disabled) { background: color-mix(in srgb, white 22%, transparent); }
+.glass-btn:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.glass-btn.is-on { background: color-mix(in srgb, white 24%, transparent); color: white; }
+.glass-btn:disabled { opacity: 0.5; }
+.glass-rule { margin: 0 4px; height: 20px; width: 1px; background: color-mix(in srgb, white 18%, transparent); }
+.glass-step { height: 8px; width: 10px; border-radius: 2px; background: color-mix(in srgb, white 18%, transparent); }
+.glass-step.is-done { background: white; }
+.glass-step.is-now { background: color-mix(in srgb, white 55%, transparent); }
+.glass-text { color: white; }

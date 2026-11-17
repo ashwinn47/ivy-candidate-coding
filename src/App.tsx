@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react'
+import { Session } from './Session'
+import { Phone } from './Phone'
+import { Preview } from './Preview'
+import { STARTER, type File } from './task'
+
+// Straight into the workspace: no invitation or device check pages. `?demo` plays the whole session on its own.
+// The preview in a window of its own: the files come from the workspace through localStorage, live.
+function PreviewWindow() {
+  const read = (): File[] => {
+    try {
+      return JSON.parse(localStorage.getItem('ivy-files') ?? '') as File[]
+    } catch {
+      return STARTER
+    }
+  }
+  const [files, setFiles] = useState<File[]>(read)
+  useEffect(() => {
+    const on = () => setFiles(read())
+    window.addEventListener('storage', on)
+    return () => window.removeEventListener('storage', on)
+  }, [])
+  return <Preview files={files} />
+}
+
+export default function App() {
+  const params = new URLSearchParams(window.location.search)
+  if (params.has('preview')) return <PreviewWindow />
+  const demo = params.has('demo')
+  const [narrow, setNarrow] = useState(window.innerWidth < 820)
+  // The flow control's Previous opens the session again at an earlier step; the clock carries over.
+  const [go, setGo] = useState<{ n: number; from?: number; clock?: number }>({ n: 0 })
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 820)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  if (narrow) return <Phone />
+  return <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />
+}

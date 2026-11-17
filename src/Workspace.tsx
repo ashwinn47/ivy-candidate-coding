@@ -1,0 +1,1206 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
+import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
+import { Fa, type FaName } from './tessera'
+import { Preview, rememberIfItBuilds } from './Preview'
+import { STARTER, langOf, type File, type RunResult } from './task'
+import { compile } from './sandbox'
+import { Markdown, OpenFile } from './Markdown'
+import { ago, changes as gitChanges, diffLines, diffStat, makeCommit, snapshotOf, unified, type Commit } from './git'
+
+// Tabs that are not files. Terminals are numbered; a diff tab shows one file against HEAD; a new tab is the
+// launcher page, as in Replit.
+export const PREVIEW = 'preview'
+export const TERMINAL = 'terminal:1'
+// The read-only test console: Run tests opens it, and Session supplies what it shows.
+export const TESTS = 'tests'
+const CHANGES = 'changes'
+const PROBLEMS = 'problems'
+const isTerminal = (t: string) => t.startsWith('terminal:')
+const isDiff = (t: string) => t.startsWith('diff:')
+const isNew = (t: string) => t.startsWith('new:')
+
+type Pane = 'files' | 'search' | 'outline'
+type Editor_ = Parameters<OnMount>[0]
+type Monaco_ = Parameters<OnMount>[1]
+type Menu = { x: number; y: number; file?: File; folder?: string }
+type Creating = { kind: 'file' | 'folder'; parent: string }
+
+type Props = {
+  files: File[]
+  active: string
+  setActive: (name: string) => void
+  onEdit: (name: string, value: string) => void
+  onFiles: (update: (fs: File[]) => File[]) => void
+  onEvent?: (text: string, tone: 'ok' | 'warn') => void
+  run: RunResult | null
+  onRun: () => unknown
+  // The Tests tab's content; the workspace only gives it a tab.
+  testsPane: ReactNode
+  // The bar along the bottom holds the session's actions: Leave on the left, Run tests and Submit on the right.
+  onLeave: () => void
+  onSubmit: () => void
+  canSubmit: boolean
+  submitLabel: string
+  running: boolean
+  locked: boolean
+  canRun: boolean
+  showFiles: boolean
+  elapsed: string
+  onToggleChat: () => void
+  // From scratch: nothing is installed and the app is not running until the candidate does it.
+  installed: boolean
+  devRunning: boolean
+  onAction: (kind: 'install' | 'dev' | 'commit') => void
+  // The demo drives the terminal through this.
+  script?: { current: ((cmd: string) => void) | null }
+  // The played candidate's hands: where they are in the editor, and what they type in the terminal.
+  hand?: { current: Hand | null }
+  // The walkthrough starts empty: a part is on screen only once Ivy has brought it in. null means everything.
+  reveal?: Set<string> | null
+}
+
+// What the flow control uses to show the candidate at work without taking the keyboard focus: `mark` shows a
+// caret at `to` in a file, with the text from `from` to `to` selected, scrolls it into view and returns where
+// that is on screen; `typeCmd` puts text on the prompt of Terminal 1.
+export type Hand = { mark: (name: string, from: number, to: number) => { x: number; y: number } | null; clear: () => void; typeCmd: (text: string) => void }
+
+const STARTER_NAMES = new Set(STARTER.map((f) => f.name))
+const STARTER_VALUE = new Map(STARTER.map((f) => [f.name, f.value]))
+// Who wrote each line of a file as it stands: the lines that came with the project are Ivy's, the lines that are
+// new or changed since are the candidate's. One entry per line, in order.
+const authors = (name: string, value: string): ('ivy' | 'you')[] => {
+  const given = STARTER_VALUE.get(name)
+  if (given === undefined) return value.split('\n').map(() => 'you')
+  return diffLines(given, value).filter((l) => l.kind !== '-').map((l) => (l.kind === '+' ? 'you' : 'ivy'))
+}
+const KIND = (name: string): { icon: FaName; color: string; tag: string } =>
+  name.endsWith('.md') ? { icon: 'o-document-text', color: 'var(--tsr-blue-text)', tag: 'MD' } : name.endsWith('.json') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '{}' } : /\.test\.jsx?$/.test(name) ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'TEST' } : name.endsWith('.jsx') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'JSX' } : name.endsWith('.html') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '<>' } : name.endsWith('.test.js') ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'JS' } : name.endsWith('.css') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'CSS' } : { icon: 'o-code-bracket', color: 'var(--tsr-yellow-text)', tag: 'JS' }
+const base = (name: string) => name.split('/').pop() ?? name
+const label = (t: string, files: File[]) => (t === PREVIEW ? 'Preview' : t === TESTS ? 'Tests' : t === CHANGES ? 'Changes' : t === PROBLEMS ? 'Problems' : isTerminal(t) ? `Terminal ${t.split(':')[1]}` : isDiff(t) ? `${base(t.slice(5))} (changes)` : isNew(t) ? 'New tab' : files.some((f) => f.name === t) ? base(t) : t)
+const size = (s: string) => {
+  const b = new TextEncoder().encode(s).length
+  return b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`
+}
+const PROMPT = { user: 'node', path: '/workspace', branch: 'develop' }
+const TUNNEL = 'https://5173-ivy-task.tunnel.crucible.dev'
+const VALID_NAME = /^[A-Za-z0-9_.-]+\.(js|jsx|md|json|css|txt)$/
+// Monaco takes literal colours, so the theme is read from the Tessera tokens when the editor mounts.
+// A production build shortens colours (#ffffff becomes #fff) and the editor only takes six digits, so every token
+// is brought to #rrggbb here, whatever form it comes in.
+const six = (c: string) => {
+  const v = c.trim()
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v)
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase()
+  if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase()
+  if (/^#[0-9a-f]{8}$/i.test(v)) return v.slice(0, 7).toLowerCase()
+  // Anything else (rgb(), a colour name): let the browser resolve it.
+  const probe = document.createElement('span')
+  probe.style.color = v
+  document.body.appendChild(probe)
+  const m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(getComputedStyle(probe).color)
+  probe.remove()
+  return m ? `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : '#000000'
+}
+const tok = (name: string) => six(getComputedStyle(document.documentElement).getPropertyValue(name))
+const hex = (name: string) => tok(name).replace('#', '')
+const monacoTheme = () => ({
+  base: (document.documentElement.matches('.dark, [data-theme="dark"]') ? 'vs-dark' : 'vs') as 'vs' | 'vs-dark',
+  inherit: true,
+  rules: [
+    { token: 'comment', foreground: hex('--tsr-text-subtle') },
+    { token: 'keyword', foreground: hex('--tsr-interactive-primary') },
+    { token: 'string', foreground: hex('--tsr-success-strong') },
+    { token: 'number', foreground: hex('--tsr-warning-strong') },
+    { token: 'keyword.md', foreground: hex('--tsr-warning-strong'), fontStyle: 'bold' },
+    { token: 'string.md', foreground: hex('--tsr-interactive-primary') },
+  ],
+  colors: {
+    'editor.background': tok('--tsr-bg-surface'),
+    'editor.lineHighlightBackground': tok('--tsr-bg-muted'),
+    'editorLineNumber.foreground': tok('--tsr-text-subtle'),
+    'editorLineNumber.activeForeground': tok('--tsr-text-primary'),
+    'editor.selectionBackground': tok('--tsr-bg-accent-elevated'),
+    'editorIndentGuide.background1': tok('--tsr-bg-elevated'),
+    'scrollbarSlider.background': tok('--tsr-border-primary'),
+  },
+})
+const MONO = "'Roboto Mono', ui-monospace, Menlo, Consolas, monospace"
+
+// Symbols in a file for the outline and the breadcrumb: headings in markdown, functions and consts in JavaScript.
+const symbols = (f: File): { line: number; name: string; depth: number }[] => {
+  const out: { line: number; name: string; depth: number }[] = []
+  f.value.split('\n').forEach((l, i) => {
+    if (f.language === 'markdown') {
+      const m = /^(#{1,3})\s+(.+)/.exec(l)
+      if (m) out.push({ line: i + 1, name: m[2], depth: m[1].length - 1 })
+    } else {
+      const m = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^\s*(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=/.exec(l)
+      if (m) out.push({ line: i + 1, name: m[1] ?? m[2], depth: l.startsWith(' ') ? 1 : 0 })
+    }
+  })
+  return out
+}
+
+// Parse errors in the candidate's JavaScript and JSX, found by compiling each file the way the sandbox does.
+const problemsOf = (files: File[]): { name: string; message: string }[] => {
+  const out: { name: string; message: string }[] = []
+  for (const f of files) {
+    if (f.language !== 'javascript') continue
+    try {
+      compile(f.name, f.value)
+    } catch (e) {
+      out.push({ name: f.name, message: (e instanceof Error ? e.message : String(e)).replace(`${f.name}: `, '') })
+    }
+  }
+  return out
+}
+
+// The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
+// files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
+// numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts }: Props) {
+  const has = (part: string) => !parts || parts.has(part)
+  // Walkthrough focus: fr keeps the part's frame at full strength and dims what is inside it; rv dims the whole element.
+  const fr = (part: string) => (parts ? `part ${parts.has(part) ? '' : 'part-off'}` : '')
+  const rv = (part: string) => `transition-opacity duration-300 ${has(part) ? 'opacity-100' : 'opacity-40'}`
+  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])
+  const [side, setSide] = useState<string | null>(null)
+  const [pane, setPane] = useState<Pane>('files')
+  const [sidebar, setSidebar] = useState(true)
+  const [folders, setFolders] = useState<string[]>([])
+  // The help folder starts closed: it is there when needed and keeps the project's own files in view.
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set(['help']))
+  const [creating, setCreating] = useState<Creating | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const [quick, setQuick] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const [wrap, setWrap] = useState(false)
+  const [pos, setPos] = useState({ line: 1, col: 1 })
+  const [savedAt, setSavedAt] = useState<number | null>(null)
+  const [flash, setFlash] = useState(false)
+  // Markdown files open rendered; the ones in this set show their source.
+  const [mdSource, setMdSource] = useState<Set<string>>(new Set())
+  const [previewKey, setPreviewKey] = useState(0)
+  // What follows the preview address: the README asks the candidate to try ?fail=1.
+  const [previewDraft, setPreviewDraft] = useState('')
+  const [previewSearch, setPreviewSearch] = useState('')
+  const [phone, setPhone] = useState(false)
+  const [newCount, setNewCount] = useState(0)
+  const [more, setMore] = useState(false)
+  // Git
+  const [commits, setCommits] = useState<Commit[]>(() => [makeCommit('Initial Bookshelf assessment starter', snapshotOf(STARTER))])
+  const [staged, setStaged] = useState<Set<string>>(new Set())
+  const [commitMsg, setCommitMsg] = useState('')
+  // Terminals
+  const [terms, setTerms] = useState<Record<string, { lines: string[]; history: string[] }>>({ [TERMINAL]: { lines: [], history: [] } })
+  const [cmd, setCmd] = useState('')
+  const [histAt, setHistAt] = useState(-1)
+  const termEnd = useRef<HTMLDivElement>(null)
+  const editors = useRef<Map<string, Editor_>>(new Map())
+  const [mounted, setMounted] = useState(0)
+  // The decoration ids per open file, so each pass replaces the last.
+  const authorMarks = useRef<Map<string, string[]>>(new Map())
+  const monacoRef = useRef<Monaco_ | null>(null)
+  const pending = useRef<{ name: string; line: number } | null>(null)
+  const filesRef = useRef(files)
+  filesRef.current = files
+
+  const head = commits[commits.length - 1].files
+  const changes = useMemo(() => gitChanges(head, files, staged), [head, files, staged])
+  const problems = useMemo(() => problemsOf(files), [files])
+  const fails = run?.tests.filter((t) => !t.pass).length ?? 0
+  const promptLine = `${PROMPT.user} → ${PROMPT.path} (${PROMPT.branch}) $`
+  const recent = tabs.filter((t) => files.some((f) => f.name === t)).slice(-5).reverse()
+  const activeFile = files.find((f) => f.name === active)
+
+  // Tabs
+  const open = useCallback(
+    (name: string, replaceNew?: string) => {
+      setTabs((t) => {
+        if (t.includes(name)) return replaceNew ? t.filter((x) => x !== replaceNew) : t
+        if (replaceNew && t.includes(replaceNew)) return t.map((x) => (x === replaceNew ? name : x))
+        return [...t, name]
+      })
+      setActive(name)
+    },
+    [setActive],
+  )
+  const close = useCallback(
+    (name: string) => {
+      setTabs((t) => {
+        const next = t.filter((x) => x !== name)
+        if (name === active) setActive(next[Math.max(0, t.indexOf(name) - 1)] ?? next[0] ?? 'README.md')
+        return next
+      })
+      if (isTerminal(name)) setTerms((ts) => (Object.keys(ts).length > 1 ? Object.fromEntries(Object.entries(ts).filter(([k]) => k !== name)) : ts))
+    },
+    [active, setActive],
+  )
+  const newTab = () => {
+    const id = `new:${newCount + 1}`
+    setNewCount((n) => n + 1)
+    setQuery('')
+    open(id)
+  }
+  const newTerminal = (replaceNew?: string) => {
+    const n = Math.max(0, ...Object.keys(terms).map((k) => Number(k.split(':')[1]))) + 1
+    const id = `terminal:${n}`
+    setTerms((ts) => ({ ...ts, [id]: { lines: [], history: [] } }))
+    open(id, replaceNew)
+  }
+  const reveal = (ed: Editor_, line: number) => {
+    pending.current = null
+    ed.revealLineInCenter(line)
+    ed.setPosition({ lineNumber: line, column: 1 })
+    ed.focus()
+  }
+  const goTo = useCallback(
+    (name: string, line: number) => {
+      pending.current = { name, line }
+      open(name)
+      const ed = editors.current.get(name)
+      if (ed) reveal(ed, line)
+    },
+    [open],
+  )
+  const onMount: OnMount = (ed, m) => {
+    monacoRef.current = m
+    const name = ed.getModel()?.uri.path.replace(/^\//, '') ?? ''
+    editors.current.set(name, ed)
+    setMounted((n) => n + 1)
+    ed.onDidChangeCursorPosition((e) => setPos({ line: e.position.lineNumber, col: e.position.column }))
+    if (pending.current?.name === name) reveal(ed, pending.current.line)
+  }
+  // The editor follows the Tessera mode: when light or dark is switched, the theme is rebuilt from the tokens.
+  useEffect(() => {
+    const mo = new MutationObserver(() => {
+      const m = monacoRef.current
+      if (!m) return
+      m.editor.defineTheme('tessera', monacoTheme())
+      m.editor.setTheme('tessera')
+    })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
+    return () => mo.disconnect()
+  }, [])
+  // Parse errors as markers on the model.
+  useEffect(() => {
+    const m = monacoRef.current
+    if (!m) return
+    for (const model of m.editor.getModels()) {
+      const name = model.uri.path.replace(/^\//, '')
+      m.editor.setModelMarkers(model, 'ivy', problems.filter((p) => p.name === name).map((p) => ({ severity: 8, message: p.message, startLineNumber: 1, startColumn: 1, endLineNumber: 1, endColumn: 1 })))
+    }
+  }, [problems])
+  // Autosave note.
+  useEffect(() => {
+    if (files !== STARTER) setSavedAt(Date.now())
+  }, [files])
+  // Keyboard: quick open, terminal, search, close tab, save flash.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey
+      if (!mod) {
+        if (e.key === 'Escape') (setQuick(null), setMenu(null), setMore(false))
+        return
+      }
+      if ((e.key === 'p' && !e.shiftKey) || e.key === 'k') (e.preventDefault(), e.stopPropagation(), setQuick(''))
+      if (e.key === '`') (e.preventDefault(), open(TERMINAL))
+      if (e.key === 'F' || (e.key === 'f' && e.shiftKey)) (e.preventDefault(), setSidebar(true), setPane('search'))
+      if (e.key === 'w') (e.preventDefault(), close(active))
+      if (e.key === 's') (e.preventDefault(), setFlash(true), window.setTimeout(() => setFlash(false), 900))
+    }
+    // In the capture phase, so the editor's own Command K chord does not take the key first.
+    window.addEventListener('keydown', on, true)
+    return () => window.removeEventListener('keydown', on, true)
+  }, [active, open, close])
+  useEffect(() => {
+    termEnd.current?.scrollIntoView({ block: 'end' })
+  }, [terms, active])
+  // The Preview keeps the last version that built; it is told about every one, also while its tab is closed.
+  useEffect(() => {
+    const t = window.setTimeout(() => rememberIfItBuilds(files), 400)
+    return () => window.clearTimeout(t)
+  }, [files])
+
+  // Colour by author in the editor: a purple bar in the gutter for the lines that came with the project (Ivy's),
+  // a blue bar and a pale blue line for the ones the candidate wrote or changed.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      for (const model of monacoRef.current?.editor.getModels() ?? []) {
+        const name = model.uri.path.replace(/^\//, '')
+        const f = filesRef.current.find((x) => x.name === name)
+        if (!f || f.language === 'markdown') continue
+        const marks = authors(name, model.getValue()).map((who, i) => ({
+          range: { startLineNumber: i + 1, startColumn: 1, endLineNumber: i + 1, endColumn: 1 },
+          options: who === 'you' ? { isWholeLine: true, className: 'by-you-line', linesDecorationsClassName: 'by-you-bar' } : { isWholeLine: true, linesDecorationsClassName: 'by-ivy-bar' },
+        }))
+        authorMarks.current.set(name, model.deltaDecorations(authorMarks.current.get(name) ?? [], marks))
+      }
+    }, 60)
+    return () => window.clearTimeout(t)
+  }, [files, active, side, mounted])
+
+  // A run shows in the Tests tab, not in the terminal: whenever that tab becomes the active one it is given a tab.
+  // The same goes for a file opened from outside, such as a help page Ivy opens.
+  useEffect(() => {
+    if (active === TESTS || filesRef.current.some((f) => f.name === active)) setTabs((t) => (t.includes(active) ? t : [...t, active]))
+  }, [active])
+
+  // Files: folders, create, rename, delete.
+  const allFolders = useMemo(() => {
+    const s = new Set(folders)
+    for (const f of files) {
+      const parts = f.name.split('/')
+      for (let i = 1; i < parts.length; i++) s.add(parts.slice(0, i).join('/'))
+    }
+    return Array.from(s).sort()
+  }, [files, folders])
+  const commitCreate = () => {
+    if (!creating) return
+    const name = draft.trim()
+    const full = creating.parent ? `${creating.parent}/${name}` : name
+    if (creating.kind === 'folder') {
+      if (/^[A-Za-z0-9_.-]+$/.test(name) && !allFolders.includes(full)) setFolders((f) => [...f, full])
+    } else if (VALID_NAME.test(name) && !files.some((f) => f.name === full)) {
+      onFiles((fs) => [...fs, { name: full, language: langOf(full), value: '' }])
+      open(full)
+    }
+    setCreating(null)
+    setDraft('')
+  }
+  const commitRename = () => {
+    const from = renaming
+    if (!from) return
+    const name = draft.trim()
+    const dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : ''
+    const to = dir + name
+    if (VALID_NAME.test(name) && (to === from || !files.some((f) => f.name === to)) && to !== from) {
+      onFiles((fs) => fs.map((f) => (f.name === from ? { ...f, name: to, language: langOf(to) } : f)))
+      setTabs((t) => t.map((x) => (x === from ? to : x)))
+      if (active === from) setActive(to)
+    }
+    setRenaming(null)
+    setDraft('')
+  }
+  const remove = (name: string) => {
+    onFiles((fs) => fs.filter((f) => f.name !== name))
+    close(name)
+    onEvent?.(`Deleted ${name}`, 'warn')
+  }
+  const removeFolder = (folder: string) => {
+    if (files.some((f) => f.name.startsWith(folder + '/'))) return
+    setFolders((f) => f.filter((x) => x !== folder))
+  }
+  const uncollapse = (d: string) =>
+    setCollapsed((s) => {
+      const n = new Set(s)
+      n.delete(d)
+      return n
+    })
+
+  // Git actions.
+  const stage = (name: string, on: boolean) =>
+    setStaged((s) => {
+      const n = new Set(s)
+      if (on) n.add(name)
+      else n.delete(name)
+      return n
+    })
+  const stageAll = (on: boolean) => setStaged(on ? new Set(changes.map((c) => c.name)) : new Set())
+  const commit = (message: string, all = false): string => {
+    const names = all ? changes.map((c) => c.name) : changes.filter((c) => c.staged).map((c) => c.name)
+    if (!message.trim()) return 'Aborting commit due to empty commit message.'
+    if (!names.length) return 'nothing to commit (use "git add" to stage changes)'
+    const next = { ...head }
+    const stat = { add: 0, del: 0 }
+    for (const n of names) {
+      const f = filesRef.current.find((x) => x.name === n)
+      const s = diffStat(head[n] ?? '', f?.value ?? '')
+      stat.add += s.add
+      stat.del += s.del
+      if (f) next[n] = f.value
+      else delete next[n]
+    }
+    const c = makeCommit(message.trim(), next, commits[commits.length - 1].id)
+    setCommits((cs) => [...cs, c])
+    setStaged(new Set())
+    setCommitMsg('')
+    onEvent?.(`Committed "${message.trim()}" · ${names.length} file${names.length === 1 ? '' : 's'}`, 'ok')
+    onAction('commit')
+    return `[${PROMPT.branch} ${c.id}] ${message.trim()}\n ${names.length} file${names.length === 1 ? '' : 's'} changed, ${stat.add} insertion${stat.add === 1 ? '' : 's'}(+), ${stat.del} deletion${stat.del === 1 ? '' : 's'}(-)`
+  }
+
+  // The shell.
+  const runCmd = (id: string, raw: string) => {
+    const c = raw.trim()
+    if (!c) return
+    const print = (...lines: string[]) => setTerms((ts) => ({ ...ts, [id]: { lines: [...ts[id].lines, `${promptLine} ${c}`, ...lines, ''], history: [...ts[id].history, c] } }))
+    const [bin, ...args] = c.split(/\s+/)
+    const fs = filesRef.current
+    if (c === 'clear') return setTerms((ts) => ({ ...ts, [id]: { ...ts[id], lines: [] } }))
+    if (/^npm (ci|i|install)$/.test(c)) {
+      print('⠋ installing...')
+      window.setTimeout(() => {
+        setTerms((ts) => ({ ...ts, [id]: { ...ts[id], lines: [...ts[id].lines.filter((l) => l !== '⠋ installing...'), '', 'added 182 packages, and audited 183 packages in 3s', '', '41 packages are looking for funding', '  run `npm fund` for details', '', 'found 0 vulnerabilities', ''] } }))
+        onAction('install')
+      }, 1800)
+      return
+    }
+    if (/^(npm (test|t|run test|run test:run)|npx vitest( run)?)$/.test(c)) {
+      if (!installed) return print("sh: node --test: tests need node_modules. Run 'npm install' first.")
+      if (!canRun) return print('The task is over; the code is read only.')
+      print(`> bookshelf@0.0.0 ${c.includes(':run') ? 'test:run' : 'test'}`, `> vitest${c.includes('run') && !c.endsWith('run test') ? ' run' : ''}`, '', 'Running in the Tests tab. The output there is read only.')
+      return void onRun()
+    }
+    if (c === 'npm run dev' || c === 'npm start') {
+      if (!installed) return print("sh: vite: command not found. Run 'npm install' first.")
+      onAction('dev')
+      open(PREVIEW)
+      return print('', '> bookshelf@0.0.0 dev', '> vite', '', '  VITE v5.4.0  ready in 212 ms', '', '  ➜  Local:   http://localhost:5173/', `  ➜  Tunnel:  ${TUNNEL}`)
+    }
+    if (bin === 'ls') {
+      const dir = args[0]?.replace(/\/$/, '') ?? ''
+      const names = new Set<string>()
+      for (const f of fs) if (!dir || f.name.startsWith(dir + '/')) names.add((dir ? f.name.slice(dir.length + 1) : f.name).split('/')[0])
+      for (const d of allFolders) if (dir ? d.startsWith(dir + '/') : !d.includes('/')) names.add((dir ? d.slice(dir.length + 1) : d).split('/')[0])
+      if (installed && !dir) names.add('node_modules')
+      return names.size ? print(Array.from(names).sort().join('\t')) : print(`ls: cannot access '${dir}': No such file or directory`)
+    }
+    if (bin === 'pwd') return print('/workspace')
+    if (bin === 'echo') return print(args.join(' '))
+    if (bin === 'node' && args[0] === '-v') return print('v22.11.0')
+    if (bin === 'npm' && args[0] === '-v') return print('10.9.0')
+    if (bin === 'cat') {
+      const f = fs.find((x) => x.name === args[0])
+      return f ? print(...f.value.split('\n')) : print(`cat: ${args[0] ?? ''}: No such file or directory`)
+    }
+    if (bin === 'touch' && args[0]) {
+      if (!fs.some((f) => f.name === args[0]) && VALID_NAME.test(base(args[0]))) onFiles((f) => [...f, { name: args[0], language: langOf(args[0]), value: '' }])
+      return print()
+    }
+    if (bin === 'mkdir' && args[0]) return (setFolders((f) => (f.includes(args[0]) ? f : [...f, args[0]])), print())
+    if (bin === 'rm' && args[0]) {
+      const target = args[args.length - 1]
+      const f = fs.find((x) => x.name === target)
+      if (!f) return print(`rm: ${target}: No such file or directory`)
+      if (f.readOnly || STARTER_NAMES.has(f.name)) return print(`rm: ${f.name}: Permission denied (starter file)`)
+      remove(f.name)
+      return print()
+    }
+    if (bin === 'git') {
+      const sub = args[0]
+      if (sub === 'status') {
+        const st = changes.filter((x) => x.staged)
+        const un = changes.filter((x) => !x.staged)
+        return print(
+          `On branch ${PROMPT.branch}`,
+          ...(st.length ? ['Changes to be committed:', ...st.map((x) => `\t${x.kind}:   ${x.name}`), ''] : []),
+          ...(un.length ? ['Changes not staged for commit:', ...un.map((x) => `\t${x.kind}:   ${x.name}`), ''] : []),
+          ...(changes.length ? [] : ['nothing to commit, working tree clean']),
+        )
+      }
+      if (sub === 'diff') {
+        if (args[1] === '--stat') {
+          const rows = changes.map((x) => {
+            const s = diffStat(head[x.name] ?? '', fs.find((f) => f.name === x.name)?.value ?? '')
+            return ` ${x.name.padEnd(24)} | ${s.add + s.del} ${'+'.repeat(s.add)}${'-'.repeat(s.del)}`
+          })
+          return print(...rows, ` ${changes.length} file${changes.length === 1 ? '' : 's'} changed`)
+        }
+        const only = args[1]
+        return print(...changes.filter((x) => !only || x.name === only).flatMap((x) => unified(x.name, head[x.name] ?? '', fs.find((f) => f.name === x.name)?.value ?? '')))
+      }
+      if (sub === 'add') {
+        if (args[1] === '.' || args[1] === '-A' || args[1] === '--all') return (stageAll(true), print())
+        const f = changes.find((x) => x.name === args[1])
+        return f ? (stage(f.name, true), print()) : print(`fatal: pathspec '${args[1] ?? ''}' did not match any files`)
+      }
+      if (sub === 'reset') return (stageAll(false), print())
+      if (sub === 'commit') {
+        const all = args.includes('-a') || args.includes('-am')
+        const m = /-a?m\s+"([^"]*)"|-a?m\s+'([^']*)'|-a?m\s+(\S+)/.exec(c)
+        return print(...commit(m?.[1] ?? m?.[2] ?? m?.[3] ?? '', all).split('\n'))
+      }
+      if (sub === 'log') return print(...[...commits].reverse().flatMap((k) => (args[1] === '--oneline' ? [`${k.id} ${k.message}`] : [`commit ${k.id}`, `Date:   ${new Date(k.at).toString()}`, '', `    ${k.message}`, ''])))
+      if (sub === 'branch') return print(`* ${PROMPT.branch}`)
+      return print(`git: '${sub ?? ''}' is not a git command.`, 'Available here: status, diff [--stat] [file], add <file|.>, reset, commit -m "msg" [-a], log [--oneline], branch')
+    }
+    if (bin === 'help') return print('npm test · npm run dev · ls [dir] · cat <file> · touch <file> · mkdir <dir> · rm <file> · pwd · echo · clear · git <status|diff|add|reset|commit|log|branch>')
+    print(`bash: ${bin}: command not found`)
+  }
+  // The played candidate's caret and selection are decorations, so the editor never takes the focus.
+  const ghost = useRef<{ name: string; ids: string[] } | null>(null)
+  useEffect(() => {
+    if (!hand) return
+    const clear = () => {
+      const g = ghost.current
+      if (g) editors.current.get(g.name)?.getModel()?.deltaDecorations(g.ids, [])
+      ghost.current = null
+    }
+    hand.current = {
+      clear,
+      typeCmd: (text) => (open(TERMINAL), setCmd(text)),
+      mark: (name, from, to) => {
+        const ed = editors.current.get(name)
+        const model = ed?.getModel()
+        if (!ed || !model) return null
+        if (ghost.current && ghost.current.name !== name) clear()
+        const a = model.getPositionAt(from)
+        const b = model.getPositionAt(to)
+        const marks = [{ range: { startLineNumber: b.lineNumber, startColumn: b.column, endLineNumber: b.lineNumber, endColumn: b.column }, options: { beforeContentClassName: 'ghost-caret', stickiness: 1 } }]
+        if (to > from) marks.push({ range: { startLineNumber: a.lineNumber, startColumn: a.column, endLineNumber: b.lineNumber, endColumn: b.column }, options: { className: 'ghost-select' } as never })
+        ghost.current = { name, ids: model.deltaDecorations(ghost.current?.ids ?? [], marks) }
+        ed.revealPositionInCenterIfOutsideViewport(b, 1)
+        const at = ed.getScrolledVisiblePosition(a)
+        const box = ed.getDomNode()?.getBoundingClientRect()
+        return at && box ? { x: box.left + at.left, y: box.top + at.top + at.height / 2 } : null
+      },
+    }
+    return () => {
+      hand.current = null
+    }
+  })
+  // The demo types into Terminal 1 through this.
+  useEffect(() => {
+    if (!script) return
+    script.current = (c: string) => (open(TERMINAL), runCmd(TERMINAL, c))
+    return () => {
+      script.current = null
+    }
+  })
+  const histKey = (e: RKeyboardEvent<HTMLInputElement>) => {
+    const h = terms[active]?.history ?? []
+    if (e.key === 'Enter') {
+      const c = cmd
+      setCmd('')
+      setHistAt(-1)
+      return runCmd(active, c)
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      const at = e.key === 'ArrowUp' ? Math.min(h.length - 1, histAt + 1) : Math.max(-1, histAt - 1)
+      setHistAt(at)
+      setCmd(at < 0 ? '' : h[h.length - 1 - at])
+    }
+  }
+
+  // Search results across files, and the quick open list.
+  const hits = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return []
+    const out: { name: string; line: number; text: string }[] = []
+    for (const f of files) f.value.split('\n').forEach((l, i) => l.toLowerCase().includes(q) && out.push({ name: f.name, line: i + 1, text: l.trim() }))
+    return out.slice(0, 200)
+  }, [files, search])
+  const quickHits = useMemo(() => {
+    const q = (quick ?? '').trim().toLowerCase()
+    const title = (f: File) => (f.language === 'markdown' ? (/^# (.+)$/m.exec(f.value)?.[1] ?? '') : '')
+    return files
+      .map((f) => {
+        const help = f.name.startsWith('help/')
+        const score = !q ? (help ? 2 : 1) : (title(f).toLowerCase().includes(q) ? 4 : 0) + (f.name.toLowerCase().includes(q) ? 3 : 0) + (f.language === 'markdown' && f.value.toLowerCase().includes(q) ? (help ? 2 : 1) : 0)
+        return { f, title: title(f), score }
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 9)
+  }, [files, quick])
+  const sideVisible = !!side && side !== active && files.some((f) => f.name === side)
+
+  // One pane: a file, a diff, a terminal, the preview, changes, problems or the launcher.
+  const renderPane = (t: string, isSide: boolean): ReactNode => {
+    if (t === TESTS) return testsPane
+    if (isTerminal(t)) {
+      const term = terms[t] ?? { lines: [], history: [] }
+      return (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex h-10 shrink-0 items-center gap-3 px-4 t-p2">
+            <span>{label(t, files)}</span>
+            <span className="flex items-center gap-1.5 t-p3 text-[var(--tsr-text-body)]"><span className="h-2 w-2 rounded-full bg-[var(--tsr-success-strong)]" /> connected</span>
+            <span className="ml-auto flex items-center gap-1 text-[var(--tsr-text-body)]">
+              <button type="button" title="Clear" onClick={() => setTerms((ts) => ({ ...ts, [t]: { ...ts[t], lines: [] } }))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-path" size={13} /></button>
+              <button type="button" title="New terminal" onClick={() => newTerminal()} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-plus" size={13} /></button>
+            </span>
+          </div>
+          <div className="mono min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-3 t-p2" onClick={() => document.getElementById(`term-${t}`)?.focus()}>
+            {term.lines.map((l, i) =>
+              l.startsWith(promptLine) ? (
+                <div key={i}>
+                  <Prompt /> <span className="text-[var(--tsr-text-primary)]">{l.slice(promptLine.length + 1)}</span>
+                </div>
+              ) : (
+                <div key={i} className={`whitespace-pre-wrap ${l.startsWith('✖') || l.startsWith('    ') || (l.startsWith('-') && !l.startsWith('---')) ? 'text-[var(--tsr-error-strong)]' : l.startsWith('✔') || (l.startsWith('+') && !l.startsWith('+++')) ? 'text-[var(--tsr-success-strong)]' : l.startsWith('ℹ') || l.startsWith('@@') ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-body)]'}`}>
+                  {l || ' '}
+                </div>
+              ),
+            )}
+            <div className="flex">
+              <Prompt />
+              <input id={`term-${t}`} value={active === t ? cmd : ''} onChange={(e) => setCmd(e.target.value)} onFocus={() => setActive(t)} onKeyDown={histKey} spellCheck={false} aria-label="Terminal" className="ml-2 min-w-0 flex-1 bg-transparent text-[var(--tsr-text-primary)] outline-none" />
+            </div>
+            <div ref={termEnd} />
+          </div>
+        </div>
+      )
+    }
+    if (t === PREVIEW)
+      return (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex h-10 shrink-0 items-center gap-2 px-3 text-[var(--tsr-text-body)]">
+            <button type="button" title="Reload" onClick={() => setPreviewKey((k) => k + 1)} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-path" size={13} /></button>
+            <span className="mono flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] px-2 t-p3 text-[var(--tsr-text-primary)]">
+              <Fa name="o-lock-closed" size={10} className="shrink-0 text-[var(--tsr-text-subtle)]" /> <span className="shrink-0">{TUNNEL}/</span>
+              <input value={previewDraft} onChange={(e) => setPreviewDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (setPreviewSearch(previewDraft.trim()), setPreviewKey((k) => k + 1))} onBlur={() => setPreviewSearch(previewDraft.trim())} placeholder="?fail=1" aria-label="Path and query of the preview address" spellCheck={false} className="mono min-w-0 flex-1 bg-transparent t-p3 outline-none placeholder:text-[var(--tsr-text-subtle)]" />
+            </span>
+            <button type="button" title={phone ? 'Desktop width' : 'Phone width'} onClick={() => setPhone((v) => !v)} className={`flex h-9 w-9 items-center justify-center rounded-lg ${phone ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-device-phone-mobile" size={13} /></button>
+            <button type="button" title="Open in a new window" onClick={() => window.open(`${window.location.pathname}?preview`, 'ivy-preview', 'width=480,height=640')} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-top-right-on-square" size={13} /></button>
+          </div>
+          <div className={`min-h-0 flex-1 ${phone ? 'flex justify-center bg-[var(--tsr-bg-elevated)] py-4' : ''}`}>
+            <div className={phone ? 'h-full w-94 overflow-hidden rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] shadow' : 'h-full'}>
+              {devRunning ? (
+                <Preview key={previewKey} files={files} search={previewSearch.startsWith('?') ? previewSearch : previewSearch.includes('?') ? previewSearch.slice(previewSearch.indexOf('?')) : ''} />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-2 bg-[var(--tsr-bg-muted)] t-p2 text-[var(--tsr-text-body)]">
+                  <Fa name="o-computer-desktop" size={28} className="text-[var(--tsr-text-subtle)]" />
+                  <div className="font-medium text-[var(--tsr-text-primary)]">The dev server is not running</div>
+                  <div>
+                    {installed ? (
+                      <>Run <code className="mono rounded bg-[var(--tsr-bg-elevated)] px-1">npm run dev</code> in the Terminal.</>
+                    ) : (
+                      <>Run <code className="mono rounded bg-[var(--tsr-bg-elevated)] px-1">npm install</code>, then <code className="mono rounded bg-[var(--tsr-bg-elevated)] px-1">npm run dev</code> in the Terminal.</>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    if (t === CHANGES)
+      return (
+        <div className="min-h-0 flex-1 overflow-auto px-6 py-4 t-p2">
+          <div className="mb-3 t-p1 font-medium">Changes</div>
+          <div className="mb-4 flex gap-2">
+            <input value={commitMsg} onChange={(e) => setCommitMsg(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && commit(commitMsg)} placeholder="Commit message" className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 outline-none focus:border-[var(--tsr-interactive-primary)]" />
+            <button type="button" onClick={() => commit(commitMsg)} disabled={!commitMsg.trim() || !changes.some((c) => c.staged)} className="h-9 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p3 font-medium text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)] disabled:opacity-50">
+              Commit {changes.filter((c) => c.staged).length || ''}
+            </button>
+          </div>
+          {(['staged', 'unstaged'] as const).map((group) => {
+            const list = changes.filter((c) => (group === 'staged' ? c.staged : !c.staged))
+            return (
+              <div key={group} className="mb-4">
+                <div className="mb-1 flex items-center gap-2 t-p3 font-medium text-[var(--tsr-text-body)]">
+                  {group === 'staged' ? 'Staged changes' : 'Changes'} <span className="rounded-full bg-[var(--tsr-bg-elevated)] px-1.5 normal-case">{list.length}</span>
+                  {list.length > 0 && (
+                    <button type="button" onClick={() => stageAll(group !== 'staged')} className="ml-auto font-medium normal-case text-[var(--tsr-interactive-link)] hover:underline">
+                      {group === 'staged' ? 'Unstage all' : 'Stage all'}
+                    </button>
+                  )}
+                </div>
+                {list.length === 0 && <div className="text-[var(--tsr-text-subtle)]">{group === 'staged' ? 'Nothing staged.' : changes.length ? 'Everything is staged.' : 'Working tree clean.'}</div>}
+                {list.map((c) => {
+                  const s = diffStat(head[c.name] ?? '', files.find((f) => f.name === c.name)?.value ?? '')
+                  return (
+                    <div key={c.name} className="group/ch flex h-8 items-center gap-2 rounded-md px-2 hover:bg-[var(--tsr-bg-muted)]">
+                      <span className={`mono w-4 text-center t-p3 font-medium ${c.kind === 'added' ? 'text-[var(--tsr-success-strong)]' : c.kind === 'deleted' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>{c.kind[0].toUpperCase()}</span>
+                      <button type="button" onClick={() => c.kind !== 'deleted' && open(`diff:${c.name}`)} className="min-w-0 flex-1 truncate text-left hover:underline">{c.name}</button>
+                      <span className="mono t-p3 tabular text-[var(--tsr-text-subtle)]"><span className="text-[var(--tsr-success-strong)]">+{s.add}</span> <span className="text-[var(--tsr-error-strong)]">-{s.del}</span></span>
+                      <button type="button" onClick={() => stage(c.name, !c.staged)} title={c.staged ? 'Unstage' : 'Stage'} className="flex h-6 w-6 items-center justify-center rounded text-[var(--tsr-text-body)] opacity-0 hover:bg-[var(--tsr-bg-elevated)] group-hover/ch:opacity-100"><Fa name={c.staged ? 'o-minus' : 'o-plus'} size={13} /></button>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+          <div className="mb-1 t-p3 font-medium text-[var(--tsr-text-body)]">History</div>
+          {[...commits].reverse().map((k, i) => (
+            <div key={k.id} className="flex h-8 items-center gap-2 px-2 t-p2">
+              <span className="mono t-p3 text-[var(--tsr-interactive-link)]">{k.id}</span>
+              <span className="min-w-0 flex-1 truncate">{k.message}</span>
+              {i === 0 && <span className="rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4">HEAD</span>}
+              <span className="t-p3 text-[var(--tsr-text-subtle)]">{ago(k.at)}</span>
+            </div>
+          ))}
+        </div>
+      )
+    if (t === PROBLEMS)
+      return (
+        <div className="min-h-0 flex-1 overflow-auto px-6 py-4 t-p2">
+          <div className="mb-3 t-p1 font-medium">Problems</div>
+          {problems.length === 0 && <div className="text-[var(--tsr-text-subtle)]">{run && !run.error && fails === 0 ? 'No problems. All tests pass.' : 'No parse errors in the workspace.'}</div>}
+          {problems.map((p) => (
+            <button key={p.name} type="button" onClick={() => goTo(p.name, 1)} className="mb-1 flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-[var(--tsr-bg-muted)]">
+              <Fa name="o-x-circle" size={14} className="mt-0.5 shrink-0 text-[var(--tsr-error-strong)]" />
+              <span><span className="mono t-p3">{p.name}</span><span className="block text-[var(--tsr-text-body)]">{p.message}</span></span>
+            </button>
+          ))}
+          {run && !run.error && fails > 0 && (
+            <div className="mt-3">
+              <div className="mb-1 t-p3 font-medium text-[var(--tsr-text-body)]">Failing tests</div>
+              {run.tests.filter((x) => !x.pass).map((x) => (
+                <div key={x.name} className="mb-1 flex items-start gap-2 px-2 py-1">
+                  <Fa name="o-x-circle" size={14} className="mt-0.5 shrink-0 text-[var(--tsr-error-strong)]" />
+                  <span><span className="mono t-p3">{x.name}</span>{x.detail && <span className="block text-[var(--tsr-text-body)]">{x.detail}</span>}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )
+    if (isDiff(t)) {
+      const name = t.slice(5)
+      return (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex h-10 shrink-0 items-center gap-2 px-4 t-p3 text-[var(--tsr-text-body)]">
+            <span className="font-medium text-[var(--tsr-text-primary)]">{name}</span> HEAD <Fa name="o-arrow-right" size={11} /> working tree
+          </div>
+          <div className="min-h-0 flex-1">
+            <DiffEditor original={head[name] ?? ''} modified={files.find((f) => f.name === name)?.value ?? ''} language={langOf(name)} theme="tessera" beforeMount={(m) => m.editor.defineTheme('tessera', monacoTheme())} options={{ readOnly: true, renderSideBySide: true, minimap: { enabled: false }, fontSize: 13, lineHeight: 22, fontFamily: MONO, scrollBeyondLastLine: false, automaticLayout: true }} />
+          </div>
+        </div>
+      )
+    }
+    if (isNew(t)) {
+      const tools: { icon: FaName; title: string; text: string; go: () => void; badge?: number }[] = [
+        { icon: 'o-command-line', title: 'Terminal', text: 'A shell in the sandbox: npm test, git, ls, cat', go: () => newTerminal(t) },
+        { icon: 'o-computer-desktop', title: 'Preview', text: 'The app, running from your code', go: () => open(PREVIEW, t) },
+        { icon: 'o-share', title: 'Changes', text: 'What you changed since the last commit; stage and commit', go: () => open(CHANGES, t), badge: changes.length || undefined },
+        { icon: 'o-exclamation-circle', title: 'Problems', text: 'Parse errors and failing tests', go: () => open(PROBLEMS, t), badge: problems.length || undefined },
+        { icon: 'o-magnifying-glass', title: 'Search', text: 'Find text across the files', go: () => (setSidebar(true), setPane('search'), close(t)) },
+        { icon: 'o-list-bullet', title: 'Outline', text: 'Functions and headings in the open file', go: () => (setSidebar(true), setPane('outline'), close(t)) },
+      ]
+      const q = query.toLowerCase()
+      return (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <div className="mx-auto max-w-[640px] px-6 py-8">
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tools..." className="mb-3 h-9 w-full rounded border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface-muted)] px-2 t-p2 outline-none focus:border-[var(--tsr-interactive-primary)]" />
+            {tools
+              .filter((x) => !q || `${x.title} ${x.text}`.toLowerCase().includes(q))
+              .map((x) => (
+                <button key={x.title} type="button" onClick={x.go} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--tsr-bg-muted)]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--tsr-border-subtle)] text-[var(--tsr-text-body)]"><Fa name={x.icon} size={16} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block t-p2 font-medium">{x.title}</span>
+                    <span className="block t-p3 text-[var(--tsr-text-body)]">{x.text}</span>
+                  </span>
+                  {x.badge !== undefined && <span className="rounded-full bg-[var(--tsr-bg-accent)] px-2 t-p3 text-[var(--tsr-interactive-link)]">{x.badge}</span>}
+                </button>
+              ))}
+            <div className="my-2 border-t border-[var(--tsr-border-subtle)]" />
+            <Launch icon="o-document-text" title="Files" text="Find a file" hint="⌘P" onClick={() => (setQuick(''), close(t))} />
+            <Launch icon="o-plus" title="New file" text="Create a new file in src" onClick={() => (setSidebar(true), setPane('files'), uncollapse('src'), setCreating({ kind: 'file', parent: 'src' }), setDraft(''), close(t))} />
+            <Launch icon="o-folder-plus" title="New folder" text="Create a folder at the root" onClick={() => (setSidebar(true), setPane('files'), setCreating({ kind: 'folder', parent: '' }), setDraft(''), close(t))} />
+            {recent.length > 0 && (
+              <>
+                <div className="mt-4 mb-1 px-2 t-p3 font-medium text-[var(--tsr-text-body)]">Files</div>
+                {recent.map((n) => (
+                  <button key={n} type="button" onClick={() => open(n, t)} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--tsr-bg-muted)]">
+                    <span className="mono ml-3 w-7 rounded bg-[var(--tsr-bg-elevated)] text-center t-p4 font-medium" style={{ color: KIND(n).color }}>{KIND(n).tag}</span>
+                    <span className="t-p2">{n}</span> <span className="t-p3 text-[var(--tsr-text-subtle)]">Recently opened</span>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )
+    }
+    const f = files.find((x) => x.name === t)
+    if (!f) return <div className="flex flex-1 items-center justify-center text-[var(--tsr-text-subtle)]">Nothing open</div>
+    const crumbs = f.name.split('/')
+    const sym = symbols(f)
+    const rendered = f.language === 'markdown' && !mdSource.has(f.name)
+    const here = isSide ? sym[0] : [...sym].reverse().find((s) => s.line <= pos.line) ?? sym[0]
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-10 shrink-0 items-center gap-1.5 px-4 t-p2">
+          <Fa name="o-document-text" size={13} className="text-[var(--tsr-text-body)]" />
+          {crumbs.map((c, i) => (
+            <span key={c + i} className="flex items-center gap-1.5">
+              {i > 0 && <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />}
+              {i < crumbs.length - 1 ? (
+                <button type="button" onClick={() => (setSidebar(true), setPane('files'), uncollapse(crumbs.slice(0, i + 1).join('/')))} className="hover:underline">{c}</button>
+              ) : (
+                c
+              )}
+            </span>
+          ))}
+          {sym.length > 0 && here && (
+            <span className="flex min-w-0 items-center gap-1.5 text-[var(--tsr-text-body)]">
+              <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />
+              <select value="" onChange={(e) => e.target.value && goTo(f.name, Number(e.target.value))} className="max-w-[200px] truncate bg-transparent t-p3 outline-none" aria-label="Go to symbol">
+                <option value="">{here.name}</option>
+                {sym.map((s) => (
+                  <option key={s.line} value={s.line}>{'  '.repeat(s.depth)}{s.name}</option>
+                ))}
+              </select>
+            </span>
+          )}
+          {f.language !== 'markdown' && (
+            <span className="ml-auto flex shrink-0 items-center gap-3 pr-2 t-p3 text-[var(--tsr-text-body)]" title="The bar beside each line shows who wrote it">
+              <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded-full bg-[var(--tsr-ai-purple)]" /> Ivy</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded-full bg-[var(--tsr-interactive-primary)]" /> You</span>
+            </span>
+          )}
+          <span className={`${f.language === 'markdown' ? 'ml-auto ' : ''}flex items-center gap-1 text-[var(--tsr-text-body)]`}>
+            {f.language === 'markdown' && (
+              <button type="button" title={rendered ? 'Show the markdown source' : 'Show the rendered page'} aria-pressed={!rendered} onClick={() => setMdSource((m) => { const n = new Set(m); if (n.has(f.name)) n.delete(f.name); else n.add(f.name); return n })} className={`flex h-9 w-9 items-center justify-center rounded-lg ${rendered ? 'hover:bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]'}`}><Fa name={rendered ? 'o-code-bracket' : 'o-eye'} size={13} /></button>
+            )}
+            <button type="button" title="Find (⌘F)" onClick={() => editors.current.get(f.name)?.getAction('actions.find')?.run()} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-magnifying-glass" size={13} /></button>
+            <button type="button" title="Go to line" onClick={() => editors.current.get(f.name)?.getAction('editor.action.gotoLine')?.run()} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-viewfinder-circle" size={13} /></button>
+            {!isSide && <button type="button" title="Open to the side" onClick={() => setSide(f.name)} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-rectangle-group" size={13} /></button>}
+          </span>
+        </div>
+        {rendered && (
+          <div className="min-h-0 flex-1 overflow-auto">
+            <div className="mx-auto max-w-[780px] px-5 py-3">
+              <OpenFile.Provider value={open}><Markdown source={f.value} /></OpenFile.Provider>
+            </div>
+          </div>
+        )}
+        <div className={rendered ? 'hidden' : 'min-h-0 flex-1'}>
+          <Editor
+            path={f.name}
+            language={f.language}
+            value={f.value}
+            theme="tessera"
+            onMount={onMount}
+            beforeMount={(m) => m.editor.defineTheme('tessera', monacoTheme())}
+            // The editor reports a change when it swaps one file for another; a read-only file never takes one.
+            onChange={(v) => !f.readOnly && !locked && v !== undefined && v !== f.value && onEdit(f.name, v)}
+            options={{ readOnly: !!f.readOnly || locked, minimap: { enabled: false }, fontSize: 13, lineHeight: 22, fontFamily: MONO, scrollBeyondLastLine: false, renderLineHighlight: 'line', padding: { top: 8 }, automaticLayout: true, wordWrap: wrap ? 'on' : 'off', lineNumbersMinChars: 4, glyphMargin: false, folding: true, overviewRulerBorder: false, hideCursorInOverviewRuler: true, scrollbar: { verticalScrollbarSize: 8 }, bracketPairColorization: { enabled: true }, tabSize: 2 }}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  // The tree: folders first, files after, with the inline create and rename rows.
+  const inputRow = (key: string, depth: number, kind: 'file' | 'folder', rename = false) => (
+    <div key={key} className="flex h-8 items-center gap-2 px-2" style={{ paddingLeft: 8 + depth * 16 }}>
+      <Fa name={kind === 'folder' ? 'o-folder' : 'o-document-text'} size={13} className="text-[var(--tsr-text-body)]" />
+      <input
+        autoFocus
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => (e.key === 'Enter' ? (rename ? commitRename() : commitCreate()) : e.key === 'Escape' ? (setCreating(null), setRenaming(null), setDraft('')) : undefined)}
+        onBlur={() => (rename ? commitRename() : commitCreate())}
+        placeholder={kind === 'folder' ? 'folder-name' : 'name.js'}
+        className="h-7 min-w-0 flex-1 rounded border border-[var(--tsr-interactive-primary)] bg-[var(--tsr-bg-surface)] px-2 t-p3 outline-none"
+      />
+    </div>
+  )
+  const tree = (dir: string, depth: number): ReactNode[] => {
+    const subFolders = allFolders.filter((d) => (dir ? d.startsWith(dir + '/') : true) && d.split('/').length === (dir ? dir.split('/').length + 1 : 1))
+    const here = files.filter((f) => (f.name.includes('/') ? f.name.slice(0, f.name.lastIndexOf('/')) : '') === dir).sort((a, b) => a.name.localeCompare(b.name))
+    const rows: ReactNode[] = []
+    for (const d of subFolders) {
+      const closed = collapsed.has(d)
+      rows.push(
+        <div key={'d:' + d} data-spot={'dir:' + d} onContextMenu={(e) => (e.preventDefault(), setMenu({ x: e.clientX, y: e.clientY, folder: d }))} className="group/dir flex h-8 items-center gap-1.5 rounded-md pr-2 hover:bg-[var(--tsr-bg-muted)]" style={{ paddingLeft: 8 + depth * 16 }}>
+          <button type="button" onClick={() => setCollapsed((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n })} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+            <Fa name={closed ? 'o-chevron-right' : 'o-chevron-down'} size={11} className="text-[var(--tsr-text-subtle)]" />
+            <Fa name="o-folder" size={14} className="text-[var(--tsr-text-body)]" /> <span className="truncate">{base(d)}</span>
+          </button>
+          <button type="button" title="New file here" onClick={() => (uncollapse(d), setCreating({ kind: 'file', parent: d }), setDraft(''))} className="flex h-6 w-6 items-center justify-center rounded text-[var(--tsr-text-body)] opacity-0 hover:bg-[var(--tsr-bg-elevated)] group-hover/dir:opacity-100"><Fa name="o-document-plus" size={12} /></button>
+        </div>,
+      )
+      if (!closed) {
+        if (creating && creating.parent === d) rows.push(inputRow('c:' + d, depth + 1, creating.kind))
+        rows.push(...tree(d, depth + 1))
+      }
+    }
+    if (creating && creating.parent === dir && dir === '') rows.push(inputRow('c:root', depth, creating.kind))
+    for (const f of here) {
+      if (renaming === f.name) {
+        rows.push(inputRow('r:' + f.name, depth, 'file', true))
+        continue
+      }
+      const k = KIND(f.name)
+      const changed = changes.find((c) => c.name === f.name)
+      rows.push(
+        <button key={f.name} type="button" data-spot={'file:' + f.name} onClick={() => open(f.name)} onContextMenu={(e) => (e.preventDefault(), e.stopPropagation(), setMenu({ x: e.clientX, y: e.clientY, file: f }))} className={`relative flex h-8 w-full items-center gap-2 rounded-md pr-2 text-left ${f.name === active ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-text-primary)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`} style={{ paddingLeft: 8 + depth * 16 }}>
+          <span className="mono w-7 shrink-0 rounded bg-[var(--tsr-bg-elevated)] text-center t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>
+          <span className={`min-w-0 flex-1 truncate ${changed ? (changed.kind === 'added' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]') : ''}`}>{base(f.name)}</span>
+          {changed && <span className={`mono t-p4 font-medium ${changed.kind === 'added' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>{changed.kind[0].toUpperCase()}</span>}
+          {f.readOnly && <Fa name="o-lock-closed" size={10} className="shrink-0 text-[var(--tsr-text-subtle)]" />}
+          <span className="mono shrink-0 t-p3 tabular text-[var(--tsr-text-subtle)]">{size(f.value)}</span>
+        </button>,
+      )
+    }
+    return rows
+  }
+  const outline = activeFile ? symbols(activeFile) : []
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col" onClick={() => (menu && setMenu(null), more && setMore(false))}>
+      <div className="flex min-h-0 flex-1">
+        {/* Files pane on the left, with its tools: files, search, outline; changes opens as a tab. */}
+        {showFiles && sidebar && (
+          <aside data-spot="files" className={`flex w-[264px] shrink-0 flex-col border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] t-p2 ${fr('files')}`}>
+            <div className="part-frame flex h-10 shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
+              {(
+                [
+                  ['files', 'o-document-duplicate', 'Files'],
+                  ['search', 'o-magnifying-glass', 'Search (⇧⌘F)'],
+                  ['outline', 'o-list-bullet', 'Outline'],
+                ] as [Pane, FaName, string][]
+              ).map(([p, ic, title]) => (
+                <button key={p} type="button" title={title} onClick={() => setPane(p)} className={`flex h-9 w-9 items-center justify-center rounded-lg ${pane === p ? 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-primary)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}>
+                  <Fa name={ic} size={14} />
+                </button>
+              ))}
+              <button type="button" title="Changes" onClick={() => open(CHANGES)} className={`relative flex h-9 w-9 items-center justify-center rounded-lg ${active === CHANGES ? 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-primary)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}>
+                <Fa name="o-share" size={14} />
+                {changes.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--tsr-interactive-primary)] px-0.5 t-p4 text-[var(--tsr-text-on-primary)]">{changes.length}</span>}
+              </button>
+              <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>
+            </div>
+            {pane === 'files' && (
+              <>
+                <div className="flex h-9 shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)]">
+                  <button type="button" title="New file" onClick={() => (uncollapse('src'), setCreating({ kind: 'file', parent: 'src' }), setDraft(''))} className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-plus" size={13} /></button>
+                  <button type="button" title="New folder" onClick={() => (setCreating({ kind: 'folder', parent: '' }), setDraft(''))} className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-folder-plus" size={13} /></button>
+                  <button type="button" title="Collapse folders" onClick={() => setCollapsed(new Set(allFolders))} className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-chevron-up" size={13} /></button>
+                  <button type="button" title="Expand folders" onClick={() => setCollapsed(new Set())} className="flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-chevron-down" size={13} /></button>
+                </div>
+                <div className="px-3 pb-1">
+                  <button type="button" onClick={() => setQuick('')} className="flex h-9 w-full items-center gap-2 rounded border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface-muted)] px-2 text-left t-p2 text-[var(--tsr-text-subtle)] hover:border-[var(--tsr-interactive-primary)]">
+                    <Fa name="o-magnifying-glass" size={13} /> Find a file <span className="mono ml-auto t-p3">⌘P</span>
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-auto px-2 pb-32 pt-1" onContextMenu={(e) => (e.preventDefault(), setMenu({ x: e.clientX, y: e.clientY }))}>
+                  {tree('', 0)}
+                </div>
+              </>
+            )}
+            {pane === 'search' && (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="px-3 pb-2 pt-3">
+                  <label className="flex h-9 items-center gap-2 rounded border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface-muted)] px-2 text-[var(--tsr-text-subtle)] focus-within:border-[var(--tsr-interactive-primary)]">
+                    <Fa name="o-magnifying-glass" size={13} />
+                    <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search in files" className="min-w-0 flex-1 bg-transparent t-p2 text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]" />
+                  </label>
+                </div>
+                <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
+                  {search && <div className="px-2 pb-1 t-p3 text-[var(--tsr-text-subtle)]">{hits.length} result{hits.length === 1 ? '' : 's'} in {new Set(hits.map((h) => h.name)).size} file{new Set(hits.map((h) => h.name)).size === 1 ? '' : 's'}</div>}
+                  {hits.map((h, i) => (
+                    <button key={i} type="button" onClick={() => goTo(h.name, h.line)} className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left hover:bg-[var(--tsr-bg-muted)]">
+                      <span className="mono w-16 shrink-0 truncate t-p3 text-[var(--tsr-text-subtle)]">{base(h.name)}:{h.line}</span>
+                      <span className="mono min-w-0 flex-1 truncate t-p3">{h.text}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {pane === 'outline' && (
+              <div className="min-h-0 flex-1 overflow-auto px-2 py-2">
+                <div className="px-2 pb-1 t-p3 text-[var(--tsr-text-subtle)]">{activeFile ? base(activeFile.name) : 'Open a file'}</div>
+                {outline.length === 0 && activeFile && <div className="px-2 text-[var(--tsr-text-subtle)]">No symbols.</div>}
+                {outline.map((s) => (
+                  <button key={s.line} type="button" onClick={() => activeFile && goTo(activeFile.name, s.line)} className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-[var(--tsr-bg-muted)]" style={{ paddingLeft: 8 + s.depth * 14 }}>
+                    <Fa name={activeFile?.language === 'markdown' ? 'o-hashtag' : 'o-code-bracket'} size={12} className="text-[var(--tsr-text-subtle)]" />
+                    <span className="truncate">{s.name}</span>
+                    <span className="mono ml-auto t-p4 text-[var(--tsr-text-subtle)]">{s.line}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
+        )}
+        {showFiles && !sidebar && (
+          <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
+        )}
+        {/* Editor group */}
+        <div data-spot={active === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+          {/* Tab strip */}
+          <div className={`flex h-10 shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
+            <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
+              {tabs.map((t) => {
+                if (!isTerminal(t) && !isDiff(t) && !isNew(t) && t !== PREVIEW && t !== TESTS && t !== CHANGES && t !== PROBLEMS && !files.some((x) => x.name === t)) return null
+                const on = t === active
+                const k = KIND(t)
+                return (
+                  <div key={t} className={`group/tab relative flex shrink-0 items-center gap-1.5 pl-3 pr-1.5 t-p2 ${on ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]'}`}>
+                    {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
+                    <button type="button" data-act={'tab:' + t} onClick={() => setActive(t)} onAuxClick={(e) => e.button === 1 && close(t)} className="flex items-center gap-1.5">
+                      {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : t === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : t === CHANGES ? <Fa name="o-share" size={13} /> : t === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
+                      {label(t, files)}
+                      {t === TESTS && run && !run.error && <span className={`ml-0.5 rounded-full px-1.5 t-p4 ${fails ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]'}`}>{fails ? fails : '✓'}</span>}
+                      {t === CHANGES && changes.length > 0 && <span className="ml-0.5 rounded-full bg-[var(--tsr-bg-accent)] px-1.5 t-p4 text-[var(--tsr-interactive-link)]">{changes.length}</span>}
+                    </button>
+                    <button type="button" onClick={() => close(t)} aria-label={`Close ${label(t, files)}`} className={`flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--tsr-bg-elevated)] ${on ? '' : 'opacity-0 group-hover/tab:opacity-100'}`}>
+                      <Fa name="o-x-mark" size={11} />
+                    </button>
+                  </div>
+                )
+              })}
+              <button type="button" onClick={newTab} title="New tab" className="flex w-9 shrink-0 items-center justify-center text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]">
+                <Fa name="o-plus" size={14} />
+              </button>
+            </div>
+            <div className="relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)]">
+              <button type="button" title={sideVisible ? 'Close the side editor' : 'Split: open a second file to the side'} onClick={() => setSide(sideVisible ? null : (files.find((f) => f.name !== active && f.name.endsWith('.test.js'))?.name ?? files.find((f) => f.name !== active)?.name ?? null))} className={`flex h-9 w-9 items-center justify-center rounded-lg ${sideVisible ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-rectangle-group" size={14} /></button>
+              <button type="button" onClick={onToggleChat} title="Show or hide the chat with Ivy" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-chat-bubble-left-right" size={14} /></button>
+              <button type="button" title="More" onClick={(e) => (e.stopPropagation(), setMore((v) => !v))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-ellipsis-horizontal" size={14} /></button>
+              {more && (
+                <div className="absolute right-2 top-9 z-30 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md">
+                  <MenuItem label="Close other tabs" onClick={() => setTabs((t) => t.filter((x) => x === active))} />
+                  <MenuItem label="Close all tabs" onClick={() => (setTabs([]), setActive('README.md'))} />
+                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])} />
+                  <MenuItem label={sidebar ? 'Hide the files pane' : 'Show the files pane'} onClick={() => setSidebar((v) => !v)} />
+                  <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Panes: the active tab, and the side editor when split. */}
+          <div className={`flex min-h-0 flex-1 ${rv('editor')}`}>
+            <div className="flex min-w-0 flex-1 flex-col">{renderPane(active, false)}</div>
+            {sideVisible && (
+              <div className="flex min-w-0 flex-1 flex-col border-l border-[var(--tsr-border-subtle)]">
+                <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3 t-p3 text-[var(--tsr-text-body)]">
+                  <span className="font-medium text-[var(--tsr-text-primary)]">{label(side, files)}</span> to the side
+                  <button type="button" onClick={() => setSide(null)} aria-label="Close side editor" className="ml-auto flex h-6 w-6 items-center justify-center rounded hover:bg-[var(--tsr-bg-elevated)]"><Fa name="o-x-mark" size={11} /></button>
+                </div>
+                {renderPane(side, true)}
+              </div>
+            )}
+          </div>
+
+          {/* Status row */}
+          <div className={`flex h-8 shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+            {isTerminal(active) ? (
+              <span className="mono t-p3">bash · {PROMPT.path}</span>
+            ) : active === PREVIEW ? (
+              <span>Preview · the app from your code</span>
+            ) : active === TESTS ? (
+              <span>Tests · output of the test script, read only</span>
+            ) : activeFile ? (
+              <>
+                <span className={activeFile.readOnly || locked ? 'text-[var(--tsr-warning-strong)]' : 'text-[var(--tsr-success-strong)]'}>{activeFile.readOnly || locked ? 'Read-only' : 'Editing'}</span>
+                <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />
+                <span>{base(activeFile.name)}</span>
+                <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />
+                <span className="tabular">Ln {pos.line}, Col {pos.col}</span>
+                <span className="hidden min-[1300px]:inline">· Spaces: 2 · {activeFile.name.endsWith('.jsx') ? 'JavaScript JSX' : { javascript: 'JavaScript', markdown: 'Markdown', json: 'JSON', css: 'CSS', html: 'HTML', plaintext: 'Plain text' }[activeFile.language]}</span>
+              </>
+            ) : (
+              <span>{label(active, files)}</span>
+            )}
+            <span className="ml-auto flex items-center gap-3">
+              <span className={flash ? 'text-[var(--tsr-success-strong)]' : ''}>{flash ? 'Saved' : savedAt ? `Autosaved ${ago(savedAt)}` : 'Autosave on'}</span>
+              <button type="button" onClick={() => open(PROBLEMS)} className={`flex items-center gap-1 ${problems.length ? 'text-[var(--tsr-error-strong)]' : ''}`} title="Problems">
+                <Fa name="o-x-circle" size={12} /> {problems.length}
+              </button>
+              <button type="button" onClick={() => open(CHANGES)} className={`flex items-center gap-1 ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''}`} title="Changes">
+                <Fa name="o-share" size={12} /> {changes.length}
+              </button>
+              <button type="button" onClick={() => setWrap((v) => !v)} title={wrap ? 'Word wrap on' : 'Word wrap off'} className={`flex h-6 w-6 items-center justify-center rounded ${wrap ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-bars-3-bottom-left" size={13} /></button>
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Machine bar along the bottom. */}
+      <div className="flex h-13 shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] p-2 t-p3 text-[var(--tsr-text-body)]">
+        <button type="button" onClick={onLeave} title="Leave the session" className={`t-focus-destructive flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[var(--tsr-destructive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] transition-colors duration-150 hover:bg-[var(--tsr-destructive-hover)] ${rv('actions')}`}>
+          <Fa name="o-phone-down" size={16} /> Leave
+        </button>
+        <span className={`mono flex items-center gap-1.5 text-[var(--tsr-interactive-link)] ${rv('editor')}`}>
+          <Fa name="o-folder" size={13} /> /workspace
+        </span>
+        <button type="button" onClick={() => open(CHANGES)} className={`mono t-p3 hover:text-[var(--tsr-text-primary)] ${rv('editor')}`}>⎇ {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}</button>
+        <span className={`ml-auto flex items-center gap-4 ${rv('actions')}`}>
+          <span className="flex items-center gap-1 tabular">
+            <span className="h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] pulse-dot" /> {elapsed}
+          </span>
+          <span data-spot="run" className="flex items-center gap-1.5 rounded-md">
+            <button type="button" data-act="run" onClick={() => onRun()} disabled={!canRun || !installed || running} title={installed ? 'npm test' : 'Run npm install first'} className="flex t-focus-gray h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 t-p2 font-medium transition-colors duration-150 text-[var(--tsr-text-primary)] hover:bg-[var(--tsr-bg-muted)] disabled:opacity-50">
+              <Fa name="o-play" size={11} className="text-[var(--tsr-success-strong)]" /> Run tests
+            </button>
+            <button type="button" data-act="submit" onClick={onSubmit} disabled={!canSubmit} title={canSubmit ? 'Asks you to confirm' : 'Run the tests first'} className="t-focus flex h-9 items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] transition-colors duration-150 hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)] disabled:opacity-50">
+              <Fa name="o-check" size={12} /> {submitLabel}
+            </button>
+          </span>
+        </span>
+      </div>
+
+      {/* Quick open */}
+      {quick !== null && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center bg-[var(--tsr-bg-overlay-secondary)] pt-24" onClick={() => setQuick(null)}>
+          <div className="w-[480px] rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <input autoFocus value={quick} onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => (e.key === 'Enter' && quickHits[0] ? (open(quickHits[0].f.name), setQuick(null)) : e.key === 'Escape' ? setQuick(null) : undefined)} placeholder="Find a file or a help page" className="h-10 w-full border-b border-[var(--tsr-border-subtle)] px-3 t-p2 outline-none" />
+            <div className="py-1">
+              {quickHits.map(({ f, title }, i) => (
+                <button key={f.name} type="button" onClick={() => (open(f.name), setQuick(null))} className={`flex h-9 w-full items-center gap-2 px-3 text-left t-p2 ${i === 0 ? 'bg-[var(--tsr-bg-muted)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}>
+                  <span className="mono w-7 shrink-0 rounded bg-[var(--tsr-bg-elevated)] text-center t-p4 font-medium" style={{ color: KIND(f.name).color }}>{KIND(f.name).tag}</span>
+                  {title && f.name.startsWith('help/') ? <><span className="truncate">{title}</span><span className="mono ml-auto shrink-0 t-p3 text-[var(--tsr-text-subtle)]">{f.name}</span></> : <span className="truncate">{f.name}</span>}
+                </button>
+              ))}
+              {quickHits.length === 0 && <div className="px-3 py-2 t-p3 text-[var(--tsr-text-subtle)]">Nothing matches</div>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Context menu on the tree */}
+      {menu && (
+        <div className="fixed z-50 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md" style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 160) }} onClick={(e) => e.stopPropagation()}>
+          {menu.file ? (
+            <>
+              <MenuItem label="Open" onClick={() => (open(menu.file!.name), setMenu(null))} />
+              <MenuItem label="Open to the side" onClick={() => (setSide(menu.file!.name), setMenu(null))} />
+              {changes.some((c) => c.name === menu.file!.name) && <MenuItem label="Show changes" onClick={() => (open(`diff:${menu.file!.name}`), setMenu(null))} />}
+              <MenuItem label="Rename" disabled={STARTER_NAMES.has(menu.file.name)} hint={STARTER_NAMES.has(menu.file.name) ? 'starter file' : undefined} onClick={() => (setRenaming(menu.file!.name), setDraft(base(menu.file!.name)), setMenu(null))} />
+              <MenuItem label="Delete" danger disabled={STARTER_NAMES.has(menu.file.name)} hint={STARTER_NAMES.has(menu.file.name) ? 'starter file' : undefined} onClick={() => (remove(menu.file!.name), setMenu(null))} />
+            </>
+          ) : menu.folder ? (
+            <>
+              <MenuItem label="New file here" onClick={() => (uncollapse(menu.folder!), setCreating({ kind: 'file', parent: menu.folder! }), setDraft(''), setMenu(null))} />
+              <MenuItem label="New folder here" onClick={() => (uncollapse(menu.folder!), setCreating({ kind: 'folder', parent: menu.folder! }), setDraft(''), setMenu(null))} />
+              <MenuItem label="Delete folder" danger disabled={files.some((f) => f.name.startsWith(menu.folder! + '/'))} hint={files.some((f) => f.name.startsWith(menu.folder! + '/')) ? 'not empty' : undefined} onClick={() => (removeFolder(menu.folder!), setMenu(null))} />
+            </>
+          ) : (
+            <>
+              <MenuItem label="New file" onClick={() => (setCreating({ kind: 'file', parent: '' }), setDraft(''), setMenu(null))} />
+              <MenuItem label="New folder" onClick={() => (setCreating({ kind: 'folder', parent: '' }), setDraft(''), setMenu(null))} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Launch({ icon, title, text, hint, onClick }: { icon: FaName; title: string; text: string; hint?: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--tsr-bg-muted)]">
+      <Fa name={icon} size={15} className="ml-3 text-[var(--tsr-text-body)]" /> <span className="t-p2 font-medium">{title}</span> <span className="t-p3 text-[var(--tsr-text-body)]">{text}</span>
+      {hint && <span className="mono ml-auto t-p3 text-[var(--tsr-text-subtle)]">{hint}</span>}
+    </button>
+  )
+}
+
+function MenuItem({ label, onClick, danger, disabled, hint }: { label: string; onClick: () => void; danger?: boolean; disabled?: boolean; hint?: string }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className={`flex h-9 w-full items-center rounded px-3 text-left t-p2 hover:bg-[var(--tsr-bg-elevated)] disabled:opacity-50 disabled:hover:bg-transparent ${danger ? 'text-[var(--tsr-error-strong)]' : ''}`}>
+      {label}
+      {hint && <span className="ml-auto t-p4 text-[var(--tsr-text-subtle)]">{hint}</span>}
+    </button>
+  )
+}
+
+function Prompt() {
+  return (
+    <span className="whitespace-nowrap">
+      <span className="text-[var(--tsr-success-strong)]">{PROMPT.user}</span> <span className="text-[var(--tsr-text-subtle)]">→</span> <span className="text-[var(--tsr-interactive-link)]">{PROMPT.path}</span> <span className="text-[var(--tsr-warning-strong)]">({PROMPT.branch})</span> <span className="text-[var(--tsr-text-primary)]">$</span>
+    </span>
+  )
+}
