@@ -6,6 +6,7 @@ import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyFace } from './IvyVideo'
 import { useTavus } from './tavus'
+import { useRetell } from './retell'
 import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
@@ -331,6 +332,25 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // Leaving, or any move out of the opening, ends the Tavus call so it stops running.
   useEffect(() => {
     if (phase !== 'hello') tavus.stop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
+
+  // Ivy's live voice for the coding phase (Retell), from the end of the workspace tour to Submit or Leave. While it is up the
+  // candidate just talks to her, so the wake word and the raised hand are not needed, and the watcher below hands her notes
+  // instead of speaking fixed lines. If Retell is not set up, does not connect or drops, the scripted Ivy carries on as before.
+  const retell = useRetell()
+  const retellRef = useRef(retell)
+  retellRef.current = retell
+  useEffect(() => {
+    retell.mute(!micOn)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [micOn, retell.status])
+  useEffect(() => {
+    if (retell.live) setIvy(retell.speaking ? 'speaking' : 'quiet')
+  }, [retell.live, retell.speaking])
+  // Submitting, leaving or any move out of the coding phase hangs up, so it stops billing.
+  useEffect(() => {
+    if (phase !== 'coding') retell.stop()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
@@ -789,6 +809,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setSpot(null)
       setCaption('')
       lastActivity.current = Date.now()
+      // The tour is over: the live Ivy comes on the line, silent until the candidate talks or the watcher gives her a note.
+      if (!demo && retellRef.current.status === 'idle') {
+        retellRef.current.start({ role: ROLE, company: COMPANY, tickets: TASKS.map((t) => `${t.title} (${t.kind})`).join('; ') })
+      }
       if (!demo) return
       // The demo candidate, from scratch, waiting for Ivy between steps.
       const quiet = async () => {
@@ -964,7 +988,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // Saying "Ivy" gets her attention, so the candidate need not raise a hand: the mic listens for her name while she is quiet
   // and the candidate is working (not while she speaks or listens, so she cannot hear herself, and not when muted). Where the
   // browser has no speech to text, the raised hand is the way.
-  const canWake = dictationSupported() && !demo && !tavusBusy.current && micOn && phase === 'coding' && started && ivy === 'quiet' && !paused
+  const canWake = dictationSupported() && !demo && !tavusBusy.current && !retell.live && micOn && phase === 'coding' && started && ivy === 'quiet' && !paused
   const wake = useWakeWord(canWake, (rest) => {
     wakeRef.current = rest
     nudge()
@@ -977,6 +1001,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   //  - The candidate leaves the window (another tab, minimised, another app): after a few seconds she asks them to come back.
   //    Looking things up is not allowed at this stage. The preview window the app opens itself does not count.
   const watching = phase === 'coding' && started && !demo
+  // What she is told about the work when she is asked to speak up: progress and where they are, never the code itself.
+  const workSummary = () => {
+    const doneSteps = STEPS.filter((st) => done[st.id]).map((st) => st.title)
+    const changed = filesRef.current.filter((f) => STARTER.find((x) => x.name === f.name)?.value !== f.value).map((f) => f.name)
+    const run = lastRef.current?.result
+    const tests = run ? (run.error ? 'the last test run failed to start' : `${run.tests.filter((t) => t.pass).length} of ${run.tests.length} tests passed at the last run`) : 'the tests have not been run yet'
+    return `Steps done: ${doneSteps.join('; ') || 'none'}. Files changed: ${changed.join(', ') || 'none'}. ${tests}.`
+  }
   const acted = useRef(false)
   const idleNudges = useRef(0)
   const awayNudges = useRef(0)
@@ -1005,6 +1037,16 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (idleNudges.current >= 4) return
       const need = (acted.current ? 30000 : 60000) * (1 + idleNudges.current)
       if (Date.now() - Math.max(lastActivity.current, lastTalk.current) < need) return
+      // With the live Ivy on the line she gets a note and speaks for herself, about what they have done.
+      if (retellRef.current.live) {
+        idleNudges.current++
+        lastTalk.current = Date.now()
+        const secs = Math.round((Date.now() - lastActivity.current) / 1000)
+        await retellRef.current.nudge(
+          `WATCHER: The candidate has done nothing for ${secs} seconds. ${workSummary()} Check in with one short question about what they are trying right now or what they are thinking. Do not give hints or solutions.`,
+        )
+        return
+      }
       nudging.current = true
       const line = IDLE_LINES[idleNudges.current % IDLE_LINES.length]
       idleNudges.current++
@@ -1030,6 +1072,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (nudging.current && ivyRef.current === 'listening') listenResolve.current?.()
       if (ivyRef.current !== 'quiet' || nudging.current) return void (timer = window.setTimeout(speakUp, 800))
       if (awayNudges.current >= 3) return
+      if (retellRef.current.live) {
+        const first = awayNudges.current++ === 0
+        lastTalk.current = Date.now()
+        void retellRef.current.nudge(
+          `WATCHER: The candidate has left the assessment window${leftAt ? ` for ${Math.round((Date.now() - leftAt) / 1000)} seconds` : ''}${first ? '' : ', again'}. Ask them politely, in one short sentence, to come back to the app, and say that for this task they should stay in it.`,
+        )
+        return
+      }
       void say(awayNudges.current++ === 0 ? AWAY_LINE : AWAY_AGAIN)
     }
     const leave = () => {
@@ -1436,10 +1486,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
                   </span>
                   <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-                  <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
+                  {!retell.live && <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />}
                 </div>
                 {phase === 'coding' && started && dictationSupported() && !demo && (
-                  <span className="min-w-0 flex-1 truncate px-2 text-center t-p4 text-[var(--tsr-text-subtle)]">{!micOn ? 'Unmute to ask Ivy' : wake === 'blocked' ? 'Mic blocked: raise your hand' : wake === 'offline' ? 'No speech service: raise your hand' : 'Say “Ivy” to ask'}</span>
+                  <span className="min-w-0 flex-1 truncate px-2 text-center t-p4 text-[var(--tsr-text-subtle)]">{!micOn ? 'Unmute to talk to Ivy' : retell.live ? 'Talk to Ivy any time' : wake === 'blocked' ? 'Mic blocked: raise your hand' : wake === 'offline' ? 'No speech service: raise your hand' : 'Say “Ivy” to ask'}</span>
                 )}
                 <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
               </div>

@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createConversation, endConversation, tavusReady } from './api/_tavus.js'
+import { retellProxy, retellReady } from './api/_retell.js'
 
 // Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
@@ -95,10 +96,41 @@ function tavus(env: Record<string, string>): Plugin {
   }
 }
 
+// Ivy's live voice agent in local dev: /api/retell is what the Retell SDK talks to in place of Retell, with the key kept here.
+// Same logic as the Vercel function, from api/_retell.js. The page sends the Retell path it wants as `?p=`.
+function retell(env: Record<string, string>): Plugin {
+  return {
+    name: 'ivy-retell',
+    configureServer(server) {
+      server.middlewares.use('/api/retell', async (req, res) => {
+        const send = (status: number, text: string) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', 'no-store')
+          res.end(text)
+        }
+        if (req.method === 'GET') return send(200, JSON.stringify({ ready: retellReady(env) }))
+        if (req.method !== 'POST' && req.method !== 'PATCH') return send(405, JSON.stringify({ error: 'Method not allowed' }))
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        let body: unknown = {}
+        try {
+          body = JSON.parse(raw || '{}')
+        } catch {
+          // a body that is not JSON is treated as empty
+        }
+        const path = new URL(req.url ?? '', 'http://localhost').searchParams.get('p') ?? ''
+        const r = await retellProxy(env, req.method, path, body)
+        send(r.status, r.text)
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), tailwindcss(), tts(env), tavus(env)],
+    plugins: [react(), tailwindcss(), tts(env), tavus(env), retell(env)],
     server: { port: 4212, strictPort: true },
   }
 })
