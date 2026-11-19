@@ -107,3 +107,11 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 @keyframes chat-in { from { opacity: 0; transform: translateX(16px); } }
 .chat-in { animation: chat-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 @keyframes warm { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Ivy is speaking: four bars rising and falling, in the thread where her words will land. */
+@keyframes speak-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.speaking-bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.speaking-bars i { display: block; width: 3px; height: 14px; border-radius: 2px; background: var(--tsr-interactive-primary); animation: speak-bar 0.9s ease-in-out infinite; }
+.speaking-bars i:nth-child(2) { animation-delay: 0.15s; }
+.speaking-bars i:nth-child(3) { animation-delay: 0.3s; }
+.speaking-bars i:nth-child(4) { animation-delay: 0.45s; }

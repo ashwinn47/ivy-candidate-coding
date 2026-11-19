@@ -37,7 +37,7 @@ const CHECK_IN = false
 // The opening: Ivy greets the candidate, says what she is and what kind of interview this is, asks one
 // general question, and only then moves to the coding part.
 const GREET = `Hi, I'm Ivy. Welcome to your interview with ${COMPANY} for the ${ROLE.toLowerCase()} role.`
-const AI_NOTE = 'I am an AI agent, and I run this interview. It is a coding interview: you work in a real workspace, and I ask you a few questions along the way.'
+const AI_NOTE = 'I am an AI agent, and I run this interview. This session is being recorded for the recruitment team. It is a coding interview: you work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 const THANKS = 'Thank you. Good to have you here.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
@@ -51,10 +51,13 @@ const CAMERA_ASK = 'Your camera is off. Please turn it on.'
 // not tour the project's own files or folders (not every project has the same ones), and she comes back only when the
 // candidate raises a hand.
 const WS_README = 'This is your workspace. The README is open in the editor, and everything you need for this task is in it.'
-const WS_CALL = 'I am on the line the whole session. When you want to ask me something, just say my name, Ivy, and then your question. If you would rather, you can raise your hand.'
+const WS_CALL = 'I will be available throughout the session. Whenever you have a question while you work on the project, just say my name, Ivy, and ask. If you would rather, you can raise your hand.'
 const WAKE_YES = 'Yes, I am here.'
-const WS_TOOLS = 'Above the editor, the plus opens a new tab. From there you can open a Terminal, a Preview of your app, Problems, Search and Changes, as many as you like. Pick whatever you need.'
-const WS_BAR = 'You run your tests and submit from the bar at the bottom, whenever you are ready.'
+const WS_TOOLS = 'Above the editor, the plus opens a new tab, and from there you can open any tool you need.'
+const WS_TERMINAL = 'There is a Terminal, to run commands.'
+const WS_PREVIEW = 'A Preview, to see your app running.'
+const WS_MORE = 'And Problems, Search and Changes. Open as many as you like.'
+const WS_BAR = 'You can run your tests and submit from the bar at the bottom. Go ahead and get started.'
 const LINES = [
   HAND_YES,
   HAND_NOTED,
@@ -67,6 +70,9 @@ const LINES = [
   WS_README,
   WS_CALL,
   WS_TOOLS,
+  WS_TERMINAL,
+  WS_PREVIEW,
+  WS_MORE,
   WS_BAR,
   WAKE_YES,
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
@@ -751,7 +757,15 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       await show('call', WS_CALL)
       // Where the tools are: the new tab button opens the Terminal, Preview, Problems, Search and Changes. Then the bar.
       bring('tabs')
-      await show('newtab', WS_TOOLS)
+      setSpot('newtab')
+      await say(WS_TOOLS)
+      setActive(TERMINAL)
+      await say(WS_TERMINAL)
+      setActive(PREVIEW)
+      await say(WS_PREVIEW)
+      await say(WS_MORE)
+      setActive('README.md')
+      setSpot(null)
       bring('actions')
       await show('run', WS_BAR)
       if (!on) return
@@ -1167,6 +1181,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             script={script}
             hand={hand}
             reveal={reveal}
+            lean={!demo}
           />
           </div>
           )}
@@ -1205,10 +1220,16 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     </Msg>
                   ),
                 )}
-                {(ivy === 'speaking' || caption) && (
-                  <Msg who="ivy" t={clock()}>
-                    <span className="caret">{caption}</span>
-                  </Msg>
+                {/* While Ivy speaks: a moving level, not a text cursor. Her words join the thread once she has said them. */}
+                {ivy === 'speaking' && (
+                  <div data-speaking>
+                    <Msg who="ivy" t={clock()}>
+                      <span className="flex items-center gap-2">
+                        <span className="speaking-bars" aria-hidden><i /><i /><i /><i /></span>
+                        <span className="text-[var(--tsr-text-subtle)]">Speaking…</span>
+                      </span>
+                    </Msg>
+                  </div>
                 )}
                 {/* The candidate's words as they are heard, then the state: listening, or muted. */}
                 {voice && (

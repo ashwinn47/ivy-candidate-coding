@@ -68,6 +68,8 @@ type Props = {
   reveal?: Set<string> | null
   // Who is writing the code right now, for the history: the candidate unless the session says Ivy.
   author?: 'ivy' | 'you'
+  // Opens with only the README, a terminal and the preview (see starterTabs).
+  lean?: boolean
 }
 
 // What the flow control uses to show the candidate at work without taking the keyboard focus: `mark` shows a
@@ -169,13 +171,16 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you' }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', lean = false }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
   const fr = (part: string) => (parts ? `part ${parts.has(part) ? '' : 'part-off'}` : '')
   const rv = (part: string) => `part-rv ${has(part) ? '' : 'part-rv-off'}`
-  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])
+  // The tabs it opens with: the brief, a terminal and the preview. Other files and the tests open when they are used.
+  // (The played demo keeps the full set, since it clicks through them.)
+  const starterTabs = lean ? ['README.md', TERMINAL, PREVIEW] : [TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS]
+  const [tabs, setTabs] = useState<string[]>(starterTabs)
   const [side, setSide] = useState<string | null>(null)
   const [pane, setPane] = useState<Pane>('files')
   const [sidebar, setSidebar] = useState(true)
@@ -1212,7 +1217,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <div className="absolute right-2 top-9 z-30 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md">
                   <MenuItem label="Close other tabs" onClick={() => setTabs((t) => t.filter((x) => x === active))} />
                   <MenuItem label="Close all tabs" onClick={() => (setTabs([]), setActive('README.md'))} />
-                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])} />
+                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs(starterTabs)} />
                   <MenuItem label={sidebar ? 'Hide the files pane' : 'Show the files pane'} onClick={() => setSidebar((v) => !v)} />
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
