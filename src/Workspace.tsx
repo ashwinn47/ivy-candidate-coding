@@ -16,6 +16,8 @@ type Hist = { id: number; who: 'ivy' | 'you'; kind: 'setup' | 'edit' | 'create' 
 // launcher page, as in Replit.
 export const PREVIEW = 'preview'
 export const TERMINAL = 'terminal:1'
+// The preview in a window of its own, if the candidate opened one: looking at it is not leaving the app.
+export const previewWin: { current: Window | null } = { current: null }
 // The read-only test console: Run tests opens it, and Session supplies what it shows.
 export const TESTS = 'tests'
 const PROBLEMS = 'problems'
@@ -68,6 +70,8 @@ type Props = {
   reveal?: Set<string> | null
   // Who is writing the code right now, for the history: the candidate unless the session says Ivy.
   author?: 'ivy' | 'you'
+  // Opens with only the README, a terminal and the preview (see starterTabs).
+  lean?: boolean
 }
 
 // What the flow control uses to show the candidate at work without taking the keyboard focus: `mark` shows a
@@ -169,13 +173,16 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you' }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', lean = false }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
   const fr = (part: string) => (parts ? `part ${parts.has(part) ? '' : 'part-off'}` : '')
   const rv = (part: string) => `part-rv ${has(part) ? '' : 'part-rv-off'}`
-  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])
+  // The tabs it opens with: the brief, a terminal and the preview. Other files and the tests open when they are used.
+  // (The played demo keeps the full set, since it clicks through them.)
+  const starterTabs = lean ? ['README.md', TERMINAL, PREVIEW] : [TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS]
+  const [tabs, setTabs] = useState<string[]>(starterTabs)
   const [side, setSide] = useState<string | null>(null)
   const [pane, setPane] = useState<Pane>('files')
   const [sidebar, setSidebar] = useState(true)
@@ -761,7 +768,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <input value={previewDraft} onChange={(e) => setPreviewDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (setPreviewSearch(previewDraft.trim()), setPreviewKey((k) => k + 1))} onBlur={() => setPreviewSearch(previewDraft.trim())} placeholder="?fail=1" aria-label="Path and query of the preview address" spellCheck={false} className="mono min-w-0 flex-1 bg-transparent t-p3 outline-none placeholder:text-[var(--tsr-text-subtle)]" />
             </span>
             <button type="button" title={phone ? 'Desktop width' : 'Phone width'} onClick={() => setPhone((v) => !v)} className={`flex h-9 w-9 items-center justify-center rounded-lg ${phone ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-device-phone-mobile" size={13} /></button>
-            <button type="button" title="Open in a new window" onClick={() => window.open(`${window.location.pathname}?preview`, 'ivy-preview', 'width=480,height=640')} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-top-right-on-square" size={13} /></button>
+            <button type="button" title="Open in a new window" onClick={() => (previewWin.current = window.open(`${window.location.pathname}?preview`, 'ivy-preview', 'width=480,height=640'))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-top-right-on-square" size={13} /></button>
           </div>
           <div className={`min-h-0 flex-1 ${phone ? 'flex justify-center bg-[var(--tsr-bg-elevated)] py-4' : ''}`}>
             <div className={phone ? 'h-full w-94 overflow-hidden rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] shadow' : 'h-full'}>
@@ -1201,7 +1208,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               })}
             </div>
             </div>
-            <button type="button" onClick={newTab} title="New tab" className={`flex w-9 shrink-0 items-center justify-center text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)] ${rv('tabs')}`}>
+            <button type="button" data-spot="newtab" onClick={newTab} title="New tab" className={`flex w-9 shrink-0 items-center justify-center text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)] ${rv('tabs')}`}>
               <Fa name="o-plus" size={14} />
             </button>
             <div className={`relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)] ${rv('tabs')}`}>
@@ -1212,7 +1219,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <div className="absolute right-2 top-9 z-30 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md">
                   <MenuItem label="Close other tabs" onClick={() => setTabs((t) => t.filter((x) => x === active))} />
                   <MenuItem label="Close all tabs" onClick={() => (setTabs([]), setActive('README.md'))} />
-                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])} />
+                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs(starterTabs)} />
                   <MenuItem label={sidebar ? 'Hide the files pane' : 'Show the files pane'} onClick={() => setSidebar((v) => !v)} />
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>

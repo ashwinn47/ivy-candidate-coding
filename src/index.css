@@ -50,8 +50,9 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .ivy-breathe { animation: ivy-breathe 5s ease-in-out infinite; transform-origin: 50% 40%; }
 /* The same picture cropped to her face, for a small round avatar: her face (a little right of centre, a third of
    the way down) is brought to the middle and enlarged. A transition, so the tile closes in on her as it shrinks. */
-.ivy-crop { transition: transform 300ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 54% 34%; }
-.ivy-crop.is-face { transform: translate(-4%, 16%) scale(2.3); }
+.ivy-crop { transition: transform 300ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 38%; }
+/* Her face sits at 50% across and 38% down the picture; the crop brings that point to the middle and closes in. */
+.ivy-crop.is-face { transform: translate(0, 12%) scale(1.8); }
 /* The call tile: its place and size change as the session moves from the conversation to the code. */
 .ivy-tile { transition: left 300ms cubic-bezier(0.2, 0.8, 0.3, 1), top 300ms cubic-bezier(0.2, 0.8, 0.3, 1), width 300ms cubic-bezier(0.2, 0.8, 0.3, 1), height 300ms cubic-bezier(0.2, 0.8, 0.3, 1), border-radius 300ms cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 200ms ease-out; }
 
@@ -101,3 +102,16 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 
 /* Lobby icons are fixed dark glyphs from Figma; flip them on the dark theme. */
 :root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }
+
+/* The chat arrives when Ivy has joined the call. */
+@keyframes chat-in { from { opacity: 0; transform: translateX(16px); } }
+.chat-in { animation: chat-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes warm { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Ivy is speaking: four bars rising and falling, in the thread where her words will land. */
+@keyframes speak-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.speaking-bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.speaking-bars i { display: block; width: 3px; height: 14px; border-radius: 2px; background: var(--tsr-interactive-primary); animation: speak-bar 0.9s ease-in-out infinite; }
+.speaking-bars i:nth-child(2) { animation-delay: 0.15s; }
+.speaking-bars i:nth-child(3) { animation-delay: 0.3s; }
+.speaking-bars i:nth-child(4) { animation-delay: 0.45s; }

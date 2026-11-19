@@ -15,7 +15,8 @@ export async function GET() {
 export async function POST(request) {
   const e = engine()
   if (!e) return new Response('No speech engine is set up', { status: 503 })
-  const { text, voiceId } = await request.json().catch(() => ({}))
+  const { text, voiceId: requested } = await request.json().catch(() => ({}))
+  const voiceId = process.env.ELEVENLABS_VOICE_ID || requested
   if (!text || text.length > 2000) return new Response('Bad request', { status: 400 })
   if (e === 'elevenlabs') {
     if (!voiceId || !/^[A-Za-z0-9]{10,40}$/.test(voiceId)) return new Response('Bad request', { status: 400 })

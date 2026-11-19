@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // Browser speech to text for the candidate's answers: while Ivy listens, the mic runs through the Web Speech API
 // and the words show in the thread as they come. Chrome and Edge only; elsewhere `supported` is false and
@@ -11,6 +11,7 @@ type Rec = {
   stop: () => void
   abort: () => void
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+  onstart: (() => void) | null
   onend: (() => void) | null
   onerror: ((e: { error: string }) => void) | null
 }
@@ -70,6 +71,89 @@ export function useDictation(on: boolean, onText: (final: string, interim: strin
       }
     }
   }, [on])
+}
+
+// "Ivy" as a way of getting her attention, in place of a raised hand. While `on`, the mic runs through the Web Speech API
+// and a settled phrase that starts with her name ("Ivy", "Hey Ivy, how do I run the tests?") calls `onWake` with what
+// came after the name (empty when it was only her name). Anything else said is dropped, never kept. The caller turns it
+// off while Ivy speaks, so she cannot wake herself; it starts a moment after being turned on for the same reason.
+const WAKE = /^(?:(?:hey|hi|hello|okay|ok)[\s,]+)?(?:ivy|ivey|ivie|ivi|evie|eevee|i\.?v\.?)(?![a-z])[\s,.:;!?-]*/i
+export type WakeState = 'off' | 'listening' | 'blocked' | 'offline'
+export function useWakeWord(on: boolean, onWake: (rest: string) => void): WakeState {
+  const cb = useRef(onWake)
+  cb.current = onWake
+  const [state, setState] = useState<WakeState>('off')
+  useEffect(() => {
+    const C = Ctor()
+    if (!on || !C) return setState('off')
+    let alive = true
+    let firedAt = 0
+    let timer = 0
+    const fire = (rest: string) => {
+      firedAt = Date.now()
+      console.debug('[ivy wake] heard her name', JSON.stringify(rest))
+      cb.current(rest)
+    }
+    const r = new C()
+    r.lang = 'en-US'
+    r.continuous = true
+    // Interim results too, so her name alone is noticed as soon as it is said, not only once the browser decides the
+    // sentence is over. A question after her name waits for the settled phrase.
+    r.interimResults = true
+    r.onstart = () => setState('listening')
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]
+        const t = res[0].transcript.trim()
+        const m = t.match(WAKE)
+        console.debug('[ivy wake]', res.isFinal ? 'final' : 'interim', JSON.stringify(t), m ? '(match)' : '')
+        if (!m) continue
+        const rest = t.slice(m[0].length).trim()
+        window.clearTimeout(timer)
+        if (res.isFinal) {
+          // The name alone may already have been acted on from the interim result a moment ago.
+          if (!(rest === '' && Date.now() - firedAt < 3000)) fire(rest)
+        } else if (rest === '') {
+          timer = window.setTimeout(() => fire(''), 700)
+        }
+      }
+    }
+    r.onend = () => {
+      if (!alive) return
+      try {
+        r.start()
+      } catch {
+        /* already starting */
+      }
+    }
+    r.onerror = (e) => {
+      console.debug('[ivy wake] error', e.error)
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        alive = false
+        setState('blocked')
+      } else if (e.error === 'network') setState('offline')
+    }
+    const t = window.setTimeout(() => {
+      try {
+        r.start()
+      } catch {
+        /* no mic */
+      }
+    }, 700)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+      window.clearTimeout(timer)
+      r.onend = null
+      try {
+        r.abort()
+      } catch {
+        /* already stopped */
+      }
+      setState('off')
+    }
+  }, [on])
+  return state
 }
 
 // Where the browser has no speech to text: listen to the microphone's level instead. Once the candidate has

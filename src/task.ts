@@ -5,7 +5,8 @@ import { STARTER_SOURCE } from './starter'
 
 export type File = { name: string; language: 'javascript' | 'markdown' | 'json' | 'css' | 'html' | 'plaintext'; value: string; readOnly?: boolean }
 
-export const CANDIDATE = { name: 'Ashwin Nair', first: 'Ashwin', initials: 'AN' }
+// Who is on the call is not known: the demo is used by whoever is presenting, so nothing in the session names them.
+export const CANDIDATE = { name: 'You', initials: 'Y' }
 export const ROLE = 'Front-end developer'
 export const COMPANY = 'Northwind'
 

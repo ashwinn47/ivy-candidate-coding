@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createConversation, endConversation, tavusReady } from './api/_tavus.js'
+import { retellProxy, retellReady, transcriptStream, validCallId } from './api/_retell.js'
 
 // Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
@@ -24,7 +26,8 @@ function tts(env: Record<string, string>): Plugin {
         }
         let raw = ''
         for await (const chunk of req) raw += chunk
-        const { text, voiceId } = JSON.parse(raw || '{}') as { text?: string; voiceId?: string }
+        const { text, voiceId: requested } = JSON.parse(raw || '{}') as { text?: string; voiceId?: string }
+        const voiceId = env.ELEVENLABS_VOICE_ID || requested
         if (!text || text.length > 2000) {
           res.statusCode = 400
           return res.end('Bad request')
@@ -59,10 +62,95 @@ function tts(env: Record<string, string>): Plugin {
   }
 }
 
+// The Tavus video call in local dev: /api/conversation starts (POST) or ends (DELETE ?id=) the opening conversation with
+// Ivy, with the key kept on the server. Same logic as the Vercel function, from api/_tavus.js.
+function tavus(env: Record<string, string>): Plugin {
+  return {
+    name: 'ivy-tavus',
+    configureServer(server) {
+      server.middlewares.use('/api/conversation', async (req, res) => {
+        const json = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', 'no-store')
+          res.end(JSON.stringify(body))
+        }
+        if (req.method === 'GET') return json(200, { ready: tavusReady(env) })
+        if (req.method === 'DELETE') {
+          const r = await endConversation(env, new URL(req.url ?? '', 'http://localhost').searchParams.get('id'))
+          return json(r.status, r.body)
+        }
+        if (req.method !== 'POST') return json(405, { error: 'Method not allowed' })
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        let input = {}
+        try {
+          input = JSON.parse(raw || '{}')
+        } catch {
+          // a body that is not JSON is treated as empty, and the endpoint answers 400
+        }
+        const r = await createConversation(env, input)
+        json(r.status, r.body)
+      })
+    },
+  }
+}
+
+// Ivy's live voice agent in local dev: /api/retell is what the Retell SDK talks to in place of Retell, with the key kept here.
+// Same logic as the Vercel function, from api/_retell.js. The page sends the Retell path it wants as `?p=`.
+function retell(env: Record<string, string>): Plugin {
+  return {
+    name: 'ivy-retell',
+    configureServer(server) {
+      // The words of the live call, relayed from Retell as server-sent events (same as api/retell-transcript.js).
+      server.middlewares.use('/api/retell-transcript', async (req, res) => {
+        const id = new URL(req.url ?? '', 'http://localhost').searchParams.get('id')
+        if (!retellReady(env)) return void ((res.statusCode = 503), res.end('Retell is not set up'))
+        if (!validCallId(id)) return void ((res.statusCode = 400), res.end('Bad call id'))
+        const stop = new AbortController()
+        res.on('close', () => stop.abort())
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store, no-transform', connection: 'keep-alive' })
+        const reader = transcriptStream(env, id as string, stop.signal).getReader()
+        try {
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            res.write(value)
+          }
+        } catch {
+          // the page went away
+        }
+        res.end()
+      })
+      server.middlewares.use('/api/retell', async (req, res) => {
+        const send = (status: number, text: string) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', 'no-store')
+          res.end(text)
+        }
+        if (req.method === 'GET') return send(200, JSON.stringify({ ready: retellReady(env) }))
+        if (req.method !== 'POST' && req.method !== 'PATCH') return send(405, JSON.stringify({ error: 'Method not allowed' }))
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        let body: unknown = {}
+        try {
+          body = JSON.parse(raw || '{}')
+        } catch {
+          // a body that is not JSON is treated as empty
+        }
+        const path = new URL(req.url ?? '', 'http://localhost').searchParams.get('p') ?? ''
+        const r = await retellProxy(env, req.method, path, body)
+        send(r.status, r.text)
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), tailwindcss(), tts(env)],
+    plugins: [react(), tailwindcss(), tts(env), tavus(env), retell(env)],
     server: { port: 4212, strictPort: true },
   }
 })
