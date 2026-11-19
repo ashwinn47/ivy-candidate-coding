@@ -1,8 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Fa } from './tessera'
+import { IvyVideo } from './IvyVideo'
+import { LiveTimer, PAGE_HEADER, PageHeader, VideoTile, avatarSize } from './RealTime'
 import { Body, Heading, sections } from './Markdown'
 import { CANDIDATE, COMPANY, ROLE, STARTER } from './task'
 
+// The session opens as a call. Ivy is on video in the middle of the screen, the candidate's own camera sits in
+// the corner, and they talk: Ivy's words run in the chat beside her, and the candidate answers there. When the
+// conversation turns to the code, Ivy's tile moves up to the corner and the brief takes the middle; when the
+// workspace comes up, her tile shrinks into her place in the channel on the right, so she is on screen the whole
+// way from the first hello to the first line of code.
+//
 // The brief is the project's README, and nothing else: objective, tasks, checklist, how to start, guidelines,
 // test data and files all live in that one file. Ivy walks through it in the middle of the screen. What shows,
 // in what order and how is decided by the cue she sets as she speaks: a section appears when she reaches it, the
@@ -17,11 +24,6 @@ export type Cue = {
   line?: string
 }
 type IvyState = 'speaking' | 'listening' | 'quiet'
-// The candidate's turn on the stage: the question Ivy asked, and the box the answer goes in. Spoken words land
-// in the box (where the browser can do speech to text); the candidate can also type, and sends when done.
-// The box takes the keyboard focus unless the presenter's bar is open, whose n and p keys must keep working.
-export type Answer = { question: string; value: string; onChange: (v: string) => void; onSend: () => void; hearing: boolean; micOn: boolean; onMic: () => void; played: boolean; focus: boolean }
-
 const README = STARTER.find((f) => f.name === 'README.md')!.value
 // README split into its sections, by its headings. The title block is 'top'; the rest take their heading as an id.
 const SECTIONS = sections(README)
@@ -29,7 +31,53 @@ const ORDER = SECTIONS.map((s) => s.id)
 
 type Box = { left: number; top: number; width: number; height: number; go: boolean }
 
-export function Stage({ cue, ivy, caption, stream, handoff, answer, heard }: { cue: Cue | null; ivy: IvyState; caption: string; stream: MediaStream | null; handoff?: boolean; answer?: Answer | null; heard?: string }) {
+// Where the two tiles of the call sit. Neither floats over anything: each has a place of its own in the layout.
+// On the call: Ivy fills the stage, and the candidate's own picture sits over the bottom right corner of her
+// tile; her words run in the chat beside the stage. From the workspace on: both small, side by side at the foot of the
+// channel, under Progress and over the controls, exactly where the call sits once the workspace is up (the channel is 328 wide, 300 on a
+// narrow window; its header is as high as the workspace's top strip, 45; the tiles share its width with 12 around and 8 between), so nothing moves
+// when the workspace comes up.
+type IvyMode = 'call' | 'dock'
+const HEADER = PAGE_HEADER
+// The controls row at the foot of the channel.
+const CONTROLS = 52
+type Rect = { left: number; top: number; right: number; width: number; height: number }
+type TileBox = { left: number; top: number; width: number; height: number; radius: number }
+const TILE = 172 / 284
+// The channel's width follows the same rule as its CSS (`max-[1000px]:w-[300px]`, that is, under 1000 wide).
+export const chatWidth = () => (window.innerWidth < 1000 ? 300 : 328)
+function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: TileBox } {
+  if (mode === 'dock') {
+    const chat = chatWidth()
+    const w = (chat - 1 - 24 - 8) / 2
+    const left = R.right - chat + 1 + 12
+    // The tiles sit at the foot of the channel, 12 over its controls row (52 high).
+    const h = w * TILE
+    const top = R.top + R.height - CONTROLS - 12 - h
+    // Ivy is voice only in the workspace: her video closes in on her face and lands as the round avatar in the
+    // middle of her Video Tile there (camera off; the avatar is 40 on a tile this small).
+    const d = avatarSize(h)
+    return { ivy: { left: left + (w - d) / 2, top: top + (h - d) / 2, width: d, height: d, radius: d / 2 }, self: { left: left + w + 8, top, width: w, height: h, radius: 8 } }
+  }
+  // The call fills the stage: the Tessera Page Header across the top (60), and under it Ivy's tile across the
+  // whole width, 8 from every edge. Her words and the candidate's answer are in the chat beside the stage, so
+  // nothing sits under her. The candidate's own picture sits over the bottom right corner of Ivy's tile, in the
+  // shape of their camera's picture (`cam`, height over width), as in any one-to-one call. Ivy's picture is never
+  // stretched past about 2.4 to 1 or squeezed under 1.45 to 1; past those her tile is centred instead.
+  const pad = 8
+  const inset = 16
+  const availH = Math.max(200, R.height - HEADER - pad * 2)
+  let w = R.width - pad * 2
+  const h = Math.min(availH, w / 1.45)
+  w = Math.min(w, h * 2.4)
+  const left = R.left + (R.width - w) / 2
+  const top = R.top + HEADER + pad + (availH - h) / 2
+  const sw = Math.max(160, Math.min(240, R.width * 0.16))
+  const sh = Math.min(h - inset * 2, sw * cam)
+  return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + w - inset - sw, top: top + h - inset - sh, width: sw, height: sh, radius: 8 } }
+}
+
+export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -59,6 +107,33 @@ export function Stage({ cue, ivy, caption, stream, handoff, answer, heard }: { c
   const cardRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  // Ivy's tile follows the cue at once (it starts to move as the brief fades in), and the size of the stage.
+  // Once the conversation turns to the brief the call takes its place for the rest of the session.
+  const mode: IvyMode = handoff || cue?.section === 'workspace' || cue?.section === 'readme' ? 'dock' : 'call'
+  const [R, setR] = useState<Rect | null>(null)
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const read = () => {
+      const r = el.getBoundingClientRect()
+      setR({ left: r.left, top: r.top, right: r.right, width: r.width, height: r.height })
+    }
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    window.addEventListener('resize', read)
+    return () => (ro.disconnect(), window.removeEventListener('resize', read))
+  }, [])
+  // The shape of the candidate's camera picture, height over width: from the stream once it is there, else the
+  // Tessera tile's 284 by 172.
+  const [cam, setCam] = useState(TILE)
+  useEffect(() => {
+    const st = stream?.getVideoTracks()[0]?.getSettings()
+    if (st?.width && st?.height) setCam(st.height / st.width)
+    else if (st?.aspectRatio) setCam(1 / st.aspectRatio)
+  }, [stream])
+  const boxes = R ? callBoxes(mode, R, cam) : null
+  const tile = boxes?.ivy ?? null
   const [cardH, setCardH] = useState<number | null>(null)
   const viewKey = JSON.stringify(view)
   const zoomOut = view?.readme === 'all'
@@ -82,7 +157,7 @@ export function Stage({ cue, ivy, caption, stream, handoff, answer, heard }: { c
     const r = cardRef.current.getBoundingClientRect()
     const R = rootRef.current.getBoundingClientRect()
     setBox({ left: r.left, top: r.top, width: r.width, height: r.height, go: false })
-    const chat = window.innerWidth <= 1000 ? 300 : 328
+    const chat = chatWidth()
     const filesW = window.innerWidth < 1100 ? 0 : 264
     let b = 0
     const a = requestAnimationFrame(() => {
@@ -99,16 +174,51 @@ export function Stage({ cue, ivy, caption, stream, handoff, answer, heard }: { c
 
   return (
     <div ref={rootRef} className={`relative flex min-h-0 flex-1 flex-col transition-colors duration-300 ${moving ? 'bg-transparent' : 'bg-[var(--tsr-bg-muted)]'}`}>
-      {/* One column, centred: the title, then the README. No contents list and no side panel. */}
-      <div className="min-h-0 flex-1 overflow-auto px-10 pb-[45vh] pt-10">
+      {/* The Tessera Real-Time Page Header: the live timer (the session is recorded from Join) and the session title.
+          It goes when the workspace comes. */}
+      <PageHeader
+        className={`absolute inset-x-0 top-0 z-10 transition-opacity duration-200 ${mode === 'call' && !leaving ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        timer={clock ? <span data-recording className="flex"><LiveTimer time={clock} label="Recording" /></span> : undefined}
+        title={`${ROLE} interview · ${COMPANY}`}
+      />
+      {/* Ivy, on video, for the call: a Tessera Video Tile, camera on, with the blue speech border while she speaks.
+          Into the workspace she is voice only: the tile closes in on her face and shrinks to the round avatar on
+          her tile at the foot of the channel, where it gives way to the real one. */}
+      {tile && (
+        <VideoTile
+          on
+          data-ivy-tile={mode}
+          speaking={ivy === 'speaking'}
+          name="Ivy · AI interviewer"
+          bare={mode === 'dock'}
+          className={`ivy-tile fixed z-30 bg-[var(--tsr-bg-elevated)]! ${handoff ? 'card-out' : ''}`}
+          style={{ left: tile.left, top: tile.top, width: tile.width, height: tile.height, borderRadius: tile.radius }}
+        >
+          <IvyVideo speaking={ivy === 'speaking'} face={mode === 'dock'} className="absolute inset-0" />
+        </VideoTile>
+      )}
+      {/* The candidate's own Video Tile: over the corner of Ivy's tile on the call, then in its own place beside her
+          at the foot of the channel. Camera off shows the avatar with their initials. */}
+      {boxes && (
+        <VideoTile
+          on={!!stream}
+          data-self-tile={mode}
+          name={CANDIDATE.name}
+          mic={micOn ? 'on' : 'off'}
+          hand={hand}
+          initials={CANDIDATE.initials}
+          avatarPx={avatarSize(boxes.self.height)}
+          className={`ivy-tile fixed z-30 ${handoff ? 'card-out' : ''}`}
+          style={{ left: boxes.self.left, top: boxes.self.top, width: boxes.self.width, height: boxes.self.height, borderRadius: boxes.self.radius }}
+        >
+          <SelfVideo stream={stream} />
+        </VideoTile>
+      )}
+      {/* One column, centred: the README. No contents list and no side panel. */}
+      {/* The brief keeps clear of the call at the top right: it takes the width the files and the editor will have. */}
+      <div className="min-h-0 flex-1 overflow-auto pb-[45vh] pl-10 pt-10 transition-[padding] duration-300" style={{ paddingRight: mode === 'dock' ? chatWidth() + 24 : 40 }}>
         <div className="mx-auto max-w-[780px]">
-          {cur === 'intro' ? (
-            <div className={`py-24 text-center ${leaving ? 'fade-out' : 'slide-in'}`}>
-              <div className="mb-3 t-p2 font-medium text-[var(--tsr-interactive-link)]">{COMPANY}</div>
-              <h1 className="t-h1">{ROLE} project task</h1>
-              <p className="mt-4 t-h4 text-[var(--tsr-text-body)]">with Ivy, for {CANDIDATE.name}</p>
-            </div>
-          ) : (
+          {cur === 'intro' ? null : (
             <>
               <div className={`fold-in mb-4 flex items-baseline gap-3 ${away}`}>
                 <h1 className="t-h2">{ROLE} project task</h1>
@@ -144,58 +254,6 @@ export function Stage({ cue, ivy, caption, stream, handoff, answer, heard }: { c
         </div>
       </div>
 
-      {/* Ivy and her words, together, under the document. */}
-      {/* The candidate's turn: Ivy's question stays above the box the answer goes in. */}
-      {!handoff && answer && (
-        <div className="slide-in absolute bottom-8 left-1/2 z-40 w-[min(720px,70%)] -translate-x-1/2 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] shadow-md focus-within:border-[var(--tsr-interactive-primary)]">
-          <div className="flex items-center gap-3 border-b border-[var(--tsr-border-subtle)] px-4 py-3 t-p1">
-            <span className="ivy-orb flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)]">
-              <Fa name="o-sparkles" size={14} />
-            </span>
-            <span className="min-w-0 flex-1">{answer.question}</span>
-          </div>
-          <textarea
-            autoFocus={answer.focus}
-            value={answer.value}
-            onChange={(e) => answer.onChange(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), answer.onSend())}
-            placeholder={answer.played ? 'Listening' : answer.hearing ? 'Listening. Your words appear here as you speak.' : 'Type your answer'}
-            aria-label="Your answer"
-            rows={3}
-            className="block w-full resize-none bg-transparent px-4 pt-3 t-p2 outline-none placeholder:text-[var(--tsr-text-subtle)]"
-          />
-          <div className="flex h-11 items-center gap-2 px-2">
-            <button type="button" onClick={answer.onMic} title={!answer.micOn ? 'Muted. Click to unmute' : answer.hearing ? 'Listening. Click to mute' : 'Mic on. Click to mute'} aria-label={answer.micOn ? 'Mute the mic' : 'Unmute the mic'} className={`relative flex h-9 w-9 items-center justify-center rounded-lg ${answer.hearing || !answer.micOn ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'border border-[var(--tsr-border-subtle)] text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]'}`}>
-              <Fa name={answer.micOn ? 'o-microphone' : 'o-microphone-slash'} size={14} />
-              {answer.hearing && <span className="pulse-dot absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
-            </button>
-            <span className="t-p3 text-[var(--tsr-text-subtle)]">Send when you are done</span>
-            <button type="button" onClick={answer.onSend} aria-label="Send" disabled={!answer.value.trim()} className="t-focus ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-[var(--tsr-interactive-link)] transition-colors duration-150 hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] disabled:opacity-50 disabled:hover:bg-transparent">
-              <Fa name="o-paper-airplane" size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-      {/* What the candidate said, for a moment, before Ivy goes on. */}
-      {!handoff && !answer && heard && ivy !== 'speaking' && (
-        <div className="slide-in pointer-events-none absolute bottom-8 left-1/2 z-40 flex w-[min(720px,70%)] -translate-x-1/2 items-start gap-3 rounded-lg bg-[var(--tsr-bg-surface)]/90 px-4 py-3 t-p1 shadow-md backdrop-blur">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-bg-elevated)] t-p3 font-medium text-[var(--tsr-text-body)]">{CANDIDATE.initials}</span>
-          <span className="min-w-0 flex-1 pt-1">{heard}</span>
-        </div>
-      )}
-      {!handoff && !answer && !(heard && ivy !== 'speaking') && (ivy === 'speaking' || caption) && (
-        <div className="pointer-events-none absolute bottom-8 left-1/2 z-40 flex w-[min(720px,70%)] -translate-x-1/2 items-center gap-3 rounded-lg bg-[var(--tsr-bg-surface)]/90 px-4 py-3 t-p1 shadow-md backdrop-blur">
-          <span className={`ivy-orb flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)] ${ivy === 'speaking' ? 'is-speaking' : ''}`}>
-            <Fa name="o-sparkles" size={14} />
-          </span>
-          <span className="caret min-w-0 flex-1">{caption || ' '}</span>
-        </div>
-      )}
-      {/* The candidate's video tile, small: the Tessera 284:172 shape and radius 8, with a name tag. */}
-      <div className={`absolute bottom-6 right-6 aspect-[284/172] w-[176px] overflow-hidden rounded-lg bg-[var(--tsr-bg-elevated)] shadow-md ${away}`}>
-        <SelfVideo stream={stream} />
-        <span className="absolute bottom-1 left-1 flex h-5 items-center rounded bg-[var(--tsr-bg-overlay-primary)] px-1 t-p4 text-[var(--tsr-text-on-primary)]">{CANDIDATE.name}</span>
-      </div>
     </div>
   )
 }
@@ -206,5 +264,5 @@ export function SelfVideo({ stream }: { stream: MediaStream | null }) {
     if (ref.current && stream) ref.current.srcObject = stream
   }, [stream])
   if (!stream) return <div className="flex h-full w-full items-center justify-center t-p1 font-medium text-[var(--tsr-text-body)]">{CANDIDATE.initials}</div>
-  return <video ref={ref} autoPlay muted playsInline className="h-full w-full object-cover [transform:scaleX(-1)]" />
+  return <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
 }

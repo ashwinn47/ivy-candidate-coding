@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FA6 } from './fa6'
 
 // Tessera Console building blocks, coded to the measured specs of the library components.
@@ -77,7 +77,8 @@ const HI: Record<string, string> = {
   'o-wifi': 'M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z',
   'o-stop': 'M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v9a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-9Z',
   'o-signal-slash': 'm3 3 8.735 8.735m0 0a.374.374 0 1 1 .53.53m-.53-.53.53.53m0 0L21 21M14.652 9.348a3.75 3.75 0 0 1 0 5.304m2.121-7.425a6.75 6.75 0 0 1 0 9.546m2.121-11.667c3.808 3.807 3.808 9.98 0 13.788m-9.546-2.121a6.75 6.75 0 0 1 0-9.546m-2.121 11.667c-3.808-3.807-3.808-9.98 0-13.788',
-  'o-microphone-slash': 'M17.25 9.75 19.5 12m0 0 2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6 4.72-4.72a.75.75 0 0 1 1.28.53v15.88a.75.75 0 0 1-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.009 9.009 0 0 1 2.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75Z',
+  // The outline set has no slashed microphone (this name used to hold the muted speaker): the microphone with a stroke across it.
+  'o-microphone-slash': 'M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z M3.75 3.75l16.5 16.5',
   'o-bars': 'M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5',
   'o-folder': 'M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z',
   'o-book-open': 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25',
@@ -111,6 +112,8 @@ const HI: Record<string, string> = {
   'o-paper-airplane': 'M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5',
   'o-arrow-up-tray': 'M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5',
   'o-plus': 'M12 4.5v15m7.5-7.5h-15',
+  // Source control, as an IDE draws it: a trunk between two commits and a branch joining from a third.
+  'o-source-control': 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM18 9.75a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM18 9.75c0 3-2.5 4-6 4.25-3.5.25-6 .5-6 1.75',
   'o-branch': 'm16.49 12 3.75 3.75m0 0-3.75 3.75m3.75-3.75H3.74V4.499',
   'o-check': 'm4.5 12.75 6 6 9-13.5',
   'o-information-circle': 'm11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z',
@@ -134,8 +137,9 @@ export type FaName = keyof typeof FA | keyof typeof HI
 
 // Icons render in outline: the app's glyph names resolve to the outline set first. Font Awesome 6 Free ships only a
 // handful of regular (outline) glyphs; the generated FA6 map stays as the fallback until the Pro regular set is licensed.
-export function Fa({ name, size = 16, className = '', style }: { name: FaName; size?: number; className?: string; style?: CSSProperties }) {
-  if (name in HI)
+// `solid` asks for the Font Awesome solid glyph where one exists: Tessera uses solid for emphasis (Send, for one).
+export function Fa({ name, size = 16, className = '', style, solid }: { name: FaName; size?: number; className?: string; style?: CSSProperties; solid?: boolean }) {
+  if (name in HI && !(solid && FA6[name as string]))
     return (
       <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`shrink-0 ${className}`} style={style}>
         <path d={HI[name]} />
@@ -158,27 +162,32 @@ export function Fa({ name, size = 16, className = '', style }: { name: FaName; s
 
 /* ---------------- Button: one size, 36 high, padding 8/12, radius 8, label L1, icon 16 ---------------- */
 
-type ButtonType = 'primary' | 'secondary-gray' | 'tertiary-gray' | 'tertiary-color' | 'tertiary-destructive'
+type ButtonType = 'primary' | 'primary-destructive' | 'secondary-gray' | 'tertiary-gray' | 'tertiary-color' | 'tertiary-destructive'
 
 const BUTTON: Record<ButtonType, string> = {
   primary: 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)] t-focus',
+  // Primary, Destructive: destructive-primary, hover and click one step darker each.
+  'primary-destructive': 'bg-[var(--tsr-destructive-primary)] text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-destructive-hover)] active:bg-[var(--tsr-destructive-click)] t-focus-destructive',
   'secondary-gray': 'border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)] t-focus-gray',
   'tertiary-gray': 'text-[var(--tsr-text-primary)] hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)] t-focus-gray',
   'tertiary-color': 'text-[var(--tsr-interactive-link)] hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] t-focus',
-  'tertiary-destructive': 'text-[var(--tsr-destructive-primary)] hover:bg-[var(--tsr-error-surface)] t-focus-destructive',
+  // Tertiary Color, Destructive: text-on-secondary-destructive, hover error-surface, click error-subtle.
+  'tertiary-destructive': 'text-[var(--tsr-text-on-secondary-destructive)] hover:bg-[var(--tsr-error-surface)] active:bg-[var(--tsr-error-subtle)] t-focus-destructive',
 }
 
-export function TsrButton({ type = 'secondary-gray', icon, iconRight, onClick, disabled, children }: { type?: ButtonType; icon?: FaName; iconRight?: FaName; onClick?: () => void; disabled?: boolean; children: ReactNode }) {
+export function TsrButton({ type = 'secondary-gray', icon, iconRight, iconClass = '', onClick, disabled, title, children, ...rest }: { type?: ButtonType; icon?: FaName; iconRight?: FaName; iconClass?: string; onClick?: () => void; disabled?: boolean; title?: string; children: ReactNode } & Record<`data-${string}`, string | undefined>) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      title={title}
+      {...rest}
       className={`t-l1 inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-3 transition-colors duration-200 disabled:pointer-events-none disabled:opacity-50 ${icon || iconRight ? 'gap-2' : 'gap-1'} ${BUTTON[type]}`}
     >
-      {icon && <Fa name={icon} size={16} />}
+      {icon && <Fa name={icon} size={16} className={iconClass} />}
       {children}
-      {iconRight && <Fa name={iconRight} size={16} />}
+      {iconRight && <Fa name={iconRight} size={16} className={iconClass} />}
     </button>
   )
 }
@@ -224,6 +233,7 @@ export function TsrIconButton({ icon, title, size = 36, type = 'tertiary-gray', 
     <button
       type="button"
       aria-label={title}
+      title={title}
       aria-current={selected || undefined}
       onClick={onClick}
       disabled={disabled}
@@ -560,16 +570,37 @@ export function TsrEditableNumber({ value, onChange, suffix, label, icon, min = 
 
 /* ---------------- Modal: overlay-secondary, radius 8, shadow-xl; header 60 with H4 title and a close Icon Button; footer actions right-aligned ---------------- */
 
-export function TsrModal({ title, onClose, footer, children, width = 560 }: { title: ReactNode; onClose: () => void; footer?: ReactNode; children: ReactNode; width?: number }) {
+// Modal (Tessera Console): 480 wide, padding 20, radius 8, bg-surface-muted, on the 75% overlay. Header row 36 high:
+// H3 heading left, 36 icon button right when dismissable. Footer right-aligned, 12 apart, 24 under the content.
+// Max height 80vh; only the content scrolls. Esc closes; focus moves in on open and back to the opener on close.
+export function TsrModal({ title, onClose, footer, children, width = 480, dismissable = true }: { title: ReactNode; onClose: () => void; footer?: ReactNode; children: ReactNode; width?: number; dismissable?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    ref.current?.querySelector<HTMLElement>('button, [href], input, select, textarea')?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose()
+      if (e.key !== 'Tab' || !ref.current) return
+      const els = [...ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input, select, textarea')]
+      if (!els.length) return
+      const first = els[0]
+      const last = els[els.length - 1]
+      if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus())
+      else if (!e.shiftKey && document.activeElement === last) (e.preventDefault(), first.focus())
+    }
+    window.addEventListener('keydown', key)
+    return () => (window.removeEventListener('keydown', key), opener?.focus?.())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-secondary)] p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} style={{ width }} className="fade-in flex max-h-[88vh] max-w-full flex-col overflow-hidden rounded-lg bg-[var(--tsr-bg-surface)] shadow-xl">
-        <div className="flex h-[60px] shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] pl-6 pr-3">
-          <h2 className="t-h4 min-w-0 flex-1 truncate text-[var(--tsr-text-primary)]">{title}</h2>
-          <TsrIconButton icon="o-x-mark" title="Close" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-primary)] p-6" onMouseDown={(e) => dismissable && e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} style={{ width }} className="fade-in flex max-h-[80vh] max-w-full flex-col rounded-lg bg-[var(--tsr-bg-surface-muted)] p-5 shadow-xl">
+        <div className="flex h-9 shrink-0 items-center gap-2">
+          <h2 className="t-h3 min-w-0 flex-1 truncate text-[var(--tsr-text-primary)]">{title}</h2>
+          {dismissable && <TsrIconButton icon="o-x-mark" title="Close" onClick={onClose} />}
         </div>
-        <div className="min-h-0 flex-1 overflow-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--tsr-border-subtle)] px-6 py-4">{footer}</div>}
+        <div className="mt-3 min-h-0 flex-1 overflow-auto">{children}</div>
+        {footer && <div className="mt-6 flex shrink-0 items-center justify-end gap-3">{footer}</div>}
       </div>
     </div>
   )

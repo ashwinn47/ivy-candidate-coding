@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa } from './tessera'
+import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
+import { IvyFace } from './IvyVideo'
+import { DeviceSettings, Lobby } from './Lobby'
+import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
-import { dictationSupported, useDictation } from './dictation'
+import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
-// The thread in the Ivy pane: what Ivy said, what the candidate said or typed, and what happened in the workspace.
+// The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
@@ -28,7 +31,14 @@ const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
 // What the candidate would say about themselves; the demo and the flow control use it.
 const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
+// What Ivy says off script: when the candidate raises a hand, and when their camera has been off for a while.
+const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
+const HAND_NOTED = 'Thanks. I have noted that.'
+const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on.`
 const LINES = [
+  HAND_YES,
+  HAND_NOTED,
+  CAMERA_ASK,
   GREET,
   AI_NOTE,
   ASK_INTRO,
@@ -36,7 +46,7 @@ const LINES = [
   TO_CODING,
   'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
   'It opens in your workspace now, as the first file.',
-  'This is your workspace. I am on the line the whole session: talk to me, or type in the box below.',
+  'I am on the line the whole session. Raise your hand when you want to ask me something.',
   'On the left are the project files. The README is the brief; everything you need is in it.',
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
   'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
@@ -119,21 +129,31 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  const [chat, setChat] = useState('')
+  const listenResolve = useRef<((text?: string) => void) | null>(null)
   const [micOn, setMicOn] = useState(true)
-  // While Ivy listens and the mic is on, speech lands in the message box; the candidate sends when ready.
-  const typedBase = useRef('')
-  const hearing = ivy === 'listening' && !demo && micOn && dictationSupported()
-  useDictation(hearing, (final, interim) => {
-    const base = typedBase.current
-    const spoken = [final, interim].filter(Boolean).join(' ')
-    setChat(base ? (spoken ? `${base} ${spoken}` : base) : spoken)
+  // The candidate answers by voice; there is no message box. While Ivy listens and the mic is on, speech to text
+  // runs: the words show in the thread as they come, and two seconds of quiet after them sends the answer.
+  // Where the browser has no speech to text, the microphone's level tells when they have spoken and stopped.
+  const [voice, setVoice] = useState('')
+  const voiceTimer = useRef(0)
+  const canDictate = dictationSupported()
+  const hearing = ivy === 'listening' && !demo && micOn
+  const sendVoice = (text: string) => {
+    window.clearTimeout(voiceTimer.current)
+    setVoice('')
+    listenResolve.current?.(text)
+  }
+  useDictation(hearing && canDictate, (final, interim) => {
+    const text = [final, interim].filter(Boolean).join(' ')
+    setVoice(text)
+    window.clearTimeout(voiceTimer.current)
+    if (text) voiceTimer.current = window.setTimeout(() => sendVoice(text), 2000)
   })
+  useVoiceEnd(hearing && !canDictate, () => sendVoice('Answered by voice.'))
   useEffect(() => {
-    if (ivy === 'listening') typedBase.current = ''
+    if (ivy !== 'listening') (window.clearTimeout(voiceTimer.current), setVoice(''))
   }, [ivy])
   const [offline, setOffline] = useState(false)
-  const listenResolve = useRef<((text?: string) => void) | null>(null)
   // What the candidate would answer to the question Ivy is waiting on; the flow control sends it.
   const demoAnswerRef = useRef('')
   // The workspace unlocks once Ivy has shown it.
@@ -143,27 +163,35 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // The workspace walkthrough shows the whole workspace; the part Ivy is talking about and the parts
   // she has finished are at full strength, the parts still to come are dimmed. The set holds the parts reached so
   // far; null = no walkthrough, everything at full strength.
-  const [reveal, setReveal] = useState<Set<string> | null>(start >= 5 ? null : new Set())
+  const [reveal, setReveal] = useState<Set<string> | null>(start >= 5 ? null : new Set(['editor', 'call', 'self', 'thread']))
   const bring = (part: string) => setReveal((r) => (r ? new Set(r).add(part) : r))
-  // fr keeps the part's frame at full strength and dims what is inside it; rv dims the whole element.
+  // fr keeps the part's frame at full strength and dims what is inside it.
   const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
-  const rv = (part: string) => `transition-opacity duration-300 ${!reveal || reveal.has(part) ? 'opacity-100' : 'opacity-40'}`
   const [cue, setCue] = useState<Cue | null>(null)
   // The README card stays on screen for a moment after the workspace comes up, then fades over the editor.
   const [handoff, setHandoff] = useState(false)
   useEffect(() => {
     if (!handoff) return
-    const t = window.setTimeout(() => setHandoff(false), 700)
+    const t = window.setTimeout(() => setHandoff(false), 600)
     return () => window.clearTimeout(t)
   }, [handoff])
-  // The candidate's own camera, shown on the stage.
+  // The candidate's own camera: on from the lobby, so the preview there and the tile in the call are the same stream.
   const [selfStream, setSelfStream] = useState<MediaStream | null>(null)
+  const [camId, setCamId] = useState('')
+  const [camOn, setCamOn] = useState(true)
   useEffect(() => {
-    if (!joined) return
     let st: MediaStream | undefined
-    navigator.mediaDevices?.getUserMedia({ video: { width: 480 }, audio: false }).then((m) => ((st = m), setSelfStream(m))).catch(() => {})
-    return () => st?.getTracks().forEach((t) => t.stop())
-  }, [joined])
+    let dead = false
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { width: { ideal: 1280 }, ...(camId ? { deviceId: { exact: camId } } : {}) }, audio: false })
+      .then((m) => (dead ? m.getTracks().forEach((t) => t.stop()) : ((st = m), setSelfStream(m))))
+      .catch(() => {})
+    return () => ((dead = true), st?.getTracks().forEach((t) => t.stop()))
+  }, [camId])
+  useEffect(() => {
+    selfStream?.getVideoTracks().forEach((t) => (t.enabled = camOn))
+  }, [selfStream, camOn])
+  const selfView = camOn ? selfStream : null
   // The v bar: mute Ivy, skip the intro, skip the walkthrough. `skip` makes every remaining line of that part return at once.
   const [bar, setBarState] = useState(barOpen)
   const setBar = (f: (v: boolean) => boolean) => setBarState((v) => (barOpen = f(v)))
@@ -173,10 +201,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [paused, setPausedState] = useState(isPaused())
   const pause = (v: boolean) => (setPaused(v), setPausedState(v))
   const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
-  // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `asked` is the question on screen
-  // while the candidate answers on the stage; `heard` is the answer, shown for a moment once it is in.
+  // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `heard` is the
+  // candidate's answer, held for a moment once it is in (it is in the thread by then).
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
-  const [asked, setAsked] = useState('')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
   const filesRef = useRef(files)
@@ -217,12 +244,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }, [])
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: 'end' })
-  }, [lines, caption])
+  }, [lines, caption, voice])
 
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
 
   // Ivy says a line: the text streams in with the voice, and stays in the thread when done.
-  const say = useCallback(async (text: string) => {
+  const sayNow = useCallback(async (text: string) => {
     if (!alive.current || skip.current) return
     setIvy('speaking')
     setCaption('')
@@ -231,8 +258,19 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (!skip.current) add('ivy', text)
     setCaption('')
   }, [])
+  // Between two of her lines Ivy deals with what the candidate has signalled (a raised hand, a camera left off):
+  // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
+  const runAsides = useRef<() => Promise<void>>(async () => {})
+  const say = useCallback(
+    async (text: string) => {
+      if (!alive.current || skip.current) return
+      await runAsides.current()
+      await sayNow(text)
+    },
+    [sayNow],
+  )
 
-  // Ivy waits for the candidate. Live: the candidate speaks (the words land in the box) or types, then presses Send.
+  // Ivy waits for the candidate. Live: the candidate speaks; the words show in the thread and a pause sends them.
   // Demo: the candidate's answer arrives on its own.
   const listen = useCallback(
     async (demoAnswer: string, demoAfter = 3000): Promise<string | undefined> => {
@@ -579,8 +617,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     ;(async () => {
       await wait(800)
       if (!on) return
-      // The brief is the README and nothing else. Ivy does not walk through it: she shows the whole file, says
-      // that everything is in it, and it moves into the editor's place for the candidate to read.
+      // The call comes first. The brief is the README and nothing else; Ivy explains it once the workspace is up,
+      // where it is open in the editor.
       const go = (c: Cue) => setCue(c)
       go({ section: 'intro' })
       // First the people part: who Ivy is, what this interview is, and one general question. The code comes after.
@@ -594,11 +632,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (!on) return
       if (!skip.current && start <= 2) {
         setHelloAt('ask')
-        setAsked(ASK_INTRO)
         const answer = await listen(DEMO_INTRO, 5200)
-        setAsked('')
         if (!on) return
-        // The answer stays on screen for a moment; longer when it was played for the candidate.
+        // A beat after the answer lands in the thread; longer when it was played for the candidate.
         if (answer && !skip.current) {
           setHeard(answer)
           await wait(demo || answer === DEMO_INTRO ? 3200 : 1200)
@@ -609,12 +645,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setHelloAt('brief')
       await say(THANKS)
       await say(TO_CODING)
-      go({ section: 'readme', readme: 'all' })
-      await say('Everything for this task is in one file, the README. If you are ever in doubt, open it.')
-      // The same README moves to where the editor is; the workspace comes up around it.
+      // From the call straight into the workspace: the two tiles travel to the head of the channel as the workspace
+      // comes up under them, with the README open in the editor and everything else still blurred.
       const moved = !skip.current
       go({ section: 'workspace' })
-      await say('It opens in your workspace now, as the first file.')
       if (on && moved) setHandoff(true)
       if (on) setPhase('coding')
     })()
@@ -629,21 +663,24 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     let on = true
     setActive('README.md')
     bring('editor')
+    bring('call')
+    bring('self')
     ;(async () => {
-      await wait(600)
+      // Let the workspace arrive and the tiles land before Ivy starts.
+      await wait(900)
       if (!on) return
-      // The whole workspace is on screen; the part Ivy names comes to full strength and stays there, the parts
-      // she has not reached yet are dimmed. The editor holds the README that just moved in, so it starts lit.
-      bring('call')
-      bring('self')
-      bring('composer')
-      await show('call', 'This is your workspace. I am on the line the whole session: talk to me, or type in the box below.')
+      // The whole workspace is on screen, blurred, except the editor with the README and the call the candidate
+      // has been on since Join. Ivy explains the README first. Then each part clears as she names it and stays
+      // clear: the channel, the files, the steps and the bar at the bottom.
+      await show('editor', 'This is your workspace. The README is open in the editor. Everything for this task is in this one file. If you are ever in doubt, open it.')
+      await show('call', 'I am on the line the whole session. Raise your hand when you want to ask me something.')
       bring('files')
       await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
       await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
       await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
       bring('steps')
       bring('actions')
+      bring('tabs')
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
       if (!on) return
       setReveal(null)
@@ -755,21 +792,71 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     add('event', 'Submitted your work · the code is read only now', 'ok')
     setPhase('wrap')
   }
-  const sendChat = () => {
-    const t = chat.trim()
-    if (!t) return
-    setChat('')
-    typedBase.current = ''
-    if (listenResolve.current) return listenResolve.current(t)
-    add('you', t)
-    // A how-to question during the task: the matching help page opens, and Ivy says so in one line.
-    const hit = phase === 'coding' && started ? HELP_TOPICS.find((h) => h.match.test(t)) : undefined
-    if (!hit) return
-    setActive(hit.file)
-    queue.current = queue.current.then(async () => {
-      await say(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
-      setIvy('quiet')
-    })
+  // Raise hand: the candidate's way to ask for the floor. Ivy answers it at once if she is not speaking, else
+  // right after the line she is on: she says so and listens; a how-to question during the task opens the matching
+  // help page. Lowering the hand while she listens withdraws it. A camera left off for more than five seconds
+  // gets the same treatment: she asks for it to be turned on.
+  const [raised, setRaised] = useState(false)
+  const raisedRef = useRef(false)
+  const camAsk = useRef(false)
+  const camOnRef = useRef(camOn)
+  camOnRef.current = camOn
+  const asideRun = useRef<Promise<void> | null>(null)
+  const where = useRef({ phase, started })
+  where.current = { phase, started }
+  const [settings, setSettings] = useState(false)
+  const doAsides = async () => {
+    // Ivy may be waiting on a scripted answer; she goes back to listening after the aside.
+    const wasListening = ivyRef.current === 'listening' && !!listenResolve.current
+    if (camAsk.current && !camOnRef.current) {
+      camAsk.current = false
+      await sayNow(CAMERA_ASK)
+    }
+    if (raisedRef.current && !wasListening) {
+      await sayNow(HAND_YES)
+      const said = await listen('How do I run the tests?', 2600)
+      raisedRef.current = false
+      setRaised(false)
+      const hit = said && where.current.phase === 'coding' && where.current.started ? HELP_TOPICS.find((h) => h.match.test(said)) : undefined
+      if (hit) {
+        setActive(hit.file)
+        await sayNow(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
+      } else if (said) await sayNow(HAND_NOTED)
+    }
+    if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
+  }
+  runAsides.current = () => {
+    const pending = (camAsk.current && !camOnRef.current) || raisedRef.current
+    if (!pending && !asideRun.current) return Promise.resolve()
+    return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
+  }
+  // A signal that arrives while Ivy speaks waits for her next line or for her to stop; otherwise she takes it now.
+  const nudge = () => {
+    if (ivyRef.current !== 'speaking' && joined && where.current.phase !== 'done') void runAsides.current()
+  }
+  useEffect(() => {
+    raisedRef.current = raised
+    if (raised) nudge()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raised])
+  useEffect(() => {
+    // When Ivy turns to listen to a scripted answer the candidate has the floor: the hand comes down.
+    if (ivy === 'listening' && !asideRun.current && raisedRef.current) ((raisedRef.current = false), setRaised(false))
+    if (ivy !== 'speaking') nudge()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ivy])
+  useEffect(() => {
+    if (camOn || !joined || phase === 'done') {
+      camAsk.current = false
+      return
+    }
+    const t = window.setTimeout(() => ((camAsk.current = true), nudge()), 5000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camOn, joined, phase])
+  const toggleHand = () => {
+    if (raised && asideRun.current && ivy === 'listening') listenResolve.current?.()
+    setRaised((v) => !v)
   }
 
   const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
@@ -894,7 +981,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // Press v: a floating bar to mute Ivy, pause her, and step back and forth through the whole session. Press v
   // again to hide it. It is the presenter's, not the candidate's: dark glass, icons only, the words in the tooltips.
   const barEl = bar && (
-        <div className={`glass fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-xl p-1 ${phase === 'hello' && joined ? (asked ? 'bottom-64' : 'bottom-24') : 'bottom-14'}`}>
+        <div className={`glass fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-xl p-1 bottom-14`}>
           <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-label={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
             <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
           </button>
@@ -931,21 +1018,11 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
           </div>
         )}
-        {(phase === 'hello' || handoff) && (
-          <div className={phase === 'hello' ? 'flex min-h-0 flex-1' : 'pointer-events-none absolute inset-0 z-20 flex'}>
-            <Stage
-              cue={cue}
-              ivy={paused ? 'quiet' : ivy}
-              caption={caption}
-              stream={selfStream}
-              handoff={handoff && phase !== 'hello'}
-              heard={heard}
-              answer={phase === 'hello' && asked && ivy === 'listening' ? { question: asked, value: chat, onChange: (v) => ((typedBase.current = v), setChat(v)), onSend: sendChat, hearing, micOn, onMic: () => setMicOn((v) => !v), played: demo, focus: !bar } : null}
-            />
-          </div>
-        )}
-        {phase !== 'hello' && (
-        <div className="layout-in flex min-h-0 flex-1">
+        {/* One row for the whole session: the stage (the call) or the workspace on the left, the channel on the right.
+            The channel is there from the first hello, so Ivy's words and the candidate's answers are in one thread throughout. */}
+        <div className="relative flex min-h-0 flex-1">
+          {phase === 'hello' ? <div className="min-w-0 flex-1" /> : (
+          <div className="layout-in flex min-w-0 flex-1">
           <Workspace
             files={files}
             active={active}
@@ -963,6 +1040,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             onRun={doRun}
             testsPane={<TestsPane running={running} last={last} taskAt={taskAt} stale={stale} installed={installed} onProceed={proceed} />}
             onLeave={() => setLeaving(true)}
+            showLeave={!chatOpen}
             onSubmit={askSubmit}
             canSubmit={!locked && !running && !!last}
             submitLabel={last && stale ? 'Run and submit' : 'Submit'}
@@ -979,30 +1057,29 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             hand={hand}
             reveal={reveal}
           />
-          {/* On the right: the channel with Ivy, as a Crucible workspace channel: header, the call, the thread, pinned tasks, composer. */}
-          {chatOpen && (
+          </div>
+          )}
+          {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
+          {(chatOpen || phase === 'hello') && (
             <aside className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
-              {/* Push Pane Header: 44 high, title and a chip, one action. */}
-              <div className={`flex h-11 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3 py-1 ${fr('call')}`}>
-                <span className="min-w-0 truncate t-p2 font-medium">Project task</span>
-                <span className="inline-flex h-5.5 shrink-0 items-center rounded-full bg-[var(--tsr-gray-fill)] px-2 t-p3 font-medium text-[var(--tsr-gray-text)]">{COMPANY}</span>
-              </div>
-
-              {/* The call: Ivy on audio. The candidate's own tile sits at the bottom right of the workspace. */}
-              <div data-spot="call" className={`flex h-14 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3 ${fr('call')}`}>
-                <span className={`ivy-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)] ${ivy === 'speaking' ? 'is-speaking' : ''}`}>
-                  <Fa name="o-sparkles" size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block t-p2 font-medium">Ivy</span>
-                  <span className="block truncate t-p3 text-[var(--tsr-text-tertiary)]">{paused ? 'Paused' : ivy === 'speaking' ? 'Speaking' : ivy === 'listening' ? 'Listening to you' : started && phase === 'coding' ? 'Quiet until you submit' : 'On the line'}</span>
-                </span>
-                {ivy === 'speaking' && !paused && <span className="level flex items-end gap-0.5"><span /><span /><span /><span /></span>}
-                {ivy === 'listening' && <Fa name="o-microphone" size={16} className="text-[var(--tsr-success-strong)]" />}
-              </div>
+              {/* Tessera Real-Time Push Pane Header: title, the company as a chip, and one action, Leave (the Tessera
+                  tertiary destructive button with a leading icon), beside the call it ends. */}
+              <PushPaneHeader
+                title="Project task"
+                chip={COMPANY}
+                height={phase === 'hello' ? PAGE_HEADER : WORKSPACE_STRIP}
+                className={fr('call')}
+                actions={
+                  <span data-leave className="flex">
+                    <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
+                      Leave
+                    </TsrButton>
+                  </span>
+                }
+              />
 
               {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
-              <div className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${rv('call')}`}>
+              <div data-thread className="min-h-0 flex-1 overflow-auto px-4 py-3">
                 {lines.map((l, i) =>
                   l.who === 'event' ? (
                     <div key={i} className="mb-3 flex items-start gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
@@ -1022,27 +1099,35 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     <span className="caret">{caption}</span>
                   </Msg>
                 )}
-                {ivy === 'listening' && (
-                  <div className="mb-3 flex items-center gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
-                    <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> Ivy is waiting for your answer. Speak or type, then send.
+                {/* The candidate's words as they are heard, then the state: listening, or muted. */}
+                {voice && (
+                  <Msg who="you" t={clock()}>
+                    <span className="caret">{voice}</span>
+                  </Msg>
+                )}
+                {ivy === 'listening' && !voice && (
+                  <div data-listening className="mb-3 flex items-center gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
+                    {micOn ? <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> : <Fa name="o-microphone-slash" size={13} className="text-[var(--tsr-error-strong)]" />}
+                    {micOn ? 'Ivy is listening' : 'You are muted'}
                   </div>
                 )}
                 <div ref={threadEnd} />
               </div>
 
               {/* The steps, pinned above the composer: the current one marked, the two coding steps open to their brief. */}
-              <div data-spot="tasks" className={`mx-3 mb-2 rounded-lg border border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
-                {/* Progress in one line: a block per step, filled when done. The README holds what the steps are. */}
-                <button type="button" onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left t-p3 hover:bg-[var(--tsr-bg-muted)]">
+              {phase !== 'hello' && (
+              <div data-spot="tasks" className={`shrink-0 border-t border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
+                {/* Progress as a banner: a light grey strip across the chat, sitting on the divider over the controls.
+                    A block per step, filled when done; the strip opens the steps. No chevrons. */}
+                <button type="button" onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} title={stepsOpen ? 'Hide the steps' : 'Show the steps'} className="flex h-9 w-full items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]">
                   <span className="font-medium">Progress</span>
                   <span className="flex items-center gap-0.5" aria-hidden>
-                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : 'bg-[var(--tsr-bg-elevated)]'}`} />)}
+                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
                   </span>
                   <span className="ml-auto tabular text-[var(--tsr-text-body)]">{doneCount} of {STEPS.length} done</span>
-                  <Fa name={stepsOpen ? 'o-chevron-down' : 'o-chevron-up'} size={11} className="shrink-0 text-[var(--tsr-text-subtle)]" />
                 </button>
                 {stepsOpen && (
-                <ol className="max-h-[260px] overflow-auto border-t border-[var(--tsr-border-subtle)]">
+                <ol className="max-h-[260px] overflow-auto border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                   {STEPS.map((st, i) => {
                     const isDone = done[st.id]
                     const t = st.task
@@ -1057,7 +1142,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                           </span>
                           <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-[var(--tsr-text-body)]' : ''}`}>{st.title}</span>
                           {t && run && !isDone && <span className="shrink-0 tabular t-p3 text-[var(--tsr-warning-strong)]">{passed}/{t.tests.length}</span>}
-                          <Fa name={openNow ? 'o-chevron-up' : 'o-chevron-down'} size={11} className="shrink-0 text-[var(--tsr-text-subtle)]" />
                         </button>
                         {openNow && (
                           <div className="px-3 pb-3 pl-10 t-p3 text-[var(--tsr-text-body)]">
@@ -1088,60 +1172,58 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 </ol>
                 )}
               </div>
+              )}
 
-              {/* The composer, as in a Crucible channel: who it goes to, a small toolbar, the box. */}
-              <div className="px-3 pb-3">
-                <div data-spot="controls" className={`rounded-lg border border-[var(--tsr-border-subtle)] focus-within:border-[var(--tsr-interactive-primary)] ${fr('composer')}`}>
-                  <textarea
-                    value={chat}
-                    onChange={(e) => ((typedBase.current = e.target.value), setChat(e.target.value))}
-                    onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), sendChat())}
-                    placeholder={hearing ? 'Listening. Your words appear here as you speak.' : ivy === 'listening' ? 'Type your answer' : 'Message #ws/ivy-task'}
-                    rows={ivy === 'listening' ? 4 : 2}
-                    className="block w-full resize-none bg-transparent px-3 pt-2 t-p2 outline-none placeholder:text-[var(--tsr-text-subtle)]"
+              {/* The call, under Progress and over the controls: Ivy, voice only, and the candidate's own tile, side by
+                  side. Both have their place here for the whole session; nothing floats over the workspace. The tiles
+                  from the opening call arrive at exactly these two places. Ivy speaking shows as the blue speech
+                  border on her tile; there is no status line under the tiles. */}
+              <div className={`grid shrink-0 transition-[grid-template-rows] duration-300 ease-out ${phase === 'hello' ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}>
+              <div data-spot="call" className={`min-h-0 overflow-hidden ${fr('call')}`}>
+              <div className="p-3">
+                <div className="flex gap-2">
+                  {/* Two Tessera Video Tiles. Ivy is voice only here, so hers is the camera-off tile with her picture as
+                      the avatar; the blue speech border shows while she speaks. */}
+                  <VideoTile
+                    on={false}
+                    speaking={ivy === 'speaking' && !paused}
+                    name="Ivy"
+                    avatar={<IvyFace size={40} />}
+                    className="aspect-[284/172] min-w-0 flex-1"
+                    data-ivy-state={paused ? 'paused' : ivy}
                   />
-                  <div className="flex h-11 items-center gap-2 px-1">
-                    <button type="button" onClick={() => setMicOn((v) => !v)} title={!micOn ? 'Muted. Click to unmute' : hearing ? 'Listening. Click to mute' : ivy === 'listening' && !demo && !dictationSupported() ? 'No speech to text in this browser. Type your answer' : 'Mic on. Click to mute'} aria-label={micOn ? 'Mute the mic' : 'Unmute the mic'} className={`relative flex h-9 w-9 items-center justify-center rounded-lg ${hearing || !micOn ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'border border-[var(--tsr-border-subtle)] text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]'}`}>
-                      <Fa name={micOn ? 'o-microphone' : 'o-microphone-slash'} size={14} />
-                      {hearing && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] pulse-dot" />}
-                    </button>
-                    <span className="t-p3 text-[var(--tsr-text-subtle)]">{ivy === 'listening' ? 'Send when you are done' : 'Enter to send'}</span>
-                    <button type="button" onClick={sendChat} aria-label="Send" disabled={!chat.trim()} className="t-focus ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-[var(--tsr-interactive-link)] transition-colors duration-150 hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] disabled:opacity-50 disabled:hover:bg-transparent">
-                      <Fa name="o-paper-airplane" size={16} />
-                    </button>
-                  </div>
+                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
+                    <SelfVideo stream={selfView} />
+                  </VideoTile>
                 </div>
+              </div>
+              </div>
+              </div>
+
+              {/* The call's controls, in place of a message box. Tessera Icon Buttons in a row shaped like the Real-Time
+                  Dock (52 high, 8 around, 12 apart): mic, camera and raise hand on the left, settings at the far right. */}
+              <div data-spot="controls" className="flex h-13 shrink-0 items-center justify-between border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2">
+                <div className="flex items-center gap-3">
+                  <span className="relative flex">
+                    <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMicOn((v) => !v)} />
+                    {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
+                  </span>
+                  <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
+                  <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
+                </div>
+                <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
               </div>
             </aside>
           )}
-
-        </div>
-        )}
-        {/* The candidate's own video tile: bottom left of the workspace, above the dock, over the foot of the files pane. */}
-        {phase !== 'hello' && (
-          <div data-spot="self" className={`absolute bottom-16 left-3 z-10 aspect-[284/172] w-[176px] overflow-hidden rounded-lg bg-[var(--tsr-bg-elevated)] shadow-md ${fr('self')}`}>
-            <SelfVideo stream={selfStream} />
-            <span className="absolute bottom-1 left-1 flex h-5 items-center gap-1 rounded bg-[var(--tsr-bg-overlay-primary)] px-1 t-p4 text-[var(--tsr-text-on-primary)]">
-              {CANDIDATE.name} <Fa name={micOn ? 'o-microphone' : 'o-microphone-slash'} size={10} />
-            </span>
-          </div>
-        )}
-
-        {/* One click before anything plays: browsers only allow sound after a gesture, and it is the candidate's moment to join. */}
-        {!joined && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--tsr-bg-surface)]/70 backdrop-blur-sm">
-            <div className="flex w-[480px] flex-col items-center gap-3 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 text-center shadow-md">
-              <span className="ivy-avatar flex h-10 w-10 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)]">
-                <Fa name="o-sparkles" size={20} />
-              </span>
-              <div className="t-p1 font-medium">Ivy is ready</div>
-              <p className="t-p2 text-[var(--tsr-text-body)]">Your camera and microphone are on for the whole session, and the sandbox is recorded for the {COMPANY} team. Press Join when you are.</p>
-              <button type="button" onClick={() => ((startedAt.current = Date.now()), setJoined(true))} className="t-focus mt-2 flex h-9 items-center gap-2 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium transition-colors duration-150 text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)]">
-                Join
-              </button>
+          {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
+          {(phase === 'hello' || handoff) && (
+            <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
-          </div>
-        )}
+          )}
+        </div>
+        {/* The lobby: devices, consent, then Join. Browsers only allow sound after a gesture, and Join is that gesture. */}
+        {!joined && <Lobby stream={selfStream} camOn={camOn} micOn={micOn} camId={camId} onCam={setCamOn} onMic={setMicOn} onCamId={setCamId} onJoin={() => ((startedAt.current = Date.now()), setJoined(true))} />}
       </div>
 
       <Spotlight id={spot} />
@@ -1158,49 +1240,57 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       )}
       {barEl}
 
-      {leaving && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-primary)]">
-          <div className="w-[480px] rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 shadow-md">
-            <div className="mb-2 t-h5">Leave the session?</div>
-            <p className="mb-5 t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Leaving ends the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you leave.'}</p>
-            <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setLeaving(false)} className="t-focus-gray h-9 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 t-p2 font-medium text-[var(--tsr-text-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
-                Stay
-              </button>
-              <button type="button" onClick={() => (setLeaving(false), stopSpeaking(), setPhase('done'))} className="h-9 rounded-lg bg-[var(--tsr-destructive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-destructive-hover)] active:bg-[var(--tsr-destructive-click)]">
-                Leave
-              </button>
-            </div>
+      {settings && (
+        <TsrModal title="Settings" onClose={() => setSettings(false)} width={340}>
+          <div className="flex flex-col gap-6 pb-1">
+            <DeviceSettings stream={selfStream} micOn={micOn} camId={camId} onCamId={setCamId} />
           </div>
-        </div>
+        </TsrModal>
+      )}
+
+      {leaving && (
+        <TsrModal
+          title="Leave the session?"
+          onClose={() => setLeaving(false)}
+          footer={
+            <>
+              <TsrButton onClick={() => setLeaving(false)}>Stay</TsrButton>
+              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (setLeaving(false), stopSpeaking(), setPhase('done'))}>
+                Leave
+              </TsrButton>
+            </>
+          }
+        >
+          <p className="t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Leaving ends the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you leave.'}</p>
+        </TsrModal>
       )}
 
       {confirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--tsr-bg-overlay-primary)]">
-          <div className="w-[480px] rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-5 shadow-md">
-            <div className="mb-2 t-h5">Submit your work?</div>
-            <p className="mb-5 t-p2 text-[var(--tsr-text-body)]">
-              {last ? (last.result.error ? 'The last run did not compile. ' : `${last.result.tests.filter((t) => t.pass).length} of ${last.result.tests.length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
-              This is your answer. After submitting you cannot edit the code.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setConfirm(false)} className="t-focus-gray h-9 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] px-3 t-p2 font-medium text-[var(--tsr-text-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
-                Keep working
-              </button>
-              <button type="button" onClick={submit} className="h-9 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)]">
+        <TsrModal
+          title="Submit your work?"
+          onClose={() => setConfirm(false)}
+          footer={
+            <>
+              <TsrButton onClick={() => setConfirm(false)}>Keep working</TsrButton>
+              <TsrButton type="primary" data-act="confirm-submit" onClick={submit}>
                 Submit
-              </button>
-            </div>
-          </div>
-        </div>
+              </TsrButton>
+            </>
+          }
+        >
+          <p className="t-p2 text-[var(--tsr-text-body)]">
+            {last ? (last.result.error ? 'The last run did not compile. ' : `${last.result.tests.filter((t) => t.pass).length} of ${last.result.tests.length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
+            This is your answer. After submitting you cannot edit the code.
+          </p>
+        </TsrModal>
       )}
     </div>
   )
 }
 
-// One message in the channel: a square avatar, the name and time, the text.
+// One message in the channel, as Tessera Chat bubbles. Recipient (Ivy): display picture, a header with the name
+// and the time, the bubble on the left. Sender (the candidate): header and bubble on the right.
 function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: ReactNode }) {
-  // Tessera Chat: Recipient bubbles sit left with the display picture and a header; Sender bubbles sit right.
   if (who === 'you')
     return (
       <div className="mb-3 flex flex-col items-end">
@@ -1208,18 +1298,18 @@ function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: Re
           <span className="text-[var(--tsr-text-subtle)]">{t}</span>
           <span className="font-medium">You</span>
         </span>
-        <span className="max-w-[85%] rounded-lg bg-[var(--tsr-bg-accent)] px-3 py-2 t-p2">{children}</span>
+        <TsrBubble from="sender">{children}</TsrBubble>
       </div>
     )
   return (
     <div className="mb-3 flex items-start gap-2">
-      <span className="ivy-avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)]"><Fa name="o-sparkles" size={16} /></span>
-      <span className="min-w-0 flex-1">
+      <IvyFace size={32} />
+      <span className="flex min-w-0 flex-1 flex-col items-start">
         <span className="mb-1 flex items-baseline gap-2 t-p3">
           <span className="font-medium">Ivy</span>
           <span className="text-[var(--tsr-text-subtle)]">{t}</span>
         </span>
-        <span className="inline-block max-w-full rounded-lg bg-[var(--tsr-bg-elevated)] px-3 py-2 t-p2">{children}</span>
+        <TsrBubble from="recipient">{children}</TsrBubble>
       </span>
     </div>
   )

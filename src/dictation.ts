@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 
 // Browser speech to text for the candidate's answers: while Ivy listens, the mic runs through the Web Speech API
-// and the words land in the message box, so the candidate can read, fix and send them. Chrome and Edge only;
-// elsewhere `supported` is false and the candidate types.
+// and the words show in the thread as they come. Chrome and Edge only; elsewhere `supported` is false and
+// `useVoiceEnd` tells when the candidate has spoken and stopped.
 type Rec = {
   lang: string
   continuous: boolean
@@ -68,6 +68,56 @@ export function useDictation(on: boolean, onText: (final: string, interim: strin
       } catch {
         /* already stopped */
       }
+    }
+  }, [on])
+}
+
+// Where the browser has no speech to text: listen to the microphone's level instead. Once the candidate has
+// spoken for a moment and then been quiet for two seconds, `onEnd` fires once.
+export function useVoiceEnd(on: boolean, onEnd: () => void) {
+  const cb = useRef(onEnd)
+  cb.current = onEnd
+  useEffect(() => {
+    if (!on || !navigator.mediaDevices?.getUserMedia) return
+    let stream: MediaStream | undefined
+    let ctx: AudioContext | undefined
+    let raf = 0
+    let dead = false
+    navigator.mediaDevices
+      .getUserMedia({ audio: true, video: false })
+      .then((m) => {
+        if (dead) return m.getTracks().forEach((t) => t.stop())
+        stream = m
+        ctx = new AudioContext()
+        const an = ctx.createAnalyser()
+        an.fftSize = 512
+        ctx.createMediaStreamSource(m).connect(an)
+        const buf = new Float32Array(an.fftSize)
+        let voiced = 0
+        let quietSince = 0
+        let last = performance.now()
+        const loop = (t: number) => {
+          raf = requestAnimationFrame(loop)
+          const dt = t - last
+          last = t
+          an.getFloatTimeDomainData(buf)
+          let sum = 0
+          for (const v of buf) sum += v * v
+          const loud = Math.sqrt(sum / buf.length) > 0.03
+          if (loud) ((voiced += dt), (quietSince = 0))
+          else if (voiced > 400) {
+            quietSince = quietSince || t
+            if (t - quietSince > 2000) (cancelAnimationFrame(raf), cb.current())
+          }
+        }
+        raf = requestAnimationFrame(loop)
+      })
+      .catch(() => {})
+    return () => {
+      dead = true
+      cancelAnimationFrame(raf)
+      stream?.getTracks().forEach((t) => t.stop())
+      ctx?.close().catch(() => {})
     }
   }, [on])
 }

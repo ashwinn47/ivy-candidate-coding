@@ -21,6 +21,7 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .caret::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--tsr-text-primary); animation: caret 0.9s steps(1) infinite; }
 @keyframes level { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 .level span { display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: var(--tsr-interactive-primary); animation: level 0.9s ease-in-out infinite; transform-origin: bottom; }
+.level.on-dark span { background: currentColor; height: 10px; }
 .level span:nth-child(2) { animation-delay: 0.15s; } .level span:nth-child(3) { animation-delay: 0.3s; } .level span:nth-child(4) { animation-delay: 0.45s; }
 
 /* The stage: components fade in when Ivy names them and out when she moves on; 200 and 300 ms only. */
@@ -36,7 +37,7 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .layout-in { animation: layout-in 300ms ease-out both; }
 /* The README card, once the workspace is up underneath it: it fades away over the editor. */
 @keyframes card-out { to { opacity: 0; } }
-.card-out { animation: card-out 200ms ease-in 400ms both; }
+.card-out { animation: card-out 200ms ease-in 300ms both; }
 /* Ivy on audio: the Tessera AI gradient (blue to purple), breathing; faster while she speaks. */
 @keyframes orb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 .ivy-orb { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); animation: orb 4s ease-in-out infinite; }
@@ -44,16 +45,27 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .focus-ring { box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); }
 .line-band { background: var(--tsr-bg-accent); box-shadow: inset 4px 0 0 var(--tsr-interactive-primary); }
 
+/* Ivy on video. The still frame breathes slowly while she listens, so she never looks frozen. */
+@keyframes ivy-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-0.3%); } }
+.ivy-breathe { animation: ivy-breathe 5s ease-in-out infinite; transform-origin: 50% 40%; }
+/* The same picture cropped to her face, for a small round avatar: her face (a little right of centre, a third of
+   the way down) is brought to the middle and enlarged. A transition, so the tile closes in on her as it shrinks. */
+.ivy-crop { transition: transform 300ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 54% 34%; }
+.ivy-crop.is-face { transform: translate(-4%, 16%) scale(2.3); }
+/* The call tile: its place and size change as the session moves from the conversation to the code. */
+.ivy-tile { transition: left 300ms cubic-bezier(0.2, 0.8, 0.3, 1), top 300ms cubic-bezier(0.2, 0.8, 0.3, 1), width 300ms cubic-bezier(0.2, 0.8, 0.3, 1), height 300ms cubic-bezier(0.2, 0.8, 0.3, 1), border-radius 300ms cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 200ms ease-out; }
+
 /* Ivy's avatar: the Tessera AI gradient, round. */
 .ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }
 
-/* Workspace walkthrough: the whole workspace is on screen. The part Ivy is talking about and the parts she has
-   finished are at full strength; the contents of the parts still to come are dimmed, while frames (borders, bars, boxes) keep their strength.
-   A child marked part-frame keeps its own frame the same way. */
-.part > *, .part > .part-frame > * { transition: opacity 300ms ease-out; }
-.part-off > :not(.part-frame), .part-off > .part-frame > * { opacity: 0.4; }
+/* Workspace walkthrough: the whole workspace is on screen, but only what Ivy has explained so far is sharp. The
+   contents of the parts still to come are blurred and faded; frames (borders, bars, boxes) keep their place, so
+   the layout does not jump when a part clears. A child marked part-frame keeps its own frame the same way.
+   part-rv blurs a whole element, frame and all. */
+.part > *, .part > .part-frame > *, .part-rv { transition: opacity 300ms ease-out, filter 300ms ease-out; }
+.part-off > :not(.part-frame), .part-off > .part-frame > *, .part-rv-off { opacity: 0.55; filter: blur(5px); pointer-events: none; }
 
 /* A step that is running: the arrows turn. */
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -63,6 +75,8 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 .by-ivy-bar { margin-left: 4px; width: 3px !important; border-radius: 2px; background: var(--tsr-ai-purple); opacity: 0.5; }
 .by-you-bar { margin-left: 4px; width: 3px !important; border-radius: 2px; background: var(--tsr-interactive-primary); }
 .by-you-line { background: var(--tsr-bg-accent); }
+/* Blame beside the cursor's line: who wrote it and when, as an IDE shows it. */
+.blame-inline { margin-left: 3ch; color: var(--tsr-text-subtle) !important; font-style: italic; }
 
 /* The played candidate: a caret and a selection in the editor that do not need the focus, and their pointer. */
 .ghost-caret { display: inline-block; width: 0; height: 1.25em; margin-right: 0; border-left: 2px solid var(--tsr-interactive-primary); vertical-align: text-bottom; animation: caret 1s steps(1) infinite; }
@@ -84,3 +98,6 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 .glass-step.is-done { background: white; }
 .glass-step.is-now { background: color-mix(in srgb, white 55%, transparent); }
 .glass-text { color: white; }
+
+/* Lobby icons are fixed dark glyphs from Figma; flip them on the dark theme. */
+:root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }

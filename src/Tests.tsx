@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Fa } from './tessera'
+import { Fa, TsrButton } from './tessera'
 import { TASKS, type RunResult } from './task'
 import { counted, coverage, plan, taskPass, RUN_MS, type RunStep } from './testrun'
 
@@ -90,9 +90,11 @@ export function TestsPane({ running, last, taskAt, stale, installed, onProceed }
               {canProceed ? (
                 <>
                   <span><span className="font-medium">Ticket {taskAt + 1} passes.</span> Ticket {taskAt + 2} opens next: {TASKS[taskAt + 1].title}.</span>
-                  <button type="button" data-act="proceed" onClick={onProceed} className="t-focus ml-auto flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[var(--tsr-interactive-primary)] px-3 t-p2 font-medium text-[var(--tsr-text-on-primary)] transition-colors duration-150 hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)]">
-                    Proceed to ticket {taskAt + 2} <Fa name="o-arrow-right" size={12} />
-                  </button>
+                  <span className="ml-auto flex shrink-0">
+                    <TsrButton type="primary" data-act="proceed" iconRight="o-arrow-right" onClick={onProceed}>
+                      Proceed to ticket {taskAt + 2}
+                    </TsrButton>
+                  </span>
                 </>
               ) : (
                 <span><span className="font-medium">All three tickets pass.</span> Ticket 4 and a test of your own are in the README, if time allows. Submit when you are ready.</span>

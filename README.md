@@ -4,6 +4,14 @@ The candidate side of the Ivy project task, after Mani's 12 Nov review: the asse
 
 The task runs from scratch as seven steps Ivy can see finish: `npm install`, `npm run dev`, `npm test`, fix the Active filter, add `toggleTodo`, commit, submit. The sandbox starts with nothing installed and no dev server; tests and the Preview unlock as the candidate gets there. After each step Ivy checks in with the next one; the steps card in the channel marks the current step. `npm test` really runs in the browser, the Preview renders the app from the candidate's code.
 
+## The opening call and the way into the workspace (v38 to v49)
+
+The session opens as a call, not on the code. After Join, Ivy is on video (the same talking clip and still frame the plan builder's preview uses, `public/avatars/ivy-talk.mp4` and `ivy-idle.jpg`) filling the stage from edge to edge, with the candidate's own picture over the bottom right corner of her tile, in the shape of their camera's picture; a red dot, the word Recording and the running time sit at the right end of the line above her; her words run as captions under her, and the candidate answers in one row under her question (mic, the words as they are spoken or typed, Send).
+
+When she turns to the code, the call goes straight into the workspace. Ivy becomes voice only: her video closes in on her face and shrinks into the round avatar on her tile at the head of the channel, and the candidate's tile takes its place beside it. Neither floats over anything. The workspace comes up with the README open in the editor and everything else blurred. Ivy explains the README first; then each part clears as she names it and stays clear: the thread and the message box, the files, then the steps, the other tabs and the bar at the bottom.
+
+`src/IvyVideo.tsx` holds the video avatar and the small face avatar; the tiles' places are in `callBoxes` in `src/Stage.tsx`; the call section and the walkthrough are in `src/Session.tsx`; the blur is `.part-off` and `.part-rv-off` in `src/index.css`.
+
 ## Run
 
 ```
@@ -17,10 +25,96 @@ npm run dev        # http://localhost:4212
 
 Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set, else Azure Speech Neural (free tier, 500K characters a month) when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set; `AZURE_SPEECH_VOICE` picks the voice (default `en-IN-NeerjaNeural`). Copy `.env.example` to `.env.local` and paste the keys. Without either the browser's own voice speaks. The dev server reads the keys at start, so restart it after a change. On Vercel set the same names as environment variables.
 
+## The lobby (v50, v51)
+
+Before the call there is a lobby, built from the Interview Rooms lobby in Figma (file `lQ1tIyNmElefY5jsAK3sNt`, page Lobby, frame Pre-Joining with the Recording consent card state). It replaces the old "Ivy is ready" Join card. `src/Lobby.tsx` holds it; the icons are the Figma assets in `src/assets/lobby/`.
+
+- Left, device settings: Video, Microphone and Speaker fields list the real devices from the browser. Picking a camera restarts the stream on that camera. Under the microphone a row of bars shows the live input level. Play sound plays a short chime on the chosen speaker.
+- Right, preview: the candidate's own camera, the same stream the call uses after Join. Under it the recording consent checkbox, then Mic and Camera, and Join Interview. Join stays disabled until the checkbox is ticked.
+- Mic and Camera carry over: joining with the camera off shows initials in the call, joining muted starts the session muted.
+- Under the card: "Trouble with your devices?" and the Ask Alvy button.
+
+The Effects button and its popover from the Figma design were removed in v51 at Aswin's request. Not real yet: the chosen microphone only drives the level bars (speech to text uses the browser's default microphone), and Ask Alvy does nothing. The other card states in Figma (Testing microphone, Devices blocked, Device switch failed, Permission needed) are not built.
+
+## One chat for the call and the workspace (v51)
+
+The channel on the right is there from the first hello. On the call it shows the thread and the message box only: Ivy's words stream into the thread as she speaks, the same way they do beside the editor, and the candidate answers in the message box (spoken words land there, or they type). The caption card, the question and answer card and the "what you said" card under Ivy's tile are gone, so her tile takes the full height of the stage. When the workspace comes up the channel stays where it is; the call section opens at its head as the two tiles land, and the Progress row appears.
+
+In the workspace walkthrough the thread and the message box are never blurred. The rest of the workspace still clears part by part as Ivy names it.
+
+## Tessera Real-Time components (v52)
+
+The call's tiles and the recording indicator are the Tessera Real-Time components, in `src/RealTime.tsx`, built from the Figma file Tessera Real-Time (`hDZvTUpnoVwhLDLafSN9GE`): Video Tile (node 4:503), its Name Tag (node 64:145) and the Timer (node 13:440, which is the Tessera Candidate Timer/Real Time, size sm, Live MM:SS).
+
+- Video Tile: radius 8, 1px border-subtle, the picture fills it. Speaking shows as the 2px interactive-link border (the library's speech indicator); the level bars on the tiles are gone. Camera off shows bg-muted with the purple initials avatar. Used for Ivy on the call, the candidate's picture over her tile, and both tiles at the head of the channel. Ivy's channel tile is the camera-off tile with her picture as the avatar.
+- Name Tag, Medium: name alone for Ivy, name plus microphone for the candidate (slashed when muted).
+- Timer: the red live glyph and the running time replace the dot and the word Recording on the call. Since v70 the workspace's bottom bar shows the same timer in place of its red dot and clock.
+
+Left out on purpose: the name tag's signal icon and More button (nothing behind them here). The tag's own microphone glyph is drawn about 5 px tall, too small to read, so since v55 both microphone glyphs come from the lobby design, white at 14: solid when on, slashed when muted. The browser's own picture-in-picture button on the videos is turned off (`disablePictureInPicture`). Tiles smaller than the library's S size (172 high) take a 40 avatar.
+
+## Leave (v53)
+
+Leave is the Tessera Console Button, Type Tertiary Color, Destructive, leading icon (Figma file `mGQAm9FpYGYxP19gcnc1as`, node 2217:5653): red label and icon on no fill, error-surface on hover, error-subtle on click. It sits at the right end of the channel header, on the call and in the workspace, and in the bottom bar while the channel is hidden. The icon is the hang-up glyph; the library draws a left arrow as the placeholder in that slot. `TsrButton`'s `tertiary-destructive` style was brought in line with the library (text-on-secondary-destructive, click state).
+
+## Tessera pass (v54)
+
+Aswin asked to apply Tessera to the candidate side coding app. The app already ran on Tessera tokens and type styles, so the drift audit (the Tessera skill's `audit-code.mjs`) found little: 14 findings in app code. The real gap was components, so this pass swaps hand-built parts for the library's components, read from `Exp/tessera-library` and the Figma files.
+
+- **Page Header** (Real-Time, 878:411) on the call: 60 high, the live timer first, then the title "{role} interview · {company}" in H4. It replaces the loose context line. It spans the stage only, not the chat, so the chat does not jump when the workspace comes up.
+- **Push Pane Header** (Real-Time, 878:412) on the chat: 8 left and 4 right, title in H5, the company as a gray chip, Leave as its one action. The library draws it 44 high; since v56 its height follows the header beside it, 60 next to the Page Header on the call and 45 next to the workspace's top strip (the strip went from 40 to 45 in v65: a 36 button, 4 above and below, and the hairline), so the hairlines meet in one line. It eases between the two as the workspace comes up.
+- **Chat bubbles** (Tessera Chat, Recipient and Sender): radius 12, padding 10, P2; Ivy on Zinc 200 with her picture and a header, the candidate on Blue 100 at the right.
+- **Chat input** (Tessera Chat, Input / Text with border) was applied in v54 and removed again in v57, when the chat became voice only.
+- **Modal** (Console, 303:30146) for Leave and Submit: 480 wide, padding 20, H3 heading, close button, footer 12 apart, 75% overlay, Esc closes, focus is held inside and goes back to the opener.
+- **Button** (Console): Run tests, Submit, Commit, Proceed, Stay, Keep working and the two confirm buttons are `TsrButton` now; a Primary Destructive type was added for the Leave confirm.
+- Motion: the tile travel and the walkthrough fades are 300 ms (were 400), inside the Tessera scale. The handoff timer went from 700 to 600 ms to match.
+- Colour: the raw grey behind Ivy's picture is bg-elevated now.
+
+Left as they are, on purpose: the lobby's 5 px bar gap and the chat input's 18 px bottom padding (both as drawn in Figma), the white behind the candidate's app preview, Roboto Mono for code, the name tag's Zinc 900 at 80% (as drawn), the played candidate's pointer speed, and `starter.ts` (the candidate's sample project, not app chrome).
+
+Not done in this pass:
+
+- Icons are still the outline set behind `Fa`, an earlier decision, because Font Awesome 6 Free has few outline glyphs. Tessera asks for Font Awesome.
+- The workspace keeps its editor chrome (file tree, editor tabs, terminal, status row, bottom bar). 44 hand-built buttons remain there; most are tree rows, tabs and menu rows, not Tessera Buttons.
+- The lobby device fields, the Progress row, the Tests pane, the done page and the phone page were not reworked.
+- Real-Time Dock and Vertical Strip are not used; nothing in this app needs them yet.
+
+## Voice only, and the call's controls (v57, v58, v61)
+
+The chat has no message box. Under the thread there are four controls, Tessera Icon Buttons: Mic, Camera and Raise hand on the left, Settings at the far right.
+
+- The candidate answers by voice. While Ivy listens and the mic is on, speech to text runs (Chrome and Edge): the words show in the thread as the candidate's bubble while they speak, and two seconds of quiet sends the answer. Where the browser has no speech to text, the microphone's level is used instead: once they have spoken and then been quiet for two seconds, the turn ends and the thread shows "Answered by voice." While Ivy listens the thread says "Ivy is listening", or "You are muted".
+- Camera turns the candidate's picture off and on; off shows the initials avatar on their tile.
+- Settings opens the device settings from the lobby (camera, microphone with level, speaker with test sound) in a Tessera Modal.
+- Raise hand asks for the floor, at any point of the session (v61). A hand shows on the candidate's name tag. Ivy answers at once if she is not speaking, else right after the line she is on: "Yes, {name}, go ahead", then she listens; during the task a how-to question opens the matching help page, anything else she notes, and the script goes on from where it was. Lowering the hand while she listens withdraws it. The button is off only while Ivy is already listening to the candidate, and a raised hand comes down when she turns to listen.
+- Camera off for more than five seconds (v61): Ivy asks for it to be turned on, once per time it is off, at once or right after the line she is on. If she was waiting for an answer she goes back to listening.
+
+Ivy's walkthrough line about the call now says to raise a hand instead of typing in the box.
+
+## Files pane and the Changes tab (v60)
+
+- The files pane's top strip has Files, Outline and Changes. The search icon is gone from it, since Find a file sits right under the strip; search in files still opens from the new tab page and with Shift Command F.
+- Changes uses a source control glyph as an IDE draws it (a trunk between two commits with a branch joining), in the strip, on its tab, in the status row and on the new tab page. It used to be the share glyph.
+- Changes has a toggle: Changes (what is changed now, stage and commit) and History. Since v71 it opens in the files pane itself, as a view beside Files and Outline, not as an editor tab; the links in the status row, the bottom bar and the new tab page open that same view. A changed file still opens its diff in the editor.
+- History lists every change to the code, newest first, with who made it: the project as it came is Ivy's, edits are the candidate's. It grows as they work: edits (keystrokes in one file within five seconds count as one, with lines added and removed), files created, renamed and deleted, and commits. A file name opens the file. `Workspace` takes an `author` prop for the day Ivy writes code herself; today only the project setup is hers.
+
+## Tabs (v62 to v64)
+
+- A tool picked on the new tab page opens in a tab of its own. If Preview or Problems is open already, a second copy opens (Preview 2) instead of jumping to the first; Terminal always did. Recent files on that page still go to their open tab, since one file has one editor.
+- The new tab page lists the tools and the recent files. The Files, New file and New folder rows are gone; those live in the files pane.
+- When the tabs do not fit, an arrow shows at each end that has more, over a fade; it scrolls the strip that way. The open tab is kept in view, and New tab stays put after the strip.
+
+## Progress banner, breadcrumb and blame (v66 to v68)
+
+- Progress is a light grey banner across the chat, not a card. Since v69 the two tiles sit under it and over the controls, so the chat reads header, thread, Progress, tiles, controls; the tiles travelling in from the call land there. Clicking it still opens the steps. It has no chevrons, and neither do the steps.
+- In the editor's breadcrumb the symbol name has its chevron 4 px after it and opens a menu of the file's symbols. It was a native select as wide as its longest entry, which left a gap.
+- Blame: beside the line the cursor is on, the editor shows who wrote it and when, as an IDE does ("Ivy, 12 min ago", "Ashwin Nair, just now"). Lines that came with the project are Ivy's, timed from the setup; the candidate's lines take the time of the edit in the History that wrote them.
+
 ## Layout
 
 - `src/Stage.tsx`: the central stage, its slides and the README renderer with section focus.
-- `src/Session.tsx`: the script (brief, seven-stop tour, task, four explain questions), the rail, the `ws/ivy-task` channel (call row, thread, pinned tasks, composer), Join gate, submit dialog, done page.
+- `src/Session.tsx`: the script (brief, seven-stop tour, task, four explain questions), the rail, the `ws/ivy-task` channel (call row, thread, pinned tasks, composer), submit dialog, done page.
+- `src/RealTime.tsx`: Tessera Real-Time Video Tile, Name Tag and live Timer.
+- `src/Lobby.tsx`: the lobby before the call (devices, preview, consent, Join Interview).
 - `src/Workspace.tsx`: the sandbox, working end to end. Tabs with a split view and a Replit-style new tab launcher (Terminal, Preview, Changes, Problems, Search, Outline, Find a file, New file, New folder, recent files). Files pane with folders, create, rename and delete (inline, context menu, starter files protected), search across files, outline, quick open (⌘P). Git: staging, commits, history, side by side diffs, and `git status | diff | add | commit | log` in the terminal. Numbered terminals with history, `ls`, `cat`, `touch`, `mkdir`, `rm`, `npm test`, `npm run dev`. Preview with reload, phone width and a window of its own. Problems from parse errors and failing tests. Status row with Ln/Col, autosave time, problem and change counts, word wrap.
 - `src/git.ts`: snapshots, change detection, LCS line diff, unified diff output.
 - `src/Preview.tsx`, `src/task.ts`, `src/speech.ts`: unchanged from the Replit variant.
