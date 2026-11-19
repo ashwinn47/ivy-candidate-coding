@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
-import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
+import { Workspace, TESTS, PREVIEW, TERMINAL, previewWin, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
@@ -20,8 +20,6 @@ type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok'
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'newtab' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
-// The project task is independent work: Ivy does not hint or comment until the candidate submits.
-const SILENT = true
 // From the conversation to the workspace there is a wait while the environment starts. In production this is a VM, warmed up
 // from the moment the conversation begins, so the wait is whatever is left of the warm-up; here it is 5 to 8 seconds, a
 // different length each time, as it is in practice. `?warmup=6000` fixes it, `?warmup=0` skips it.
@@ -51,8 +49,17 @@ const CAMERA_ASK = 'Your camera is off. Please turn it on.'
 // not tour the project's own files or folders (not every project has the same ones), and she comes back only when the
 // candidate raises a hand.
 const WS_README = 'This is your workspace. The README is open in the editor, and everything you need for this task is in it.'
-const WS_CALL = 'I will be available throughout the session. Whenever you have a question while you work on the project, just say my name, Ivy, and ask. If you would rather, you can raise your hand.'
+const WS_CALL = 'I will be available throughout the session. While you work on this task I will be monitoring your progress, and I may ask you a few questions along the way. You can ask me anything too: just say my name, Ivy, or raise your hand.'
 const WAKE_YES = 'Yes, I am here.'
+// What Ivy says on her own while the candidate works. Questions, never hints: the task is independent work.
+const IDLE_LINES = [
+  'Still with me? Tell me what you are trying right now.',
+  'How is it going? Walk me through what you are thinking.',
+  'I am not seeing much movement. What part are you on?',
+  'Take your time. Tell me where you are with it.',
+]
+const AWAY_LINE = 'Please come back to the assessment window. For this task, please stay in the app.'
+const AWAY_AGAIN = 'You have left the window again. Please stay in the app while you work on this task.'
 const WS_TOOLS = 'Above the editor, the plus opens a new tab, and from there you can open any tool you need.'
 const WS_TERMINAL = 'There is a Terminal, to run commands.'
 const WS_PREVIEW = 'A Preview, to see your app running.'
@@ -75,6 +82,9 @@ const LINES = [
   WS_MORE,
   WS_BAR,
   WAKE_YES,
+  ...IDLE_LINES,
+  AWAY_LINE,
+  AWAY_AGAIN,
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
@@ -231,6 +241,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
+  // When Ivy last finished a line: the quiet she waits for before speaking up again is counted from the later of this and the last activity.
+  const lastTalk = useRef(0)
   const filesRef = useRef(files)
   filesRef.current = files
   const alive = useRef(true)
@@ -331,6 +343,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (!alive.current) return
     if (!skip.current) add('ivy', text)
     setCaption('')
+    lastTalk.current = Date.now()
   }, [])
   // Between two of her lines Ivy deals with what the candidate has signalled (a raised hand, a camera left off):
   // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
@@ -856,19 +869,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     return () => window.clearInterval(id)
   }, [])
 
-  // Nothing happening for a while: Ivy offers one hint. Off for the project task.
-  const hinted = useRef(false)
-  useEffect(() => {
-    if (phase !== 'coding' || !started || demo || SILENT) return
-    const id = window.setInterval(() => {
-      if (ivy === 'quiet' && !hinted.current && Date.now() - lastActivity.current > 45000) {
-        hinted.current = true
-        say('Want a hint? Look at how the search compares the title with what you typed.')
-      }
-    }, 2000)
-    return () => window.clearInterval(id)
-  }, [phase, started, demo, ivy, say])
-
   const submit = () => {
     setConfirm(false)
     setSubmitted(true)
@@ -969,6 +969,101 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     wakeRef.current = rest
     nudge()
   })
+
+  // What Ivy watches while the candidate works on the task, and what she says when it matters. For now the lines are fixed
+  // and questions only (no hints); with a live voice agent behind her they become questions about what the candidate did.
+  //  - Nothing done for 30 seconds (60 before the first action, so they can read the brief): she asks what they are trying.
+  //    The next time she waits longer, and she stops after four.
+  //  - The candidate leaves the window (another tab, minimised, another app): after a few seconds she asks them to come back.
+  //    Looking things up is not allowed at this stage. The preview window the app opens itself does not count.
+  const watching = phase === 'coding' && started && !demo
+  const acted = useRef(false)
+  const idleNudges = useRef(0)
+  const awayNudges = useRef(0)
+  const nudging = useRef(false)
+  const away = useRef(false)
+  const busy = useRef(false)
+  busy.current = !!running || confirm || leaving || settings || actingRef.current
+  useEffect(() => {
+    if (!watching) return
+    const touch = () => {
+      lastActivity.current = Date.now()
+      acted.current = true
+      // Back to work while Ivy waits for an answer: she stops waiting.
+      if (nudging.current && listenResolve.current) listenResolve.current()
+    }
+    const evs = ['keydown', 'pointerdown', 'wheel'] as const
+    for (const e of evs) window.addEventListener(e, touch, true)
+    return () => {
+      for (const e of evs) window.removeEventListener(e, touch, true)
+    }
+  }, [watching])
+  useEffect(() => {
+    if (!watching) return
+    const id = window.setInterval(async () => {
+      if (nudging.current || away.current || document.hidden || ivyRef.current !== 'quiet' || asideRun.current || busy.current) return
+      if (idleNudges.current >= 4) return
+      const need = (acted.current ? 30000 : 60000) * (1 + idleNudges.current)
+      if (Date.now() - Math.max(lastActivity.current, lastTalk.current) < need) return
+      nudging.current = true
+      const line = IDLE_LINES[idleNudges.current % IDLE_LINES.length]
+      idleNudges.current++
+      await say(line)
+      // She listens for an answer, but not for long: if they carry on working she stops, and so she does after 15 seconds.
+      const stop = window.setTimeout(() => listenResolve.current?.(), 15000)
+      const said = await listen('', 0)
+      window.clearTimeout(stop)
+      if (said) await say(HAND_NOTED)
+      nudging.current = false
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [watching, say, listen])
+  useEffect(() => {
+    if (!watching) return
+    let timer = 0
+    let leftAt = 0
+    const gone = () => document.hidden || (!document.hasFocus() && !(previewWin.current && !previewWin.current.closed))
+    // Her line waits for any line of hers that is in the middle of being said, so the two never cut each other off.
+    const speakUp = () => {
+      if (!away.current) return
+      // They have left, so an answer she was waiting for will not come: stop waiting and say it.
+      if (nudging.current && ivyRef.current === 'listening') listenResolve.current?.()
+      if (ivyRef.current !== 'quiet' || nudging.current) return void (timer = window.setTimeout(speakUp, 800))
+      if (awayNudges.current >= 3) return
+      void say(awayNudges.current++ === 0 ? AWAY_LINE : AWAY_AGAIN)
+    }
+    const leave = () => {
+      if (leftAt) return
+      leftAt = Date.now()
+      window.clearTimeout(timer)
+      // A glance away, or a prompt from the browser, should not set her off.
+      timer = window.setTimeout(() => {
+        if (!gone()) return
+        away.current = true
+        speakUp()
+      }, document.hidden ? 5000 : 8000)
+    }
+    const back = () => {
+      if (!leftAt || gone()) return
+      window.clearTimeout(timer)
+      const secs = Math.round((Date.now() - leftAt) / 1000)
+      leftAt = 0
+      away.current = false
+      if (secs >= 3) add('event', `Left the window · ${secs} s`, 'warn')
+      lastActivity.current = Date.now()
+    }
+    const onVisible = () => (document.hidden ? leave() : back())
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('blur', leave)
+    window.addEventListener('focus', back)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('blur', leave)
+      window.removeEventListener('focus', back)
+      away.current = false
+    }
+  }, [watching, say])
 
   const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
 

@@ -16,6 +16,8 @@ type Hist = { id: number; who: 'ivy' | 'you'; kind: 'setup' | 'edit' | 'create' 
 // launcher page, as in Replit.
 export const PREVIEW = 'preview'
 export const TERMINAL = 'terminal:1'
+// The preview in a window of its own, if the candidate opened one: looking at it is not leaving the app.
+export const previewWin: { current: Window | null } = { current: null }
 // The read-only test console: Run tests opens it, and Session supplies what it shows.
 export const TESTS = 'tests'
 const PROBLEMS = 'problems'
@@ -766,7 +768,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <input value={previewDraft} onChange={(e) => setPreviewDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (setPreviewSearch(previewDraft.trim()), setPreviewKey((k) => k + 1))} onBlur={() => setPreviewSearch(previewDraft.trim())} placeholder="?fail=1" aria-label="Path and query of the preview address" spellCheck={false} className="mono min-w-0 flex-1 bg-transparent t-p3 outline-none placeholder:text-[var(--tsr-text-subtle)]" />
             </span>
             <button type="button" title={phone ? 'Desktop width' : 'Phone width'} onClick={() => setPhone((v) => !v)} className={`flex h-9 w-9 items-center justify-center rounded-lg ${phone ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-device-phone-mobile" size={13} /></button>
-            <button type="button" title="Open in a new window" onClick={() => window.open(`${window.location.pathname}?preview`, 'ivy-preview', 'width=480,height=640')} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-top-right-on-square" size={13} /></button>
+            <button type="button" title="Open in a new window" onClick={() => (previewWin.current = window.open(`${window.location.pathname}?preview`, 'ivy-preview', 'width=480,height=640'))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-arrow-top-right-on-square" size={13} /></button>
           </div>
           <div className={`min-h-0 flex-1 ${phone ? 'flex justify-center bg-[var(--tsr-bg-elevated)] py-4' : ''}`}>
             <div className={phone ? 'h-full w-94 overflow-hidden rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] shadow' : 'h-full'}>
