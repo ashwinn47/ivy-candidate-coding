@@ -28,8 +28,34 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
   const audioEl = useRef<HTMLAudioElement | null>(null)
   const closing = useRef(false)
   const finished = useRef(false)
+  const starting = useRef(false)
+  // What Ivy is about to say arrives before she says it. Her lines wait here and go to the thread once she has finished
+  // speaking; a line that shows up twice (or first as a part and then whole) is kept once.
+  const pending = useRef<string[]>([])
+  const pendingTimer = useRef(0)
   const handlers = useRef({ onUtterance, onEnd })
   handlers.current = { onUtterance, onEnd }
+  const flush = useCallback(() => {
+    window.clearTimeout(pendingTimer.current)
+    const lines = pending.current
+    pending.current = []
+    for (const t of lines) handlers.current.onUtterance('ivy', t)
+  }, [])
+  const lastShown = useRef('')
+  const hold = useCallback(
+    (text: string) => {
+      const norm = (t: string) => t.toLowerCase().replace(/\s+/g, ' ').trim()
+      const last = pending.current[pending.current.length - 1] ?? lastShown.current
+      if (last && norm(text) === norm(last)) return
+      if (pending.current.length && norm(text).startsWith(norm(last))) pending.current[pending.current.length - 1] = text
+      else pending.current.push(text)
+      lastShown.current = text
+      // If the stop event never comes, do not leave her words out of the thread for long.
+      window.clearTimeout(pendingTimer.current)
+      pendingTimer.current = window.setTimeout(flush, 15000)
+    },
+    [flush],
+  )
 
   useEffect(() => {
     let on = true
@@ -43,10 +69,11 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
   const finish = useCallback((as: 'ended' | 'failed') => {
     if (finished.current) return
     finished.current = true
+    flush()
     setSpeaking(false)
     setStatus(as)
     if (as === 'ended') handlers.current.onEnd()
-  }, [])
+  }, [flush])
 
   const stop = useCallback(() => {
     const c = call.current
@@ -55,6 +82,9 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
     if (c) void c.leave().catch(() => {}).finally(() => c.destroy())
     audioEl.current?.remove()
     audioEl.current = null
+    window.clearTimeout(pendingTimer.current)
+    pending.current = []
+    starting.current = false
     setIvyVideo(null)
     setSpeaking(false)
     const id = conversationId.current
@@ -64,8 +94,9 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
   }, [])
 
   const start = useCallback(
-    async (who: { name: string; role: string; company: string }) => {
-      if (call.current) return
+    async (who: { role: string; company: string }) => {
+      if (call.current || starting.current) return
+      starting.current = true
       finished.current = false
       closing.current = false
       setStatus('connecting')
@@ -103,12 +134,17 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
               break
             case 'conversation.replica.stopped_speaking':
               setSpeaking(false)
+              flush()
               // She has said her last line and asked to end the call: hand over a beat after she stops.
               if (closing.current) window.setTimeout(() => finish('ended'), 400)
               break
             case 'conversation.utterance': {
               const text = m.properties?.speech?.trim()
-              if (text) handlers.current.onUtterance(m.properties?.role === 'user' ? 'you' : 'ivy', text)
+              if (!text) break
+              if (m.properties?.role === 'user') {
+                flush()
+                handlers.current.onUtterance('you', text)
+              } else hold(text)
               break
             }
             case 'conversation.tool_call':
@@ -127,7 +163,7 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
         finish('failed')
       }
     },
-    [finish, stop],
+    [finish, stop, flush, hold],
   )
 
   const setMic = useCallback((on: boolean) => call.current?.setLocalAudio(on), [])

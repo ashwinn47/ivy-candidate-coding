@@ -25,17 +25,17 @@ const SILENT = true
 // Every fixed line Ivy says, fetched from ElevenLabs ahead of time so nothing waits on the network.
 // The opening: Ivy greets the candidate, says what she is and what kind of interview this is, asks one
 // general question, and only then moves to the coding part.
-const GREET = `Hi ${CANDIDATE.first}, I'm Ivy. Welcome to your interview with ${COMPANY} for the ${ROLE.toLowerCase()} role.`
+const GREET = `Hi, I'm Ivy. Welcome to your interview with ${COMPANY} for the ${ROLE.toLowerCase()} role.`
 const AI_NOTE = 'I am an AI agent, and I run this interview. It is a coding interview: you work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
-const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
+const THANKS = 'Thank you. Good to have you here.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
 // What the candidate would say about themselves; the demo and the flow control use it.
-const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
+const DEMO_INTRO = `I'm a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
 // What Ivy says off script: when the candidate raises a hand, and when their camera has been off for a while.
-const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
+const HAND_YES = 'Yes, go ahead.'
 const HAND_NOTED = 'Thanks. I have noted that.'
-const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on.`
+const CAMERA_ASK = 'Your camera is off. Please turn it on.'
 const LINES = [
   HAND_YES,
   HAND_NOTED,
@@ -57,7 +57,7 @@ const LINES = [
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
   'And what would you improve next, and why?',
-  `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`,
+  `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, and good luck.`,
 ]
 // The code a run is about: everything the tests can see.
 const codeOf = (files: File[]) => files.filter((f) => f.language === 'javascript').map((f) => `${f.name}\n${f.value}`).join('\n')
@@ -258,6 +258,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const afterTavus = useRef<() => void>(() => {})
   const tavus = useTavus({ onUtterance: (who, text) => add(who, text), onEnd: () => afterTavus.current() })
   const tavusMode = wantTavus && tavus.status !== 'unavailable' && tavus.status !== 'failed'
+  // The Tavus call is up but Ivy has not appeared yet: the candidate is alone on the stage and the chat is not there.
+  const ivyJoining = tavusMode && phase === 'hello' && !(tavus.status === 'live' && tavus.ivyVideo)
   const tavusBusy = useRef(false)
   tavusBusy.current = tavusMode && phase === 'hello'
   afterTavus.current = () => {
@@ -269,7 +271,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     setPhase('coding')
   }
   useEffect(() => {
-    if (wantTavus && joined && tavus.status === 'idle') void tavus.start({ name: CANDIDATE.name, role: ROLE, company: COMPANY })
+    if (wantTavus && joined && tavus.status === 'idle') void tavus.start({ role: ROLE, company: COMPANY })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantTavus, joined, tavus.status])
   useEffect(() => {
@@ -795,7 +797,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       await say('And what would you improve next, and why?')
       await listen('Ticket four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
       if (!on) return
-      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`)
+      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, and good luck.`)
       if (on) setPhase('done')
     })()
     return () => {
@@ -1098,8 +1100,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           </div>
           )}
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
-          {(chatOpen || phase === 'hello') && (
-            <aside className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
+          {(chatOpen || phase === 'hello') && !ivyJoining && (
+            <aside className="chat-in flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
               {/* Tessera Real-Time Push Pane Header: title, the company as a chip, and one action, Leave (the Tessera
                   tertiary destructive button with a leading icon), beside the call it ends. */}
               <PushPaneHeader
@@ -1255,8 +1257,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           )}
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
-            <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
+            <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? (ivyJoining ? 'right-0' : 'right-[328px] max-[1000px]:right-[300px]') : 'pointer-events-none right-0'}`}>
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} waiting={ivyJoining} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
         </div>
@@ -1273,7 +1275,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           <svg width="18" height="22" viewBox="0 0 18 22" className="drop-shadow-sm">
             <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-interactive-primary)" stroke="var(--tsr-bg-surface)" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
-          <span className="absolute left-4 top-5 whitespace-nowrap rounded bg-[var(--tsr-interactive-primary)] px-1.5 t-p4 font-medium text-[var(--tsr-text-on-primary)]">{CANDIDATE.first}</span>
+          <span className="absolute left-4 top-5 whitespace-nowrap rounded bg-[var(--tsr-interactive-primary)] px-1.5 t-p4 font-medium text-[var(--tsr-text-on-primary)]">{CANDIDATE.name}</span>
         </div>
       )}
       {barEl}
@@ -1387,7 +1389,7 @@ function Done({ run, used }: { run: RunResult | null; used: number }) {
           <Fa name="o-check" size={26} />
         </span>
         <h1 className="mb-1 t-h2">Task complete</h1>
-        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks, {CANDIDATE.first}. Everything is saved for the {COMPANY} team.</p>
+        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks. Everything is saved for the {COMPANY} team.</p>
         <dl className="mb-6 grid grid-cols-3 gap-3">
           {[
             ['Project task', 'Submitted'],

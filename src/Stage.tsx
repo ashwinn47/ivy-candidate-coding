@@ -46,7 +46,7 @@ type TileBox = { left: number; top: number; width: number; height: number; radiu
 const TILE = 172 / 284
 // The channel's width follows the same rule as its CSS (`max-[1000px]:w-[300px]`, that is, under 1000 wide).
 export const chatWidth = () => (window.innerWidth < 1000 ? 300 : 328)
-function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: TileBox } {
+function callBoxes(mode: IvyMode, R: Rect, cam: number, waiting = false): { ivy: TileBox; self: TileBox } {
   if (mode === 'dock') {
     const chat = chatWidth()
     const w = (chat - 1 - 24 - 8) / 2
@@ -74,10 +74,17 @@ function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: T
   const top = R.top + HEADER + pad + (availH - h) / 2
   const sw = Math.max(160, Math.min(240, R.width * 0.16))
   const sh = Math.min(h - inset * 2, sw * cam)
+  // While Ivy is still joining (the Tavus call takes a moment to connect) the candidate is alone on the stage: their
+  // own picture in the middle, which then moves to the corner as she appears.
+  if (waiting) {
+    const cw = Math.min(w * 0.55, (availH * 0.8) / cam, 720)
+    const ch = cw * cam
+    return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + (w - cw) / 2, top: top + (availH - ch) / 2, width: cw, height: ch, radius: 8 } }
+  }
   return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + w - inset - sw, top: top + h - inset - sh, width: sw, height: sh, radius: 8 } }
 }
 
-export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, live }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; live?: MediaStream | null }) {
+export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, live, waiting = false }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; live?: MediaStream | null; waiting?: boolean }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -132,8 +139,9 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
     if (st?.width && st?.height) setCam(st.height / st.width)
     else if (st?.aspectRatio) setCam(1 / st.aspectRatio)
   }, [stream])
-  const boxes = R ? callBoxes(mode, R, cam) : null
-  const tile = boxes?.ivy ?? null
+  const boxes = R ? callBoxes(mode, R, cam, waiting && mode === 'call') : null
+  // Ivy's tile is not there until she has joined; the picture of her that stood in for her is gone.
+  const tile = waiting ? null : (boxes?.ivy ?? null)
   const [cardH, setCardH] = useState<number | null>(null)
   const viewKey = JSON.stringify(view)
   const zoomOut = view?.readme === 'all'
@@ -214,6 +222,11 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
           <SelfVideo stream={stream} />
         </VideoTile>
       )}
+      {waiting && boxes && (
+        <div className="fixed z-30 flex justify-center t-p2 text-[var(--tsr-text-body)]" style={{ left: boxes.self.left, width: boxes.self.width, top: boxes.self.top + boxes.self.height + 12 }}>
+          Ivy is joining…
+        </div>
+      )}
       {/* One column, centred: the README. No contents list and no side panel. */}
       {/* The brief keeps clear of the call at the top right: it takes the width the files and the editor will have. */}
       <div className="min-h-0 flex-1 overflow-auto pb-[45vh] pl-10 pt-10 transition-[padding] duration-300" style={{ paddingRight: mode === 'dock' ? chatWidth() + 24 : 40 }}>
@@ -222,7 +235,7 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
             <>
               <div className={`fold-in mb-4 flex items-baseline gap-3 ${away}`}>
                 <h1 className="t-h2">{ROLE} project task</h1>
-                <span className="t-p2 text-[var(--tsr-text-body)]">{COMPANY} · {CANDIDATE.name}</span>
+                <span className="t-p2 text-[var(--tsr-text-body)]">{COMPANY}</span>
               </div>
               <div
                 ref={cardRef}

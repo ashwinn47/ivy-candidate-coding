@@ -9,19 +9,15 @@ export const tavusReady = (env) => !!(env.TAVUS_API_KEY && env.TAVUS_PAL_ID)
 // Start the opening video conversation. Returns { status, body }: the body is { conversationId, url } on success.
 export async function createConversation(env, input = {}) {
   if (!tavusReady(env)) return { status: 503, body: { error: 'Tavus is not set up' } }
-  const name = clean(input.name, 80)
   const role = clean(input.role, 80)
   const company = clean(input.company, 80)
-  if (!name) return { status: 400, body: { error: 'A candidate name is needed' } }
-  const first = name.split(' ')[0]
   const maxSeconds = Math.min(Math.max(parseInt(env.TAVUS_MAX_CALL_SECONDS, 10) || 300, 60), 1800)
 
+  // Who is on the call is not known (the demo is used by whoever is presenting), so Ivy does not use or ask for a name.
   const payload = {
     persona_id: env.TAVUS_PAL_ID,
-    conversation_name: `Ivy interview, ${name}`,
-    // The PAL's prompt reads the candidate from this; the greeting is the PAL's own, with the name added.
-    conversational_context: `The candidate is ${name}. Address them as ${first}.${role ? ` The role is ${role}.` : ''}${company ? ` The company is ${company}.` : ''}`,
-    custom_greeting: `Hi ${first}, it's good to meet you! I'm Ivy, the interviewer for this session; we'll have a short conversation first, then a coding exercise, so are you ready to begin?`,
+    conversation_name: 'Ivy interview',
+    conversational_context: `The candidate's name is not known. Do not use a name and do not ask for one; greet them without it.${role ? ` The role is ${role}.` : ''}${company ? ` The company is ${company}.` : ''}`,
     properties: {
       max_call_duration: maxSeconds, // hard cap, so a stuck demo cannot run up the bill
       participant_left_timeout: 10, // the call ends soon after the candidate leaves
