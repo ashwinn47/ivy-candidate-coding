@@ -22,12 +22,14 @@ type Spot = 'self' | 'call' | 'newtab' | 'controls' | 'files' | 'tasks' | 'run' 
 
 // The project task is independent work: Ivy does not hint or comment until the candidate submits.
 const SILENT = true
-// From the conversation to the workspace there is a short wait while the environment starts (in production a VM, warmed up
-// from the moment the conversation begins, so the wait is as short as the warm-up allows). `?warmup=0` skips it.
-const WARMUP_MS = (() => {
-  const v = Number(new URLSearchParams(window.location.search).get('warmup'))
-  return Number.isFinite(v) && new URLSearchParams(window.location.search).has('warmup') ? Math.max(0, v) : 2800
-})()
+// From the conversation to the workspace there is a wait while the environment starts. In production this is a VM, warmed up
+// from the moment the conversation begins, so the wait is whatever is left of the warm-up; here it is 5 to 8 seconds, a
+// different length each time, as it is in practice. `?warmup=6000` fixes it, `?warmup=0` skips it.
+const warmupMs = () => {
+  const q = new URLSearchParams(window.location.search)
+  if (q.has('warmup')) return Math.max(0, Number(q.get('warmup')) || 0)
+  return 5000 + Math.round(Math.random() * 3000)
+}
 // After each finished step Ivy used to say the next one. Off: she comes in when the candidate raises a hand. The demo, which
 // plays a candidate who waits for her, keeps them.
 const CHECK_IN = false
@@ -278,7 +280,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // The Tavus call is up but Ivy has not appeared yet: the candidate is alone on the stage and the chat is not there.
   const ivyJoining = tavusMode && phase === 'hello' && (tavus.status === 'checking' || tavus.status === 'idle' || tavus.status === 'connecting' || (tavus.status === 'live' && !tavus.ivyVideo))
   // The conversation is over and the workspace is starting: a short wait on the stage before it opens.
-  const [preparing, setPreparing] = useState(false)
+  const [preparing, setPreparing] = useState(0)
   const tavusBusy = useRef(false)
   tavusBusy.current = tavusMode && phase === 'hello'
   afterTavus.current = () => {
@@ -287,14 +289,15 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     setIvy('quiet')
     const open = () => {
       if (phaseNow.current !== 'hello') return
-      setPreparing(false)
+      setPreparing(0)
       setCue({ section: 'workspace' })
       setHandoff(true)
       setPhase('coding')
     }
-    if (!WARMUP_MS) return open()
-    setPreparing(true)
-    window.setTimeout(open, WARMUP_MS)
+    const ms = warmupMs()
+    if (!ms) return open()
+    setPreparing(ms)
+    window.setTimeout(open, ms)
   }
   useEffect(() => {
     if (wantTavus && joined && tavus.status === 'idle') void tavus.start({ role: ROLE, company: COMPANY })
@@ -713,10 +716,11 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // From the call straight into the workspace: the two tiles travel to the head of the channel as the workspace
       // comes up under them, with the README open in the editor and everything else still blurred.
       const moved = !skip.current
-      if (moved && WARMUP_MS) {
-        setPreparing(true)
-        await wait(WARMUP_MS)
-        setPreparing(false)
+      const ms = moved ? warmupMs() : 0
+      if (ms) {
+        setPreparing(ms)
+        await wait(ms)
+        setPreparing(0)
         if (!on) return
       }
       go({ section: 'workspace' })
@@ -947,7 +951,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // and the candidate is working (not while she speaks or listens, so she cannot hear herself, and not when muted). Where the
   // browser has no speech to text, the raised hand is the way.
   const canWake = dictationSupported() && !demo && !tavusBusy.current && micOn && phase === 'coding' && started && ivy === 'quiet' && !paused
-  useWakeWord(canWake, (rest) => {
+  const wake = useWakeWord(canWake, (rest) => {
     wakeRef.current = rest
     nudge()
   })
@@ -1319,7 +1323,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                   <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
                 </div>
                 {phase === 'coding' && started && dictationSupported() && !demo && (
-                  <span className="min-w-0 flex-1 truncate px-2 text-center t-p4 text-[var(--tsr-text-subtle)]">{micOn ? 'Say “Ivy” to ask' : 'Unmute to ask Ivy'}</span>
+                  <span className="min-w-0 flex-1 truncate px-2 text-center t-p4 text-[var(--tsr-text-subtle)]">{!micOn ? 'Unmute to ask Ivy' : wake === 'blocked' ? 'Mic blocked: raise your hand' : wake === 'offline' ? 'No speech service: raise your hand' : 'Say “Ivy” to ask'}</span>
                 )}
                 <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
               </div>
@@ -1328,7 +1332,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? (ivyJoining ? 'right-0' : 'right-[328px] max-[1000px]:right-[300px]') : 'pointer-events-none right-0'}`}>
-              {preparing && <WorkspaceLoading ms={WARMUP_MS} />}
+              {preparing > 0 && <WorkspaceLoading ms={preparing} />}
               <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} waiting={ivyJoining} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
@@ -1453,7 +1457,7 @@ function Spotlight({ id }: { id: Spot }) {
 
 // The wait between the conversation and the workspace: the environment starting, step by step.
 function WorkspaceLoading({ ms }: { ms: number }) {
-  const steps = ['Starting your environment', 'Installing your tools', 'Loading the project']
+  const steps = ['Starting your environment', 'Allocating compute', 'Installing your tools', 'Loading the project', 'Getting everything ready']
   const [n, setN] = useState(0)
   useEffect(() => {
     const t = window.setInterval(() => setN((v) => Math.min(steps.length, v + 1)), Math.max(200, ms / (steps.length + 0.5)))
@@ -1464,7 +1468,7 @@ function WorkspaceLoading({ ms }: { ms: number }) {
     <div role="status" aria-live="polite" className="chat-in pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-[var(--tsr-bg-muted)]/90 backdrop-blur-sm">
       <div className="w-[360px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-6 shadow-md">
         <h2 className="mb-1 t-h4">Setting up your workspace</h2>
-        <p className="mb-4 t-p3 text-[var(--tsr-text-body)]">This takes a few seconds.</p>
+        <p className="mb-4 t-p3 text-[var(--tsr-text-body)]">This usually takes a few seconds.</p>
         <ul className="mb-4 flex flex-col gap-2.5">
           {steps.map((label, i) => (
             <li key={label} className={`flex items-center gap-2.5 t-p2 transition-opacity duration-300 ${i <= n ? 'opacity-100' : 'opacity-40'}`}>
