@@ -43,3 +43,16 @@ export function IvyFace({ size = 32, className = '' }: { size?: number; classNam
     </span>
   )
 }
+
+// Ivy live on the Tavus call. The sound comes through its own audio element (see tavus.ts), so the video is muted.
+export function IvyLive({ stream, className = '' }: { stream: MediaStream; className?: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream
+  }, [stream])
+  return (
+    <div className={`overflow-hidden bg-[var(--tsr-bg-elevated)] ${className || 'relative'}`}>
+      <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="absolute inset-0 h-full w-full object-cover object-[center_22%]" />
+    </div>
+  )
+}

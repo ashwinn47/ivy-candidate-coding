@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { IvyVideo } from './IvyVideo'
+import { IvyLive, IvyVideo } from './IvyVideo'
 import { LiveTimer, PAGE_HEADER, PageHeader, VideoTile, avatarSize } from './RealTime'
 import { Body, Heading, sections } from './Markdown'
 import { CANDIDATE, COMPANY, ROLE, STARTER } from './task'
@@ -77,7 +77,7 @@ function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: T
   return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + w - inset - sw, top: top + h - inset - sh, width: sw, height: sh, radius: 8 } }
 }
 
-export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean }) {
+export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, live }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; live?: MediaStream | null }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -194,7 +194,7 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: 
           className={`ivy-tile fixed z-30 bg-[var(--tsr-bg-elevated)]! ${handoff ? 'card-out' : ''}`}
           style={{ left: tile.left, top: tile.top, width: tile.width, height: tile.height, borderRadius: tile.radius }}
         >
-          <IvyVideo speaking={ivy === 'speaking'} face={mode === 'dock'} className="absolute inset-0" />
+          {live && mode !== 'dock' ? <IvyLive stream={live} className="absolute inset-0" /> : <IvyVideo speaking={ivy === 'speaking'} face={mode === 'dock'} className="absolute inset-0" />}
         </VideoTile>
       )}
       {/* The candidate's own Video Tile: over the corner of Ivy's tile on the call, then in its own place beside her

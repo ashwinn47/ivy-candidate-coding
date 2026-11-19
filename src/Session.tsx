@@ -5,6 +5,7 @@ import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyFace } from './IvyVideo'
+import { useTavus } from './tavus'
 import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
@@ -247,6 +248,42 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }, [lines, caption, voice])
 
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
+
+  // The opening as a Tavus video call: Ivy is live, her words and the candidate's land in the thread, and when she
+  // ends the call (she says she is opening the workspace) the page goes into the workspace as it always did.
+  // `?demo` and `?scripted` keep the scripted opening, and so does a Tavus that is not set up or does not connect.
+  const wantTavus = !demo && start <= 1 && !new URLSearchParams(window.location.search).has('scripted')
+  const phaseNow = useRef(phase)
+  phaseNow.current = phase
+  const afterTavus = useRef<() => void>(() => {})
+  const tavus = useTavus({ onUtterance: (who, text) => add(who, text), onEnd: () => afterTavus.current() })
+  const tavusMode = wantTavus && tavus.status !== 'unavailable' && tavus.status !== 'failed'
+  const tavusBusy = useRef(false)
+  tavusBusy.current = tavusMode && phase === 'hello'
+  afterTavus.current = () => {
+    if (phaseNow.current !== 'hello') return
+    tavus.stop()
+    setIvy('quiet')
+    setCue({ section: 'workspace' })
+    setHandoff(true)
+    setPhase('coding')
+  }
+  useEffect(() => {
+    if (wantTavus && joined && tavus.status === 'idle') void tavus.start({ name: CANDIDATE.name, role: ROLE, company: COMPANY })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantTavus, joined, tavus.status])
+  useEffect(() => {
+    if (tavusMode && phase === 'hello' && tavus.status === 'live') setIvy(tavus.speaking ? 'speaking' : 'quiet')
+  }, [tavusMode, phase, tavus.status, tavus.speaking])
+  useEffect(() => {
+    tavus.setMic(micOn)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [micOn, tavus.status])
+  // Leaving, or any move out of the opening, ends the Tavus call so it stops running.
+  useEffect(() => {
+    if (phase !== 'hello') tavus.stop()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
 
   // Ivy says a line: the text streams in with the voice, and stays in the thread when done.
   const sayNow = useCallback(async (text: string) => {
@@ -612,7 +649,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
 
   // The script. Each phase is one async run; it stops if the component goes away.
   useEffect(() => {
-    if (phase !== 'hello' || !joined) return
+    if (phase !== 'hello' || !joined || tavusMode) return
     let on = true
     ;(async () => {
       await wait(800)
@@ -655,7 +692,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     return () => {
       on = false
     }
-  }, [phase, joined, say, listen])
+  }, [phase, joined, say, listen, tavusMode])
 
   useEffect(() => {
     if (phase !== 'coding' || start >= 5) return
@@ -832,6 +869,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }
   // A signal that arrives while Ivy speaks waits for her next line or for her to stop; otherwise she takes it now.
   const nudge = () => {
+    if (tavusBusy.current) return
     if (ivyRef.current !== 'speaking' && joined && where.current.phase !== 'done') void runAsides.current()
   }
   useEffect(() => {
@@ -1218,7 +1256,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
         </div>

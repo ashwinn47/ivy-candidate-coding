@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createConversation, endConversation, tavusReady } from './api/_tavus.js'
 
 // Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
@@ -24,7 +25,8 @@ function tts(env: Record<string, string>): Plugin {
         }
         let raw = ''
         for await (const chunk of req) raw += chunk
-        const { text, voiceId } = JSON.parse(raw || '{}') as { text?: string; voiceId?: string }
+        const { text, voiceId: requested } = JSON.parse(raw || '{}') as { text?: string; voiceId?: string }
+        const voiceId = env.ELEVENLABS_VOICE_ID || requested
         if (!text || text.length > 2000) {
           res.statusCode = 400
           return res.end('Bad request')
@@ -59,10 +61,44 @@ function tts(env: Record<string, string>): Plugin {
   }
 }
 
+// The Tavus video call in local dev: /api/conversation starts (POST) or ends (DELETE ?id=) the opening conversation with
+// Ivy, with the key kept on the server. Same logic as the Vercel function, from api/_tavus.js.
+function tavus(env: Record<string, string>): Plugin {
+  return {
+    name: 'ivy-tavus',
+    configureServer(server) {
+      server.middlewares.use('/api/conversation', async (req, res) => {
+        const json = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', 'no-store')
+          res.end(JSON.stringify(body))
+        }
+        if (req.method === 'GET') return json(200, { ready: tavusReady(env) })
+        if (req.method === 'DELETE') {
+          const r = await endConversation(env, new URL(req.url ?? '', 'http://localhost').searchParams.get('id'))
+          return json(r.status, r.body)
+        }
+        if (req.method !== 'POST') return json(405, { error: 'Method not allowed' })
+        let raw = ''
+        for await (const chunk of req) raw += chunk
+        let input = {}
+        try {
+          input = JSON.parse(raw || '{}')
+        } catch {
+          // a body that is not JSON is treated as empty, and the endpoint answers 400
+        }
+        const r = await createConversation(env, input)
+        json(r.status, r.body)
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), tailwindcss(), tts(env)],
+    plugins: [react(), tailwindcss(), tts(env), tavus(env)],
     server: { port: 4212, strictPort: true },
   }
 })
