@@ -6,10 +6,13 @@ import { RetellClient, type WebCallSession } from 'retell-client-js-sdk'
 // she acts on it, which is how she speaks up on her own.
 //
 // The SDK is pointed at /api/retell instead of Retell, so the API key stays on the server (see api/_retell.js).
-// What the call does not report to the page: the words. Retell only streams the transcript to a client holding a
-// key with call-write permission, which must not be in a browser, so the chat shows when she is speaking but not what
-// she says. Whether she is speaking comes from the level of her audio.
+// The words come from our own server, which relays Retell's transcript stream (see transcriptStream in api/_retell.js): that
+// stream wants a key that must not be in a browser, so the page asks the server for it as server-sent events. Whether she is
+// speaking comes from the level of her audio, since the transcript does not say when anyone starts or stops.
 export type RetellStatus = 'checking' | 'unavailable' | 'idle' | 'connecting' | 'live' | 'ended' | 'failed'
+// A turn in progress: whose it is and the words so far (it grows until the person stops).
+export type Turn = { who: 'ivy' | 'you'; text: string }
+type Item = { id: string; who: 'ivy' | 'you'; text: string; t: number }
 
 // Whether the server has Retell set up. Without it the page keeps the scripted Ivy.
 export const retellAvailable = (): Promise<boolean> =>
@@ -31,7 +34,7 @@ const level = (s: Float32Array) => {
   return Math.sqrt(sum / (s.length || 1))
 }
 
-export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
+export function useRetell({ onEnd, onLine }: { onEnd?: () => void; onLine?: (who: 'ivy' | 'you', text: string) => void } = {}) {
   const [status, setStatus] = useState<RetellStatus>('checking')
   const [speaking, setSpeaking] = useState(false)
   const api = useRef<RetellClient | null>(null)
@@ -41,6 +44,15 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
   const quietTimer = useRef(0)
   const endCb = useRef(onEnd)
   endCb.current = onEnd
+  const lineCb = useRef(onLine)
+  lineCb.current = onLine
+  // The words of the call: items by id (a turn is re-sent with its full text as it grows), the ones already in the thread,
+  // and the turn in progress. A turn is done when someone else speaks or it has not grown for a moment.
+  const [partial, setPartial] = useState<Turn | null>(null)
+  const items = useRef(new Map<string, Item>())
+  const committed = useRef(new Set<string>())
+  const source = useRef<EventSource | null>(null)
+  const commitTimer = useRef(0)
 
   useEffect(() => {
     let on = true
@@ -53,13 +65,70 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
   const markSpeaking = useCallback((v: boolean) => {
     window.clearTimeout(quietTimer.current)
     if (v) {
-      if (!talking.current) setSpeaking((talking.current = true))
+      if (!talking.current) {
+        console.debug('[ivy retell] she is speaking')
+        setSpeaking((talking.current = true))
+      }
       // She counts as speaking until her audio has been quiet for a moment, so the gaps between words do not flicker.
       quietTimer.current = window.setTimeout(() => setSpeaking((talking.current = false)), 700)
     } else {
       quietTimer.current = window.setTimeout(() => setSpeaking((talking.current = false)), 300)
     }
   }, [])
+
+  const commit = useCallback((it: Item) => {
+    if (committed.current.has(it.id)) return
+    committed.current.add(it.id)
+    lineCb.current?.(it.who, it.text)
+  }, [])
+  const commitLast = useCallback(() => {
+    window.clearTimeout(commitTimer.current)
+    const list = [...items.current.values()].sort((x, y) => x.t - y.t)
+    for (const it of list) commit(it)
+    setPartial(null)
+  }, [commit])
+  const merge = useCallback(
+    (incoming: { id?: string; role?: string; content?: string; time_sec?: number }[] | undefined) => {
+      for (const it of incoming ?? []) {
+        // Only the two people talking: tool calls and our own WATCHER notes ("injected") are not part of the conversation.
+        if (!it.id || (it.role !== 'agent' && it.role !== 'user')) continue
+        const text = (it.content ?? '').trim()
+        if (text) items.current.set(it.id, { id: it.id, who: it.role === 'agent' ? 'ivy' : 'you', text, t: it.time_sec ?? 0 })
+      }
+      const list = [...items.current.values()].sort((x, y) => x.t - y.t)
+      const current = list[list.length - 1]
+      for (const it of list) if (it !== current) commit(it)
+      window.clearTimeout(commitTimer.current)
+      if (current && !committed.current.has(current.id)) {
+        setPartial({ who: current.who, text: current.text })
+        commitTimer.current = window.setTimeout(commitLast, 1500)
+      } else setPartial(null)
+    },
+    [commit, commitLast],
+  )
+  const watchWords = useCallback(
+    (callId: string) => {
+      source.current?.close()
+      const es = new EventSource(`/api/retell-transcript?id=${encodeURIComponent(callId)}`)
+      source.current = es
+      es.onmessage = (e) => {
+        let m: { type?: string; transcripts?: Parameters<typeof merge>[0] }
+        try {
+          m = JSON.parse(e.data)
+        } catch {
+          return
+        }
+        if (m.type === 'transcript_snapshot' || m.type === 'transcript_updated') merge(m.transcripts)
+        else if (m.type === 'call_ended') {
+          commitLast()
+          es.close()
+        }
+      }
+      // A refused stream does not retry by itself, and a dropped one does; either way the call goes on without the words.
+      es.onerror = () => console.debug('[ivy retell] transcript stream interrupted')
+    },
+    [merge, commitLast],
+  )
 
   // Hang up, and make sure Retell stops billing even if the browser side was already gone.
   const stop = useCallback(() => {
@@ -69,12 +138,17 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
     window.clearTimeout(quietTimer.current)
     talking.current = false
     setSpeaking(false)
+    commitLast()
+    source.current?.close()
+    source.current = null
+    items.current.clear()
+    committed.current.clear()
     if (s) {
       const id = s.callId
       void Promise.resolve(s.end()).catch(() => {})
       if (id) void api.current?.stopCall(id).catch(() => {})
     }
-  }, [])
+  }, [commitLast])
 
   // `vars` are the agent's dynamic variables: the role, the company and what the tickets are.
   const start = useCallback(
@@ -90,7 +164,11 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
           audio: { emitRawAudioSamples: true },
           hooks: {
             onStatus: (st) => {
-              if (st === 'live') setStatus('live')
+              if (st === 'live') {
+                setStatus('live')
+                const id = session.current?.callId
+                if (id) watchWords(id)
+              }
             },
             onAgentStartTalking: () => markSpeaking(true),
             onAgentStopTalking: () => markSpeaking(false),
@@ -117,7 +195,7 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
         setStatus('failed')
       }
     },
-    [markSpeaking],
+    [markSpeaking, watchWords],
   )
 
   // A note for the agent, who speaks up on it if the candidate is not already speaking.
@@ -126,8 +204,14 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
     if (!id) return Promise.resolve(false)
     return (api.current ?? (api.current = client()))
       .updateLiveCall(id, { call_control: { additional_context: note, trigger_response: true } })
-      .then(() => true)
-      .catch(() => false)
+      .then(() => {
+        console.debug('[ivy retell] note sent:', note.slice(0, 90))
+        return true
+      })
+      .catch((err: { status?: number; message?: string }) => {
+        console.debug('[ivy retell] note NOT sent:', err.status ?? '', err.message ?? err)
+        return false
+      })
   }, [])
 
   const mute = useCallback((muted: boolean) => {
@@ -139,5 +223,5 @@ export function useRetell({ onEnd }: { onEnd?: () => void } = {}) {
 
   useEffect(() => stop, [stop])
 
-  return { status, speaking, live: status === 'live', start, stop, nudge, mute }
+  return { status, speaking, partial, live: status === 'live', start, stop, nudge, mute }
 }

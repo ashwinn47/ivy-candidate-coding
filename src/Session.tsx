@@ -7,6 +7,7 @@ import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyFace } from './IvyVideo'
 import { useTavus } from './tavus'
 import { useRetell } from './retell'
+import { useMicSpeaking } from './level'
 import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
@@ -283,7 +284,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }, [])
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: 'end' })
-  }, [lines, caption, voice])
+  }, [lines, caption, voice, ivy])
 
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
 
@@ -338,7 +339,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // Ivy's live voice for the coding phase (Retell), from the end of the workspace tour to Submit or Leave. While it is up the
   // candidate just talks to her, so the wake word and the raised hand are not needed, and the watcher below hands her notes
   // instead of speaking fixed lines. If Retell is not set up, does not connect or drops, the scripted Ivy carries on as before.
-  const retell = useRetell()
+  const retell = useRetell({ onLine: (who, text) => add(who, text) })
   const retellRef = useRef(retell)
   retellRef.current = retell
   useEffect(() => {
@@ -348,6 +349,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   useEffect(() => {
     if (retell.live) setIvy(retell.speaking ? 'speaking' : 'quiet')
   }, [retell.live, retell.speaking])
+  // Whether the candidate is speaking, so their tile and the chat show it as Ivy's do. The bar is higher while Ivy speaks, so
+  // her voice from the speakers is not taken for theirs; a real interruption is louder than that.
+  const youSpeaking = useMicSpeaking(joined && micOn && !demo && phase !== 'done', ivy === 'speaking' ? 0.08 : 0.03)
+  useEffect(() => {
+    threadEnd.current?.scrollIntoView({ block: 'end' })
+  }, [youSpeaking, retell.partial])
   // Submitting, leaving or any move out of the coding phase hangs up, so it stops billing.
   useEffect(() => {
     if (phase !== 'coding') retell.stop()
@@ -1039,6 +1046,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (Date.now() - Math.max(lastActivity.current, lastTalk.current) < need) return
       // With the live Ivy on the line she gets a note and speaks for herself, about what they have done.
       if (retellRef.current.live) {
+        console.debug('[ivy watch] no activity: asking Ivy to check in')
         idleNudges.current++
         lastTalk.current = Date.now()
         const secs = Math.round((Date.now() - lastActivity.current) / 1000)
@@ -1073,6 +1081,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (ivyRef.current !== 'quiet' || nudging.current) return void (timer = window.setTimeout(speakUp, 800))
       if (awayNudges.current >= 3) return
       if (retellRef.current.live) {
+        console.debug('[ivy watch] candidate left the window: asking Ivy to bring them back')
         const first = awayNudges.current++ === 0
         lastTalk.current = Date.now()
         void retellRef.current.nudge(
@@ -1366,12 +1375,23 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                   ),
                 )}
                 {/* While Ivy speaks: a moving level, not a text cursor. Her words join the thread once she has said them. */}
-                {ivy === 'speaking' && (
+                {(ivy === 'speaking' || retell.partial?.who === 'ivy') && (
                   <div data-speaking>
                     <Msg who="ivy" t={clock()}>
-                      <span className="flex items-center gap-2">
-                        <span className="speaking-bars" aria-hidden><i /><i /><i /><i /></span>
-                        <span className="text-[var(--tsr-text-subtle)]">Speaking…</span>
+                      <span className="flex items-start gap-2">
+                        <span className="speaking-bars mt-1 shrink-0" aria-hidden><i /><i /><i /><i /></span>
+                        {retell.partial?.who === 'ivy' ? <span>{retell.partial.text}</span> : <span className="text-[var(--tsr-text-subtle)]">Speaking…</span>}
+                      </span>
+                    </Msg>
+                  </div>
+                )}
+                {/* The candidate speaking: the same moving bars, on their side. Their words, when the browser transcribes them, replace it. */}
+                {(youSpeaking || retell.partial?.who === 'you') && !voice && (
+                  <div data-you-speaking>
+                    <Msg who="you" t={clock()}>
+                      <span className="flex items-start gap-2">
+                        <span className="speaking-bars mt-1 shrink-0" aria-hidden><i /><i /><i /><i /></span>
+                        {retell.partial?.who === 'you' ? <span>{retell.partial.text}</span> : <span className="text-[var(--tsr-text-subtle)]">Speaking…</span>}
                       </span>
                     </Msg>
                   </div>
@@ -1469,7 +1489,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     className="aspect-[284/172] min-w-0 flex-1"
                     data-ivy-state={paused ? 'paused' : ivy}
                   />
-                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
+                  <VideoTile on={!!selfView} speaking={youSpeaking} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>
                 </div>
@@ -1499,7 +1519,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? (ivyJoining ? 'right-0' : 'right-[328px] max-[1000px]:right-[300px]') : 'pointer-events-none right-0'}`}>
               {preparing > 0 && <WorkspaceLoading ms={preparing} />}
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} waiting={ivyJoining} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} youSpeaking={youSpeaking} live={tavus.status === 'live' ? tavus.ivyVideo : null} waiting={ivyJoining} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
         </div>

@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createConversation, endConversation, tavusReady } from './api/_tavus.js'
-import { retellProxy, retellReady } from './api/_retell.js'
+import { retellProxy, retellReady, transcriptStream, validCallId } from './api/_retell.js'
 
 // Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
@@ -102,6 +102,26 @@ function retell(env: Record<string, string>): Plugin {
   return {
     name: 'ivy-retell',
     configureServer(server) {
+      // The words of the live call, relayed from Retell as server-sent events (same as api/retell-transcript.js).
+      server.middlewares.use('/api/retell-transcript', async (req, res) => {
+        const id = new URL(req.url ?? '', 'http://localhost').searchParams.get('id')
+        if (!retellReady(env)) return void ((res.statusCode = 503), res.end('Retell is not set up'))
+        if (!validCallId(id)) return void ((res.statusCode = 400), res.end('Bad call id'))
+        const stop = new AbortController()
+        res.on('close', () => stop.abort())
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store, no-transform', connection: 'keep-alive' })
+        const reader = transcriptStream(env, id as string, stop.signal).getReader()
+        try {
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            res.write(value)
+          }
+        } catch {
+          // the page went away
+        }
+        res.end()
+      })
       server.middlewares.use('/api/retell', async (req, res) => {
         const send = (status: number, text: string) => {
           res.statusCode = status

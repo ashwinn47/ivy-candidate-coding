@@ -44,3 +44,78 @@ export async function retellProxy(env, method, path, body) {
   if (!r) return { status: 502, text: JSON.stringify({ error: 'Could not reach Retell' }) }
   return { status: r.status, text: await r.text().catch(() => '') }
 }
+
+// The words of a live call, relayed from Retell to the page as server-sent events. Retell streams a call's transcript over a
+// WebSocket that wants a key with call-edit permission, so it is opened here, with the API key, and passed on: the key stays
+// on the server and the page needs no key and no allowed domain. Each message is a { type, transcripts } frame, as Retell sends
+// it: `transcript_snapshot` (everything so far, sent on every connect) and `transcript_updated` (one item, re-sent with the
+// full text so far as a turn grows), then `call_ended`. The page merges the items by id. If the stream drops, the page
+// reconnects and gets a fresh snapshot. `deps` is for tests.
+export function transcriptStream(env, id, signal, deps = {}) {
+  const WS = deps.WebSocket ?? globalThis.WebSocket
+  const base = deps.base ?? 'wss://api.retellai.com'
+  const enc = new TextEncoder()
+  let ws
+  let timer = 0
+  let ping = 0
+  let closed = false
+  let attempts = 0
+  let controller
+  const finish = () => {
+    if (closed) return
+    closed = true
+    clearInterval(ping)
+    clearTimeout(timer)
+    try {
+      ws?.close()
+    } catch {
+      /* already closed */
+    }
+    try {
+      controller.close()
+    } catch {
+      /* already closed */
+    }
+  }
+  const open = () => {
+    if (closed) return
+    // The key rides in the subprotocol list, "bearer" first: the server echoes only the first, and that must not be the key.
+    ws = new WS(`${base}/v2/monitor-call/${id}`, ['bearer', env.RETELL_API_KEY])
+    ws.onmessage = (ev) => {
+      let m
+      try {
+        m = JSON.parse(String(ev.data))
+      } catch {
+        return
+      }
+      attempts = 0
+      controller.enqueue(enc.encode(`data: ${JSON.stringify(m)}\n\n`))
+      if (m?.type === 'call_ended') finish()
+    }
+    ws.onclose = (ev) => {
+      if (closed) return
+      // 4004: the call has not gone live yet; try again for a while. Anything else ends the stream and the page decides.
+      if (ev.code === 4004 && attempts++ < 30) timer = setTimeout(open, 1000)
+      else finish()
+    }
+    ws.onerror = () => {}
+  }
+  return new ReadableStream({
+    start(c) {
+      controller = c
+      // A comment now and then keeps proxies from closing a quiet stream.
+      ping = setInterval(() => {
+        try {
+          c.enqueue(enc.encode(': ping\n\n'))
+        } catch {
+          finish()
+        }
+      }, 15000)
+      signal?.addEventListener('abort', finish)
+      open()
+    },
+    cancel: finish,
+  })
+}
+
+export const validCallId = (id) => /^[A-Za-z0-9_-]{6,80}$/.test(id ?? '')

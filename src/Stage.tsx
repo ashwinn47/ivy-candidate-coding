@@ -84,7 +84,7 @@ function callBoxes(mode: IvyMode, R: Rect, cam: number, waiting = false): { ivy:
   return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + w - inset - sw, top: top + h - inset - sh, width: sw, height: sh, radius: 8 } }
 }
 
-export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, live, waiting = false }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; live?: MediaStream | null; waiting?: boolean }) {
+export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, live, waiting = false, youSpeaking = false }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; live?: MediaStream | null; waiting?: boolean; youSpeaking?: boolean }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -211,6 +211,7 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
         <VideoTile
           on={!!stream}
           data-self-tile={mode}
+          speaking={youSpeaking}
           name={CANDIDATE.name}
           mic={micOn ? 'on' : 'off'}
           hand={hand}
