@@ -106,3 +106,4 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 /* The chat arrives when Ivy has joined the call. */
 @keyframes chat-in { from { opacity: 0; transform: translateX(16px); } }
 .chat-in { animation: chat-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes warm { from { transform: scaleX(0); } to { transform: scaleX(1); } }

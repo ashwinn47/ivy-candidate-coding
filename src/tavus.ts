@@ -29,6 +29,8 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
   const closing = useRef(false)
   const finished = useRef(false)
   const starting = useRef(false)
+  const speakingNow = useRef(false)
+  const lastStop = useRef(0)
   // What Ivy is about to say arrives before she says it. Her lines wait here and go to the thread once she has finished
   // speaking; a line that shows up twice (or first as a part and then whole) is kept once.
   const pending = useRef<string[]>([])
@@ -93,6 +95,16 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
     if (id) void fetch(`/api/conversation?id=${encodeURIComponent(id)}`, { method: 'DELETE', keepalive: true }).catch(() => {})
   }, [])
 
+  // She is wrapping up: the page opens the workspace once her last line has been said, not before. If she is speaking
+  // it waits for her to stop; if she has only just stopped, a beat; otherwise it waits for her to start and finish, with a
+  // limit so the demo never hangs.
+  const startClosing = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    if (!speakingNow.current && Date.now() - lastStop.current < 2500) window.setTimeout(() => finish('ended'), 700)
+    else window.setTimeout(() => finish('ended'), 15000)
+  }, [finish])
+
   const start = useCallback(
     async (who: { role: string; company: string }) => {
       if (call.current || starting.current) return
@@ -130,13 +142,16 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
           const m = (e?.data ?? {}) as { event_type?: string; properties?: { role?: string; speech?: string; name?: string } }
           switch (m.event_type) {
             case 'conversation.replica.started_speaking':
+              speakingNow.current = true
               setSpeaking(true)
               break
             case 'conversation.replica.stopped_speaking':
+              speakingNow.current = false
+              lastStop.current = Date.now()
               setSpeaking(false)
               flush()
-              // She has said her last line and asked to end the call: hand over a beat after she stops.
-              if (closing.current) window.setTimeout(() => finish('ended'), 400)
+              // She has said her last line: a beat, then the hand over.
+              if (closing.current) window.setTimeout(() => finish('ended'), 700)
               break
             case 'conversation.utterance': {
               const text = m.properties?.speech?.trim()
@@ -144,17 +159,19 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
               if (m.properties?.role === 'user') {
                 flush()
                 handlers.current.onUtterance('you', text)
-              } else hold(text)
+              } else {
+                hold(text)
+                // Her closing sentence is the cue as well, in case the tool call does not reach the page.
+                if (/opening the workspace/i.test(text)) startClosing()
+              }
               break
             }
             case 'conversation.tool_call':
-              if (m.properties?.name === 'end_call') {
-                closing.current = true
-                // If her last line is already done, or the stop event never comes, do not wait for long.
-                window.setTimeout(() => finish('ended'), 9000)
-              }
+              if (m.properties?.name === 'open_workspace' || m.properties?.name === 'end_call') startClosing()
               break
           }
+          // Any other message that names the handoff tool counts too.
+          if (m.event_type !== 'conversation.tool_call' && JSON.stringify(e?.data ?? '').includes('open_workspace')) startClosing()
         })
         await c.join({ url: j.url })
       } catch {
@@ -163,7 +180,7 @@ export function useTavus({ onUtterance, onEnd }: Handlers) {
         finish('failed')
       }
     },
-    [finish, stop, flush, hold],
+    [finish, stop, flush, hold, startClosing],
   )
 
   const setMic = useCallback((on: boolean) => call.current?.setLocalAudio(on), [])

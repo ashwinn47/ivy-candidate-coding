@@ -92,7 +92,16 @@ export function setPaused(v: boolean) {
 }
 export const isPaused = () => paused
 
+// Once the session is over (the candidate left) nothing may speak again, whatever the script still has queued.
+let silenced = false
+export function silence() {
+  silenced = true
+  stopSpeaking()
+}
+export const unsilence = () => void (silenced = false)
+
 export function speak(text: string, onWord?: (upto: number) => void): Promise<void> {
+  if (silenced) return Promise.resolve()
   stopSpeaking()
   const mine = ++turn
   return new Promise((resolve) => {

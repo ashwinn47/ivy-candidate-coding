@@ -1201,7 +1201,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               })}
             </div>
             </div>
-            <button type="button" onClick={newTab} title="New tab" className={`flex w-9 shrink-0 items-center justify-center text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)] ${rv('tabs')}`}>
+            <button type="button" data-spot="newtab" onClick={newTab} title="New tab" className={`flex w-9 shrink-0 items-center justify-center text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)] ${rv('tabs')}`}>
               <Fa name="o-plus" size={14} />
             </button>
             <div className={`relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)] ${rv('tabs')}`}>

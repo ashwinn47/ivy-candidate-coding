@@ -10,18 +10,27 @@ import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
-import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
-import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
+import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, silence, speak, stopSpeaking, unsilence, wait } from './speech'
+import { dictationSupported, useDictation, useVoiceEnd, useWakeWord } from './dictation'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
-type Spot = 'self' | 'call' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
+type Spot = 'self' | 'call' | 'newtab' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
 // The project task is independent work: Ivy does not hint or comment until the candidate submits.
 const SILENT = true
+// From the conversation to the workspace there is a short wait while the environment starts (in production a VM, warmed up
+// from the moment the conversation begins, so the wait is as short as the warm-up allows). `?warmup=0` skips it.
+const WARMUP_MS = (() => {
+  const v = Number(new URLSearchParams(window.location.search).get('warmup'))
+  return Number.isFinite(v) && new URLSearchParams(window.location.search).has('warmup') ? Math.max(0, v) : 2800
+})()
+// After each finished step Ivy used to say the next one. Off: she comes in when the candidate raises a hand. The demo, which
+// plays a candidate who waits for her, keeps them.
+const CHECK_IN = false
 // Every fixed line Ivy says, fetched from ElevenLabs ahead of time so nothing waits on the network.
 // The opening: Ivy greets the candidate, says what she is and what kind of interview this is, asks one
 // general question, and only then moves to the coding part.
@@ -36,6 +45,14 @@ const DEMO_INTRO = `I'm a front-end developer with four years in React. Most rec
 const HAND_YES = 'Yes, go ahead.'
 const HAND_NOTED = 'Thanks. I have noted that.'
 const CAMERA_ASK = 'Your camera is off. Please turn it on.'
+// What Ivy says when the workspace comes up: the brief is the README, where the tools are, and how to reach her. She does
+// not tour the project's own files or folders (not every project has the same ones), and she comes back only when the
+// candidate raises a hand.
+const WS_README = 'This is your workspace. The README is open in the editor, and everything you need for this task is in it.'
+const WS_CALL = 'I am on the line the whole session. When you want to ask me something, just say my name, Ivy, and then your question. If you would rather, you can raise your hand.'
+const WAKE_YES = 'Yes, I am here.'
+const WS_TOOLS = 'Above the editor, the plus opens a new tab. From there you can open a Terminal, a Preview of your app, Problems, Search and Changes, as many as you like. Pick whatever you need.'
+const WS_BAR = 'You run your tests and submit from the bar at the bottom, whenever you are ready.'
 const LINES = [
   HAND_YES,
   HAND_NOTED,
@@ -45,14 +62,11 @@ const LINES = [
   ASK_INTRO,
   THANKS,
   TO_CODING,
-  'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
-  'It opens in your workspace now, as the first file.',
-  'I am on the line the whole session. Raise your hand when you want to ask me something.',
-  'On the left are the project files. The README is the brief; everything you need is in it.',
-  'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
-  'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
-  'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
-  'The workspace is yours. I will check in after each step.',
+  WS_README,
+  WS_CALL,
+  WS_TOOLS,
+  WS_BAR,
+  WAKE_YES,
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
@@ -122,6 +136,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [stepsOpen, setStepsOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(true)
   const [leaving, setLeaving] = useState(false)
+  // The candidate ended the session with Leave, as against reaching the end of it.
+  const [leftEarly, setLeftEarly] = useState(false)
   const startedAt = useRef(t0 ?? Date.now())
   // Below 1100px the files pane goes; the tree is reachable through the tabs.
   const [narrow, setNarrow] = useState(window.innerWidth < 1100)
@@ -222,6 +238,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }, [files])
   useEffect(() => {
     alive.current = true
+    unsilence()
     elevenReady().then((ok) => {
       if (ok) void prefetchAll(LINES)
     })
@@ -259,16 +276,25 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const tavus = useTavus({ onUtterance: (who, text) => add(who, text), onEnd: () => afterTavus.current() })
   const tavusMode = wantTavus && tavus.status !== 'unavailable' && tavus.status !== 'failed'
   // The Tavus call is up but Ivy has not appeared yet: the candidate is alone on the stage and the chat is not there.
-  const ivyJoining = tavusMode && phase === 'hello' && !(tavus.status === 'live' && tavus.ivyVideo)
+  const ivyJoining = tavusMode && phase === 'hello' && (tavus.status === 'checking' || tavus.status === 'idle' || tavus.status === 'connecting' || (tavus.status === 'live' && !tavus.ivyVideo))
+  // The conversation is over and the workspace is starting: a short wait on the stage before it opens.
+  const [preparing, setPreparing] = useState(false)
   const tavusBusy = useRef(false)
   tavusBusy.current = tavusMode && phase === 'hello'
   afterTavus.current = () => {
     if (phaseNow.current !== 'hello') return
     tavus.stop()
     setIvy('quiet')
-    setCue({ section: 'workspace' })
-    setHandoff(true)
-    setPhase('coding')
+    const open = () => {
+      if (phaseNow.current !== 'hello') return
+      setPreparing(false)
+      setCue({ section: 'workspace' })
+      setHandoff(true)
+      setPhase('coding')
+    }
+    if (!WARMUP_MS) return open()
+    setPreparing(true)
+    window.setTimeout(open, WARMUP_MS)
   }
   useEffect(() => {
     if (wantTavus && joined && tavus.status === 'idle') void tavus.start({ role: ROLE, company: COMPANY })
@@ -642,7 +668,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       await wait(600)
       if (!alive.current) return
       add('event', `Step done · ${st.title}`, 'ok')
-      if (mine !== checkin.current) return
+      if (mine !== checkin.current || !(CHECK_IN || demo)) return
       await say(line)
       setIvy('quiet')
     })
@@ -687,6 +713,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // From the call straight into the workspace: the two tiles travel to the head of the channel as the workspace
       // comes up under them, with the README open in the editor and everything else still blurred.
       const moved = !skip.current
+      if (moved && WARMUP_MS) {
+        setPreparing(true)
+        await wait(WARMUP_MS)
+        setPreparing(false)
+        if (!on) return
+      }
       go({ section: 'workspace' })
       if (on && moved) setHandoff(true)
       if (on) setPhase('coding')
@@ -708,22 +740,16 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // Let the workspace arrive and the tiles land before Ivy starts.
       await wait(900)
       if (!on) return
-      // The whole workspace is on screen, blurred, except the editor with the README and the call the candidate
-      // has been on since Join. Ivy explains the README first. Then each part clears as she names it and stays
-      // clear: the channel, the files, the steps and the bar at the bottom.
-      await show('editor', 'This is your workspace. The README is open in the editor. Everything for this task is in this one file. If you are ever in doubt, open it.')
-      await show('call', 'I am on the line the whole session. Raise your hand when you want to ask me something.')
-      bring('files')
-      await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
-      await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
-      await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
-      bring('steps')
-      bring('actions')
+      // The workspace is on screen, blurred, except the editor with the README and the call the candidate has been on
+      // since Join. Ivy says the README is the brief and that she is on the line, shows where the tools are, and then
+      // everything clears and the workspace is the candidate's. No tour of the project's files.
+      await show('editor', WS_README)
+      await show('call', WS_CALL)
+      // Where the tools are: the new tab button opens the Terminal, Preview, Problems, Search and Changes. Then the bar.
       bring('tabs')
-      await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
-      if (!on) return
-      setReveal(null)
-      await say('The workspace is yours. I will check in after each step.')
+      await show('newtab', WS_TOOLS)
+      bring('actions')
+      await show('run', WS_BAR)
       if (!on) return
       setReveal(null)
       setIvy('quiet')
@@ -841,6 +867,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const camOnRef = useRef(camOn)
   camOnRef.current = camOn
   const asideRun = useRef<Promise<void> | null>(null)
+  // Set when the candidate has said her name: what came after it ('' when it was only the name), until she has dealt with it.
+  const wakeRef = useRef<string | null>(null)
   const where = useRef({ phase, started })
   where.current = { phase, started }
   const [settings, setSettings] = useState(false)
@@ -851,21 +879,38 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       camAsk.current = false
       await sayNow(CAMERA_ASK)
     }
-    if (raisedRef.current && !wasListening) {
-      await sayNow(HAND_YES)
-      const said = await listen('How do I run the tests?', 2600)
-      raisedRef.current = false
-      setRaised(false)
+    // What she does with a question, however it was asked: open the matching help page, or note it.
+    const reply = async (said: string | undefined) => {
       const hit = said && where.current.phase === 'coding' && where.current.started ? HELP_TOPICS.find((h) => h.match.test(said)) : undefined
       if (hit) {
         setActive(hit.file)
         await sayNow(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
       } else if (said) await sayNow(HAND_NOTED)
     }
+    // The candidate said her name: with the question in the same breath she answers it; with only her name she says she is
+    // here and listens.
+    if (wakeRef.current !== null && !wasListening) {
+      const heard = wakeRef.current
+      wakeRef.current = null
+      let said: string | undefined = heard
+      if (heard) add('you', heard)
+      else {
+        await sayNow(WAKE_YES)
+        said = await listen('How do I run the tests?', 2600)
+      }
+      await reply(said)
+    }
+    if (raisedRef.current && !wasListening) {
+      await sayNow(HAND_YES)
+      const said = await listen('How do I run the tests?', 2600)
+      raisedRef.current = false
+      setRaised(false)
+      await reply(said)
+    }
     if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
   }
   runAsides.current = () => {
-    const pending = (camAsk.current && !camOnRef.current) || raisedRef.current
+    const pending = (camAsk.current && !camOnRef.current) || raisedRef.current || wakeRef.current !== null
     if (!pending && !asideRun.current) return Promise.resolve()
     return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
   }
@@ -898,6 +943,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (raised && asideRun.current && ivy === 'listening') listenResolve.current?.()
     setRaised((v) => !v)
   }
+  // Saying "Ivy" gets her attention, so the candidate need not raise a hand: the mic listens for her name while she is quiet
+  // and the candidate is working (not while she speaks or listens, so she cannot hear herself, and not when muted). Where the
+  // browser has no speech to text, the raised hand is the way.
+  const canWake = dictationSupported() && !demo && !tavusBusy.current && micOn && phase === 'coding' && started && ivy === 'quiet' && !paused
+  useWakeWord(canWake, (rest) => {
+    wakeRef.current = rest
+    nudge()
+  })
 
   const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
 
@@ -1044,8 +1097,22 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           </button>
         </div>
       )
+  // The session is over: Ivy stops at once and stays quiet whatever the script still has queued, the Tavus call ends,
+  // and the camera and microphone are let go (the light goes off).
+  useEffect(() => {
+    if (phase !== 'done') return
+    alive.current = false
+    silence()
+    setIvy('quiet')
+    setCaption('')
+    setSpot(null)
+    tavus.stop()
+    selfStream?.getTracks().forEach((t) => t.stop())
+    setSelfStream(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
   // After every hook: the end screen replaces the workspace.
-  if (phase === 'done') return <><Done run={run} used={elapsed} />{barEl}</>
+  if (phase === 'done') return <><Done run={run} used={elapsed} leftEarly={leftEarly} steps={STEPS.filter((st) => done[st.id]).length} onRejoin={() => onBack?.(0, Date.now())} />{barEl}</>
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
@@ -1251,6 +1318,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                   <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
                   <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
                 </div>
+                {phase === 'coding' && started && dictationSupported() && !demo && (
+                  <span className="min-w-0 flex-1 truncate px-2 text-center t-p4 text-[var(--tsr-text-subtle)]">{micOn ? 'Say “Ivy” to ask' : 'Unmute to ask Ivy'}</span>
+                )}
                 <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
               </div>
             </aside>
@@ -1258,6 +1328,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? (ivyJoining ? 'right-0' : 'right-[328px] max-[1000px]:right-[300px]') : 'pointer-events-none right-0'}`}>
+              {preparing && <WorkspaceLoading ms={WARMUP_MS} />}
               <Stage cue={cue} ivy={paused ? 'quiet' : ivy} live={tavus.status === 'live' ? tavus.ivyVideo : null} waiting={ivyJoining} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
@@ -1295,7 +1366,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           footer={
             <>
               <TsrButton onClick={() => setLeaving(false)}>Stay</TsrButton>
-              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (setLeaving(false), stopSpeaking(), setPhase('done'))}>
+              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (setLeaving(false), setLeftEarly(true), setPhase('done'))}>
                 Leave
               </TsrButton>
             </>
@@ -1380,29 +1451,81 @@ function Spotlight({ id }: { id: Spot }) {
   )
 }
 
-function Done({ run, used }: { run: RunResult | null; used: number }) {
+// The wait between the conversation and the workspace: the environment starting, step by step.
+function WorkspaceLoading({ ms }: { ms: number }) {
+  const steps = ['Starting your environment', 'Installing your tools', 'Loading the project']
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const t = window.setInterval(() => setN((v) => Math.min(steps.length, v + 1)), Math.max(200, ms / (steps.length + 0.5)))
+    return () => window.clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ms])
+  return (
+    <div role="status" aria-live="polite" className="chat-in pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-[var(--tsr-bg-muted)]/90 backdrop-blur-sm">
+      <div className="w-[360px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-6 shadow-md">
+        <h2 className="mb-1 t-h4">Setting up your workspace</h2>
+        <p className="mb-4 t-p3 text-[var(--tsr-text-body)]">This takes a few seconds.</p>
+        <ul className="mb-4 flex flex-col gap-2.5">
+          {steps.map((label, i) => (
+            <li key={label} className={`flex items-center gap-2.5 t-p2 transition-opacity duration-300 ${i <= n ? 'opacity-100' : 'opacity-40'}`}>
+              {i < n ? (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]"><Fa name="o-check" size={11} /></span>
+              ) : (
+                <span className={`flex h-5 w-5 items-center justify-center text-[var(--tsr-text-body)] ${i === n ? 'animate-spin' : ''}`}><Fa name="o-arrow-path" size={13} /></span>
+              )}
+              {label}
+            </li>
+          ))}
+        </ul>
+        <div className="h-1 overflow-hidden rounded-full bg-[var(--tsr-bg-elevated)]">
+          <div className="h-full rounded-full bg-[var(--tsr-interactive-primary)]" style={{ width: '100%', transformOrigin: 'left', animation: `warm ${ms}ms linear both` }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Done({ run, used, leftEarly, steps, onRejoin }: { run: RunResult | null; used: number; leftEarly: boolean; steps: number; onRejoin: () => void }) {
   const pass = run && !run.error ? run.tests.filter((t) => t.pass).length : 0
+  const minutes = `${Math.max(1, Math.round(used / 60))} min`
+  // Left in the middle: say so plainly, show how far they got, and let them come back. Reached the end: the thank you.
+  const stats = leftEarly
+    ? [
+        ['Steps done', `${steps} of ${STEPS.length}`],
+        ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
+        ['Time used', minutes],
+      ]
+    : [
+        ['Project task', 'Submitted'],
+        ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
+        ['Time used', minutes],
+      ]
   return (
     <div className="flex min-h-full items-center justify-center bg-[var(--tsr-bg-muted)] p-8">
       <div className="w-full max-w-[520px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-10 text-center">
-        <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
-          <Fa name="o-check" size={26} />
+        <span className={`mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full ${leftEarly ? 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]' : 'bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]'}`}>
+          <Fa name={leftEarly ? 'o-phone-down' : 'o-check'} size={26} />
         </span>
-        <h1 className="mb-1 t-h2">Task complete</h1>
-        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks. Everything is saved for the {COMPANY} team.</p>
+        <h1 className="mb-1 t-h2">{leftEarly ? 'You left the session' : 'Task complete'}</h1>
+        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">
+          {leftEarly ? 'Ivy has stopped, and your camera and microphone are off. What you did so far is saved.' : `Thanks. Everything is saved for the ${COMPANY} team.`}
+        </p>
         <dl className="mb-6 grid grid-cols-3 gap-3">
-          {[
-            ['Project task', 'Submitted'],
-            ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
-            ['Time used', `${Math.max(1, Math.round(used / 60))} min`],
-          ].map(([k, v]) => (
+          {stats.map(([k, v]) => (
             <div key={k} className="rounded-lg bg-[var(--tsr-bg-muted)] p-3">
               <dt className="t-p3 text-[var(--tsr-text-body)]">{k}</dt>
               <dd className="t-p2 font-medium">{v}</dd>
             </div>
           ))}
         </dl>
-        <p className="t-p2 text-[var(--tsr-text-body)]">A member of the {COMPANY} team will be in touch within three working days. You can close this window.</p>
+        {leftEarly ? (
+          <div className="flex flex-col items-center gap-3">
+            <TsrButton type="primary" icon="o-arrow-path" onClick={onRejoin}>Start the session again</TsrButton>
+            <p className="t-p3 text-[var(--tsr-text-body)]">Or close this window.</p>
+          </div>
+        ) : (
+          <p className="t-p2 text-[var(--tsr-text-body)]">A member of the {COMPANY} team will be in touch within three working days. You can close this window.</p>
+        )}
       </div>
     </div>
   )

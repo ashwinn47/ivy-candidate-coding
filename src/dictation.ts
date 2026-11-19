@@ -72,6 +72,61 @@ export function useDictation(on: boolean, onText: (final: string, interim: strin
   }, [on])
 }
 
+// "Ivy" as a way of getting her attention, in place of a raised hand. While `on`, the mic runs through the Web Speech API
+// and a settled phrase that starts with her name ("Ivy", "Hey Ivy, how do I run the tests?") calls `onWake` with what
+// came after the name (empty when it was only her name). Anything else said is dropped, never kept. The caller turns it
+// off while Ivy speaks, so she cannot wake herself; it starts a moment after being turned on for the same reason.
+const WAKE = /^(?:(?:hey|hi|hello|okay|ok)[\s,]+)?(?:ivy|ivey|ivie|ivi|evie|eevee|i\.?v\.?)(?![a-z])[\s,.:;!?-]*/i
+export function useWakeWord(on: boolean, onWake: (rest: string) => void) {
+  const cb = useRef(onWake)
+  cb.current = onWake
+  useEffect(() => {
+    const C = Ctor()
+    if (!on || !C) return
+    let alive = true
+    const r = new C()
+    r.lang = 'en-US'
+    r.continuous = true
+    r.interimResults = false
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) continue
+        const t = e.results[i][0].transcript.trim()
+        const m = t.match(WAKE)
+        if (m) cb.current(t.slice(m[0].length).trim())
+      }
+    }
+    r.onend = () => {
+      if (!alive) return
+      try {
+        r.start()
+      } catch {
+        /* already starting */
+      }
+    }
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') alive = false
+    }
+    const t = window.setTimeout(() => {
+      try {
+        r.start()
+      } catch {
+        /* no mic */
+      }
+    }, 700)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+      r.onend = null
+      try {
+        r.abort()
+      } catch {
+        /* already stopped */
+      }
+    }
+  }, [on])
+}
+
 // Where the browser has no speech to text: listen to the microphone's level instead. Once the candidate has
 // spoken for a moment and then been quiet for two seconds, `onEnd` fires once.
 export function useVoiceEnd(on: boolean, onEnd: () => void) {
