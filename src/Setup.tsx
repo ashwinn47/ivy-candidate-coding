@@ -666,10 +666,12 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
         <div className={call ? 'mt-4' : 'mt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
-      {/* The corner: the candidate's tile over the call's controls, as wide and as far from the edges as they are
-          at the foot of the chat beside the workspace (328 wide, 12 around the tile, 8 around the controls). */}
+      {/* The corner: the candidate's tile over the call's controls, exactly where they are at the foot of the chat
+          beside the workspace: bottom right, the chat's width (328, or 300 on a window under 1000 wide) with its
+          one pixel of border, 12 around the tile, 8 around the controls. When the workspace comes up they do
+          not move. */}
       {docked && (
-        <div data-setup-dock className="absolute bottom-0 left-0 z-10 w-[328px]">
+        <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
           <div className="p-3">{picture}</div>
           {tools && <div className="px-2">{controls}</div>}
         </div>
