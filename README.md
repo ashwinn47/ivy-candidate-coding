@@ -125,6 +125,25 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## The project map (v79)
+
+From the 20 November review, points 8 to 10: Progress must be a real checklist with sub-items and an in-progress state, the whole map always on screen at the top of the right side, each ticket broken into small steps, setting up kept as its own block, and never one long flat list.
+
+- **Where:** at the top of the chat pane, over the thread, for the whole of the coding part (`ProjectMap` in `src/ProjectMap.tsx`). It used to be a strip at the foot of the pane that had to be opened.
+- **Groups:** Get set up, Ticket 1, Ticket 2, Ticket 3, Hand in. 21 items in all (`PROJECT_MAP` in `src/task.ts`).
+- **Setting up is its own block:** install, start the app, see it in the Preview, run the tests. Nothing in it is the task itself.
+- **A ticket is broken into what makes it done:** run the tests and see what fails, then one item per test, said as something to make true ("Search ignores letter case"), then move on to the next ticket. The optional ticket 4 and a test of the candidate's own are not in the map.
+- **Folding:** the group in hand is open. Groups behind it are one line with a tick, groups ahead one line with their number. Any group can be opened or closed by hand; that is forgotten when the work moves to the next group.
+- **States:** an item is done (tick), in progress (ring with its centre filled; the first item not done in the group in hand) or to do (empty ring). Items are numbered 1.1, 1.2. A group shows how far it has got (2/5).
+- **One line for the whole task:** a piece per group, filled as far as that group has got, and "8 of 21".
+- **Off the path (v78):** the item the candidate is sent back to is lit in the map and says "Do this first".
+- Every item ticks from something the sandbox sees (`mapDone` in `src/Session.tsx`): the install, the dev server, the Preview tab opened with the app running, a test run made on that ticket, each test passing, Proceed, a run on the final code, Submit. Nothing is ticked by hand.
+- Ivy's walkthrough has one more stop, on the map.
+
+What it borrows from game onboarding and objective trackers, as far as a short search went: the tracker opens the area in hand and folds the others; finished steps stay as a record and the next one comes up; instructions arrive in small pieces when they are relevant, not all up front; setting up is a tutorial block apart from the game; optional goals stay out of the required list so nobody feels they must tick everything. No first-hand account of Rockstar's or Naughty Dog's own onboarding turned up.
+
+My choices, not from the review: five groups and these 21 items; test names reworded; "See it in the Preview" counted as done when the Preview tab is opened with the app running; the ticket brief no longer shows under Progress (it is in the README).
+
 ## Off the path (v78)
 
 From the 20 November review: say what the path is, then what happens when the candidate leaves it, to the eye and to the ear.
@@ -153,7 +172,7 @@ My choices, not from the review: running the tests is blocked until the app has 
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 126 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 137 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -167,9 +186,10 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
   - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
+  - Candidate app, Project map (v79), 13 stories: the map at each point of the task, tests passed out of order, sent back to an item or a ticket, and in the app.
   - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
-  - Candidate app, Chat and call (v77), 9 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, Progress with the steps open and with a ticket open, the Settings dialog, the chat hidden, the presenter's bar.
+  - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
   - Candidate app, Lobby (v77), 6 stories: before and after consent, camera off, microphone off, both off, a device list open.
   - Candidate app, Ivy and the end page (v77), 6 stories: Ivy on video (speaking and still), closed in on her face, her avatar in four sizes, and the end page with every test passing, some passing, and never run.
   - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.

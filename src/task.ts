@@ -202,6 +202,56 @@ export const STEPS: Step[] = [
   { id: 'submit', title: 'Submit', hint: 'In the bar at the bottom, after a run; Ivy asks four questions after' },
 ]
 
+// The project map: the whole task as a checklist, in groups. Getting set up is its own block, the way a game keeps
+// its tutorial apart from the game; each ticket is broken into the small things that make it done, one per test,
+// so the list says what to do and not only what the ticket is called. An item with a `step` stands for one of the
+// seven steps; one with a `test` is done when that test passes.
+export type MapItem = { id: string; title: string; step?: StepId; test?: string }
+export type MapGroup = { id: string; title: string; step?: StepId; items: MapItem[] }
+// What each test asks for, said as something to make true.
+const TEST_SAYS: Record<string, string> = {
+  'ignores letter case': 'Search ignores letter case',
+  'also matches on author': 'Search also matches the author',
+  'ignores spaces around the query': 'Search ignores spaces around the words',
+  'marks a book as a favorite and updates the count': 'The star marks a favorite and the count goes up',
+  'un-favorites when the star is clicked again': 'A second click removes the favorite',
+  'keeps track of several favorites at once': 'Several favorites at once',
+  'keeps the original order by default': 'Default keeps the original order',
+  'sorts by title A-Z': 'Sorts by title, A to Z',
+  'sorts by year, newest first': 'Sorts by year, newest first',
+  'sorts by rating, highest first': 'Sorts by rating, highest first',
+}
+export const PROJECT_MAP: MapGroup[] = [
+  {
+    id: 'setup',
+    title: 'Get set up',
+    items: [
+      { id: 'install', title: 'Install the dependencies', step: 'install' },
+      { id: 'dev', title: 'Start the app', step: 'dev' },
+      { id: 'preview', title: 'See it in the Preview' },
+      { id: 'test', title: 'Run the tests', step: 'test' },
+    ],
+  },
+  ...TASKS.map((t, i): MapGroup => ({
+    id: t.id,
+    title: `Ticket ${i + 1} · ${t.title}`,
+    step: t.id as StepId,
+    items: [
+      { id: `${t.id}.see`, title: 'Run the tests and see what fails' },
+      ...t.tests.map((n) => ({ id: `${t.id}.${n}`, title: TEST_SAYS[n] ?? n, test: n })),
+      ...(i < TASKS.length - 1 ? [{ id: `${t.id}.next`, title: `Move on to ticket ${i + 2}` }] : []),
+    ],
+  })),
+  {
+    id: 'finish',
+    title: 'Hand in',
+    items: [
+      { id: 'final', title: 'Run the tests on your final code' },
+      { id: 'submit', title: 'Submit', step: 'submit' },
+    ],
+  },
+]
+
 export type TestResult = { name: string; group: string; pass: boolean; detail?: string }
 export type RunResult = { tests: TestResult[]; log: string[]; error?: string; ms: number }
 

@@ -5,9 +5,10 @@ import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyFace } from './IvyVideo'
+import { ProjectMap } from './ProjectMap'
 import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
-import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
+import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
@@ -67,6 +68,7 @@ const LINES = [
   'On the left are the project files. The README is the brief; everything you need is in it.',
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
   'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
+  'At the top right is the map of the whole task. It ticks off as you go and shows what comes next.',
   'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
   'The workspace is yours. I will check in after each step.',
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
@@ -133,9 +135,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [spot, setSpot] = useState<Spot>(null)
   const [submitted, setSubmitted] = useState(start >= 12)
   const [confirm, setConfirm] = useState(false)
-  const [openTask, setOpenTask] = useState<string | null>(null)
+  // For the project map: the candidate has had the running app in front of them, and the tickets a test run was made on.
+  const [previewSeen, setPreviewSeen] = useState(start >= 8)
+  const [ranFor, setRanFor] = useState<Set<number>>(new Set())
   // The steps are one line of progress; the list opens on a click.
-  const [stepsOpen, setStepsOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(true)
   const [leaving, setLeaving] = useState(false)
   const startedAt = useRef(t0 ?? Date.now())
@@ -609,6 +612,20 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     submit: submitted,
   }
   const doneCount = STEPS.filter((st) => done[st.id]).length
+  // The project map's items, from what the sandbox has seen. A ticket's items count from the moment the candidate
+  // is on that ticket: its tests are locked before, and a run made on an earlier ticket does not show what fails here.
+  useEffect(() => {
+    if (devRunning && active.startsWith(PREVIEW)) setPreviewSeen(true)
+  }, [devRunning, active])
+  useEffect(() => {
+    if (last) setRanFor((s) => (s.has(last.taskAt) ? s : new Set(s).add(last.taskAt)))
+  }, [last])
+  const mapDone: Record<string, boolean> = { install: installed, dev: devRunning, preview: previewSeen, test: !!run, final: TASKS.every((_t, i) => taskPasses(i)) && !!last && !stale, submit: submitted }
+  TASKS.forEach((t, i) => {
+    mapDone[`${t.id}.see`] = taskAt > i || ranFor.has(i)
+    for (const n of t.tests) mapDone[`${t.id}.${n}`] = taskAt >= i && !!run?.tests.find((x) => x.group === t.group && x.name === n)?.pass
+    mapDone[`${t.id}.next`] = taskAt > i
+  })
   // Ivy checks in once per finished step, with the next one.
   const NEXT: Partial<Record<StepId, string>> = {
     install: 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.',
@@ -711,6 +728,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
       await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
       bring('steps')
+      await show('tasks', 'At the top right is the map of the whole task. It ticks off as you go and shows what comes next.')
       bring('actions')
       bring('tabs')
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
@@ -901,7 +919,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               ? { kind, level: 'warned', step: 'test', title: 'Run the tests before you change the code', note: 'code changed before the first test run', action: { label: 'Run tests' } }
               : { kind, level: 'warned', step: next.id, title: 'That command is not part of this project', note: 'two commands in a row the project does not have', action: STEP_CMD[next.id] ? { label: 'Show me', cmd: STEP_CMD[next.id] } : undefined }
     setGuard(g)
-    setStepsOpen(true)
     add('event', `Off the path · ${g.level === 'blocked' ? 'Stopped' : 'Noted'}: ${g.note}`, 'warn')
     if (!pathSaid.current.has(kind) && !demo) {
       pathSaid.current.add(kind)
@@ -1213,6 +1230,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 }
               />
 
+              {/* The project map: the whole task as a checklist, on top of the pane for the whole of the coding part.
+                  It comes before the thread: what there is to do matters more than what was said. */}
+              {phase !== 'hello' && (
+                <div data-spot="tasks" className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
+                  <ProjectMap map={PROJECT_MAP} done={mapDone} wanted={guard?.step} />
+                </div>
+              )}
+
               {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
               <div data-thread className="min-h-0 flex-1 overflow-auto px-4 py-3">
                 {lines.map((l, i) =>
@@ -1249,69 +1274,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 )}
                 <div ref={threadEnd} />
               </div>
-
-              {/* The steps, pinned above the composer: the current one marked, the two coding steps open to their brief. */}
-              {phase !== 'hello' && (
-              <div data-spot="tasks" className={`shrink-0 border-t border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
-                {/* Progress as a banner: a light grey strip across the chat, sitting on the divider over the controls.
-                    A block per step, filled when done; the strip opens the steps. No chevrons. */}
-                <button type="button" onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} title={stepsOpen ? 'Hide the steps' : 'Show the steps'} className="flex h-9 w-full items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]">
-                  <span className="font-medium">Progress</span>
-                  <span className="flex items-center gap-0.5" aria-hidden>
-                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : guard?.step === st.id ? 'bg-[var(--tsr-warning-strong)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
-                  </span>
-                  <span className="ml-auto tabular text-[var(--tsr-text-body)]">{doneCount} of {STEPS.length} done</span>
-                </button>
-                {stepsOpen && (
-                <ol className="max-h-[260px] overflow-auto border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-                  {STEPS.map((st, i) => {
-                    const isDone = done[st.id]
-                    const t = st.task
-                    const results = t ? (run?.tests.filter((x) => t.tests.includes(x.name)) ?? []) : []
-                    const passed = results.filter((x) => x.pass).length
-                    const openNow = openTask === st.id
-                    // Off the path: the step the candidate is sent back to is lit, and says so.
-                    const wanted = guard?.step === st.id && !isDone
-                    return (
-                      <li key={st.id} {...(wanted ? { 'data-wanted': '' } : {})} className={`${i > 0 ? 'border-t border-[var(--tsr-border-subtle)]' : ''} ${wanted ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
-                        <button type="button" onClick={() => setOpenTask(openNow ? null : st.id)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left t-p3 ${wanted ? '' : 'hover:bg-[var(--tsr-bg-muted)]'}`}>
-                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${isDone ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : wanted ? 'bg-[var(--tsr-warning-strong)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
-                            {isDone ? <Fa name="o-check" size={10} /> : i + 1}
-                          </span>
-                          <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-[var(--tsr-text-body)]' : ''}`}>{st.title}</span>
-                          {t && run && !isDone && <span className="shrink-0 tabular t-p3 text-[var(--tsr-warning-strong)]">{passed}/{t.tests.length}</span>}
-                          {wanted && <span className="shrink-0 t-p3 font-medium text-[var(--tsr-warning-emphasis)]">Do this first</span>}
-                        </button>
-                        {openNow && (
-                          <div className="px-3 pb-3 pl-10 t-p3 text-[var(--tsr-text-body)]">
-                            <p dangerouslySetInnerHTML={{ __html: (t ? t.brief : st.hint).replace(/\*\*(.+?)\*\*/g, '<b class="text-[var(--tsr-text-primary)]">$1</b>').replace(/`(.+?)`/g, '<code class="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p3 text-[var(--tsr-text-primary)]">$1</code>') }} />
-                            {t && (
-                              <ul className="mt-2 flex flex-col gap-0.5">
-                                {t.tests.map((n) => {
-                                  const r = run?.tests.find((x) => x.name === n)
-                                  return (
-                                    <li key={n} className="flex items-center gap-1.5">
-                                      <Fa name={r ? (r.pass ? 'o-check-circle' : 'o-x-circle') : 'o-minus'} size={12} className={r ? (r.pass ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-error-strong)]') : 'text-[var(--tsr-text-subtle)]'} />
-                                      <span className="mono truncate t-p3">{n}</span>
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                            )}
-                            {t && (
-                              <button type="button" onClick={() => setActive('src/App.jsx')} className="mt-2 t-p3 font-medium text-[var(--tsr-interactive-link)] hover:underline">
-                                Open src/App.jsx
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ol>
-                )}
-              </div>
-              )}
 
               {/* The call, under Progress and over the controls: Ivy, voice only, and the candidate's own tile, side by
                   side. Both have their place here for the whole session; nothing floats over the workspace. The tiles
