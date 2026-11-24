@@ -39,7 +39,7 @@ export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }
           })}
         </span>
         <span data-map-count className="shrink-0 tabular text-[var(--tsr-text-body)]">
-          {count} of {all.length}
+          {all.length > 0 && `${count} of ${all.length}`}
         </span>
       </div>
       <ol className="min-h-0 flex-1 overflow-auto">

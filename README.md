@@ -190,7 +190,7 @@ My choices, not from the review: seven stops and their wording; one Got it per s
 
 From the 20 November review, points 8 to 10: Progress must be a real checklist with sub-items and an in-progress state, the whole map always on screen at the top of the right side, each ticket broken into small steps, setting up kept as its own block, and never one long flat list.
 
-- **Where:** at the top of the chat pane, over the thread, for the whole of the coding part (`ProjectMap` in `src/ProjectMap.tsx`). It used to be a strip at the foot of the pane that had to be opened.
+- **Where (v89):** under the files, in the bottom half of the files pane on the left, whichever of that pane's views is open (`ProjectMap` in `src/ProjectMap.tsx`; the workspace takes it as `progress`). When the files pane is hidden or the window is too narrow for it, the map comes to the top of the chat pane, so it is never off screen. In v79 to v88 it was at the top of the chat pane.
 - **Groups:** Get set up, Ticket 1, Ticket 2, Ticket 3, Hand in. 21 items in all (`PROJECT_MAP` in `src/task.ts`).
 - **Setting up is its own block:** install, start the app, see it in the Preview, run the tests. Nothing in it is the task itself.
 - **A ticket is broken into what makes it done:** run the tests and see what fails, then one item per test, said as something to make true ("Search ignores letter case"), then move on to the next ticket. The optional ticket 4 and a test of the candidate's own are not in the map.

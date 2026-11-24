@@ -64,7 +64,7 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
   { sections: ['ticket-4', 'tests'], say: 'If there is time left, ticket four and a test of your own. Then you hand in.', group: 'finish' },
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
-const BRIEF_MAP = 'That part is on your map now, at the top right. The map fills as we read, and ticks off as you work.'
+const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
 const STEP_CMD: Partial<Record<StepId, string>> = { install: 'npm install', dev: 'npm run dev', test: 'npm test' }
 const LINES = [
   BRIEF_OPEN,
@@ -212,6 +212,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [mapFresh, setMapFresh] = useState<string | null>(null)
   const [fly, setFly] = useState<{ title: string; n: number; from: { x: number; y: number; w: number }; to: { x: number; y: number; w: number }; go: boolean } | null>(null)
   const briefGo = useRef<(() => void) | null>(null)
+  // Whether the files pane is on screen: Progress sits in its bottom half, and comes to the chat pane when it is not.
+  const [filesOpen, setFilesOpen] = useState(window.innerWidth >= 1100)
   // fr keeps the part's frame at full strength and dims what is inside it.
   const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
   const [cue, setCue] = useState<Cue | null>(null)
@@ -754,9 +756,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (!g) return
     const put = () => (setMapShown((m) => (m && !m.includes(id) ? [...m, id] : m)), setMapFresh(id))
     const head = document.querySelector<HTMLElement>('[data-section][data-focus] h2, [data-section][data-focus] h3')?.getBoundingClientRect()
-    const map = document.querySelector<HTMLElement>('[data-map]')?.getBoundingClientRect()
-    const pane = document.querySelector<HTMLElement>('[data-thread]')?.getBoundingClientRect()
-    const to = map ? { x: map.left, y: map.bottom, w: map.width } : pane ? { x: pane.left, y: pane.top, w: pane.width } : null
+    const list = document.querySelector<HTMLElement>('[data-map] ol')
+    const end = (list?.lastElementChild ?? list)?.getBoundingClientRect()
+    const box = list?.getBoundingClientRect()
+    const to = end && box ? { x: box.left, y: list?.lastElementChild ? end.bottom : box.top, w: box.width } : null
     if (skip.current || !head || !to) return put()
     setFly({ title: g.title, n: PROJECT_MAP.indexOf(g) + 1, from: { x: head.left - 12, y: head.top - 4, w: Math.min(360, head.width + 24) }, to, go: false })
     await wait(40)
@@ -1212,6 +1215,13 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   if (phase === 'done') return <><Done run={run} used={elapsed} />{barEl}</>
   // Tickets that do not pass in the last run: Submit is allowed with some open, and says which.
   const openTickets = last ? TASKS.filter((_t, i) => !taskPass(last.result, i)) : []
+  // Progress: the project map, as one piece that goes wherever it is shown. During the walkthrough of the brief
+  // it starts empty and fills a group at a time.
+  const progress = (
+    <div data-spot="tasks" className={`flex min-h-0 flex-1 flex-col ${fr('steps')}`}>
+      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} />
+    </div>
+  )
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
@@ -1265,6 +1275,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             hand={hand}
             reveal={reveal}
             brief={brief && { sections: brief.sections, onConfirm: brief.ask ? () => briefGo.current?.() : undefined }}
+            progress={progress}
+            onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
             guard={
               guard && (
@@ -1309,13 +1321,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 }
               />
 
-              {/* The project map: the whole task as a checklist, on top of the pane for the whole of the coding part.
-                  It comes before the thread: what there is to do matters more than what was said. */}
-              {phase !== 'hello' && (!mapShown || mapShown.length > 0) && (
-                <div data-spot="tasks" className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
-                  <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} />
-                </div>
-              )}
+              {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
+                  not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
+              {phase !== 'hello' && !filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
               {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
               <div data-thread className="min-h-0 flex-1 overflow-auto px-4 py-3">

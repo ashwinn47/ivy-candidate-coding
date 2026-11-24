@@ -74,6 +74,10 @@ type Props = {
   guard?: ReactNode
   // The walkthrough of the brief: the README sections in focus, and how the candidate says they have read them.
   brief?: { sections: string[]; onConfirm?: () => void } | null
+  // Progress: the project map. It takes the bottom half of the files pane, under whichever of its views is open.
+  // `onFilesPane` says whether that pane is on screen, so the session can show the map elsewhere when it is not.
+  progress?: ReactNode
+  onFilesPane?: (open: boolean) => void
 }
 
 // A step off the path. `unknown` is a command the project does not have (with the closest one that it does, if
@@ -200,7 +204,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief, progress, onFilesPane }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -210,6 +214,10 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
   const [side, setSide] = useState<string | null>(null)
   const [pane, setPane] = useState<Pane>('files')
   const [sidebar, setSidebar] = useState(true)
+  useEffect(() => {
+    onFilesPane?.(sidebar && showFiles)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sidebar, showFiles])
   const [folders, setFolders] = useState<string[]>([])
   // The help folder starts closed: it is there when needed and keeps the project's own files in view.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set(['help']))
@@ -1065,6 +1073,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               </button>
               <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>
             </div>
+            {/* The pane's own view: the whole height, or the top half when Progress is under it. */}
+            <div className="flex min-h-0 flex-1 basis-0 flex-col">
             {pane === 'files' && (
               <>
                 <div className="flex h-9 shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)]">
@@ -1200,6 +1210,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 ))}
               </div>
             )}
+            </div>
+            {/* Progress, in the bottom half. It keeps out of the files' blur during the walkthrough: it has its own. */}
+            {progress && <div data-files-progress className="part-keep flex min-h-0 flex-1 basis-0 flex-col border-t border-[var(--tsr-border-subtle)]">{progress}</div>}
           </aside>
         )}
         {showFiles && !sidebar && (

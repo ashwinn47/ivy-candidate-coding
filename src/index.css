@@ -97,7 +97,7 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
    the layout does not jump when a part clears. A child marked part-frame keeps its own frame the same way.
    part-rv blurs a whole element, frame and all. */
 .part > *, .part > .part-frame > *, .part-rv { transition: opacity 300ms ease-out, filter 300ms ease-out; }
-.part-off > :not(.part-frame), .part-off > .part-frame > *, .part-rv-off { opacity: 0.55; filter: blur(5px); pointer-events: none; }
+.part-off > :not(.part-frame):not(.part-keep), .part-off > .part-frame > *, .part-rv-off { opacity: 0.55; filter: blur(5px); pointer-events: none; }
 
 /* A step that is running: the arrows turn. */
 @keyframes spin { to { transform: rotate(360deg); } }
