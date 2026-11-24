@@ -86,7 +86,8 @@ The chat has no message box. Under the thread there are four controls, Tessera I
 - Camera turns the candidate's picture off and on; off shows the initials avatar on their tile.
 - Settings opens the device settings from the lobby (camera, microphone with level, speaker with test sound) in a Tessera Modal.
 - Raise hand asks for the floor, at any point of the session (v61). A hand shows on the candidate's name tag. Ivy answers at once if she is not speaking, else right after the line she is on: "Yes, {name}, go ahead", then she listens; during the task a how-to question opens the matching help page, anything else she notes, and the script goes on from where it was. Lowering the hand while she listens withdraws it. The button is off only while Ivy is already listening to the candidate, and a raised hand comes down when she turns to listen.
-- Camera off for more than five seconds (v61): Ivy asks for it to be turned on, once per time it is off, at once or right after the line she is on. If she was waiting for an answer she goes back to listening.
+- Camera off for more than five seconds (v61): Ivy asks for it to be turned on, once per time it is off, at once or right after the line she is on.
+- The session holds while the camera is off (v73). Ivy never starts a new line with the camera off, and after she has asked she takes no answer either: the chat shows "Turn your camera on to continue" where it would say she is listening. When the camera is back on she says "Thank you. Let us continue." and picks up where she was. The workspace itself stays usable during the hold.
 
 Ivy's walkthrough line about the call now says to raise a hand instead of typing in the box.
 

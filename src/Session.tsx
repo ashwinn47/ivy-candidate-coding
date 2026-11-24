@@ -34,11 +34,13 @@ const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four year
 // What Ivy says off script: when the candidate raises a hand, and when their camera has been off for a while.
 const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
 const HAND_NOTED = 'Thanks. I have noted that.'
-const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on.`
+const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
+const CAMERA_THANKS = 'Thank you. Let us continue.'
 const LINES = [
   HAND_YES,
   HAND_NOTED,
   CAMERA_ASK,
+  CAMERA_THANKS,
   GREET,
   AI_NOTE,
   ASK_INTRO,
@@ -137,7 +139,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [voice, setVoice] = useState('')
   const voiceTimer = useRef(0)
   const canDictate = dictationSupported()
-  const hearing = ivy === 'listening' && !demo && micOn
+  // The session is on hold while the camera stays off after Ivy has asked for it: she does not take an answer.
+  const [camHold, setCamHold] = useState(false)
+  const hearing = ivy === 'listening' && !demo && micOn && !camHold
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
@@ -264,7 +268,13 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const say = useCallback(
     async (text: string) => {
       if (!alive.current || skip.current) return
-      await runAsides.current()
+      // Ivy does not go on while the camera is off: she holds here, asks for it once it has been off five
+      // seconds, and takes up the script when it is back on.
+      for (;;) {
+        await runAsides.current()
+        if (camOnRef.current || !alive.current || skip.current) break
+        await wait(250)
+      }
       await sayNow(text)
     },
     [sayNow],
@@ -799,6 +809,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [raised, setRaised] = useState(false)
   const raisedRef = useRef(false)
   const camAsk = useRef(false)
+  const camThanks = useRef(false)
+  const camHoldRef = useRef(camHold)
+  camHoldRef.current = camHold
   const camOnRef = useRef(camOn)
   camOnRef.current = camOn
   const asideRun = useRef<Promise<void> | null>(null)
@@ -810,9 +823,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     const wasListening = ivyRef.current === 'listening' && !!listenResolve.current
     if (camAsk.current && !camOnRef.current) {
       camAsk.current = false
+      setCamHold(true)
       await sayNow(CAMERA_ASK)
     }
-    if (raisedRef.current && !wasListening) {
+    if (camThanks.current && camOnRef.current) {
+      camThanks.current = false
+      await sayNow(CAMERA_THANKS)
+    }
+    if (raisedRef.current && !wasListening && camOnRef.current) {
       await sayNow(HAND_YES)
       const said = await listen('How do I run the tests?', 2600)
       raisedRef.current = false
@@ -826,7 +844,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
   }
   runAsides.current = () => {
-    const pending = (camAsk.current && !camOnRef.current) || raisedRef.current
+    const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || (raisedRef.current && camOnRef.current)
     if (!pending && !asideRun.current) return Promise.resolve()
     return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
   }
@@ -848,6 +866,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   useEffect(() => {
     if (camOn || !joined || phase === 'done') {
       camAsk.current = false
+      // Back on after Ivy asked: the hold lifts, and she says so before going on.
+      if (camHoldRef.current) {
+        setCamHold(false)
+        camThanks.current = camOn
+        if (camOn) nudge()
+      }
       return
     }
     const t = window.setTimeout(() => ((camAsk.current = true), nudge()), 5000)
@@ -1107,8 +1131,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 )}
                 {ivy === 'listening' && !voice && (
                   <div data-listening className="mb-3 flex items-center gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
-                    {micOn ? <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> : <Fa name="o-microphone-slash" size={13} className="text-[var(--tsr-error-strong)]" />}
-                    {micOn ? 'Ivy is listening' : 'You are muted'}
+                    {camHold ? <Fa name="o-video-camera-slash" size={13} className="text-[var(--tsr-error-strong)]" /> : micOn ? <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> : <Fa name="o-microphone-slash" size={13} className="text-[var(--tsr-error-strong)]" />}
+                    {camHold ? 'Turn your camera on to continue' : micOn ? 'Ivy is listening' : 'You are muted'}
                   </div>
                 )}
                 <div ref={threadEnd} />
