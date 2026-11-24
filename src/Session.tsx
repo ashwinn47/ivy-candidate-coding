@@ -50,8 +50,25 @@ const PATH_SAY: Record<GuardKind | 'submit-open', string> = {
   'edit-early': 'Before you change the code, run the tests. The ones that fail describe the tickets.',
   'submit-open': 'Some tickets are still open. You can keep working, or submit as it is.',
 }
+// The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
+// candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
+// what was read in the middle of the screen becomes the checklist on the right.
+const BRIEF: { sections: string[]; say: string; group?: string }[] = [
+  { sections: ['top'], say: 'This is the brief: a small React app that lists books, and a few tickets to work on.' },
+  { sections: ['getting-started'], say: 'First you get it running: install, start the app, then run the tests. Some tests fail on purpose.', group: 'setup' },
+  { sections: ['ground-rules'], say: 'A few ground rules. Think out loud, ask me anything, and take the tickets in order.' },
+  { sections: ['ticket-1'], say: 'Ticket one is a bug. Searching for dune in lower case finds nothing.', group: 't1' },
+  { sections: ['ticket-2'], say: 'Ticket two is a bug as well. The star does nothing, and the count never changes.', group: 't2' },
+  { sections: ['ticket-3'], say: 'Ticket three is a feature: a dropdown that sorts the list.', group: 't3' },
+  { sections: ['ticket-4', 'tests'], say: 'If there is time left, ticket four and a test of your own. Then you hand in.', group: 'finish' },
+]
+const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
+const BRIEF_MAP = 'That part is on your map now, at the top right. The map fills as we read, and ticks off as you work.'
 const STEP_CMD: Partial<Record<StepId, string>> = { install: 'npm install', dev: 'npm run dev', test: 'npm test' }
 const LINES = [
+  BRIEF_OPEN,
+  ...BRIEF.map((b) => b.say),
+  BRIEF_MAP,
   ...Object.values(PATH_SAY),
   HAND_YES,
   HAND_NOTED,
@@ -68,7 +85,6 @@ const LINES = [
   'On the left are the project files. The README is the brief; everything you need is in it.',
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
   'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
-  'At the top right is the map of the whole task. It ticks off as you go and shows what comes next.',
   'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
   'The workspace is yours. I will check in after each step.',
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
@@ -187,6 +203,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // far; null = no walkthrough, everything at full strength.
   const [reveal, setReveal] = useState<Set<string> | null>(start >= 5 ? null : new Set(['editor', 'call', 'self', 'thread']))
   const bring = (part: string) => setReveal((r) => (r ? new Set(r).add(part) : r))
+  // The walkthrough of the brief: the README part in focus (and whether Ivy is waiting for "Got it"), the groups
+  // that have landed on the project map so far (null once the walkthrough is over: all of them), the one that
+  // landed last, and the card that carries a group from the README across to the map.
+  const [brief, setBrief] = useState<{ sections: string[]; ask: boolean } | null>(null)
+  const [mapShown, setMapShown] = useState<string[] | null>(start >= 5 ? null : [])
+  const [mapFresh, setMapFresh] = useState<string | null>(null)
+  const [fly, setFly] = useState<{ title: string; n: number; from: { x: number; y: number; w: number }; to: { x: number; y: number; w: number }; go: boolean } | null>(null)
+  const briefGo = useRef<(() => void) | null>(null)
   // fr keeps the part's frame at full strength and dims what is inside it.
   const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
   const [cue, setCue] = useState<Cue | null>(null)
@@ -706,6 +730,39 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     }
   }, [phase, joined, say, listen])
 
+  // Ivy waits for the candidate to say they have read the part in focus: the button under it, or any spoken word.
+  // The played candidate reads for a moment.
+  const readIt = async () => {
+    if (skip.current || !alive.current) return
+    if (demo) return void (await wait(1400))
+    setBrief((b) => b && { ...b, ask: true })
+    setIvy('listening')
+    await new Promise<void>((resolve) => {
+      const done = () => ((listenResolve.current = null), (briefGo.current = null), resolve())
+      listenResolve.current = (text) => (text && add('you', text), done())
+      briefGo.current = done
+    })
+    if (alive.current) (setIvy('quiet'), setBrief((b) => b && { ...b, ask: false }))
+  }
+  // A part of the brief goes onto the map: a card with the group's name leaves the README where its heading is
+  // and travels to the place under the map's last line; there it becomes the group, open, with its items.
+  const land = async (id: string) => {
+    const g = PROJECT_MAP.find((x) => x.id === id)
+    if (!g) return
+    const put = () => (setMapShown((m) => (m && !m.includes(id) ? [...m, id] : m)), setMapFresh(id))
+    const head = document.querySelector<HTMLElement>('[data-section][data-focus] h2, [data-section][data-focus] h3')?.getBoundingClientRect()
+    const map = document.querySelector<HTMLElement>('[data-map]')?.getBoundingClientRect()
+    const pane = document.querySelector<HTMLElement>('[data-thread]')?.getBoundingClientRect()
+    const to = map ? { x: map.left, y: map.bottom, w: map.width } : pane ? { x: pane.left, y: pane.top, w: pane.width } : null
+    if (skip.current || !head || !to) return put()
+    setFly({ title: g.title, n: PROJECT_MAP.indexOf(g) + 1, from: { x: head.left - 12, y: head.top - 4, w: Math.min(360, head.width + 24) }, to, go: false })
+    await wait(40)
+    setFly((f) => f && { ...f, go: true })
+    await wait(320)
+    put()
+    setFly(null)
+    await wait(500)
+  }
   useEffect(() => {
     if (phase !== 'coding' || start >= 5) return
     if (skip.current === 'intro') skip.current = null
@@ -721,14 +778,31 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // The whole workspace is on screen, blurred, except the editor with the README and the call the candidate
       // has been on since Join. Ivy explains the README first. Then each part clears as she names it and stays
       // clear: the channel, the files, the steps and the bar at the bottom.
-      await show('editor', 'This is your workspace. The README is open in the editor. Everything for this task is in this one file. If you are ever in doubt, open it.')
+      await show('editor', BRIEF_OPEN)
+      bring('steps')
+      setChatOpen(true)
+      let told = false
+      for (const stop of BRIEF) {
+        if (!on || skip.current) break
+        setBrief({ sections: stop.sections, ask: false })
+        await say(stop.say)
+        await readIt()
+        if (!on) return
+        if (stop.group) {
+          await land(stop.group)
+          // The first time something lands, Ivy says where it went.
+          if (!told && !skip.current) ((told = true), await say(BRIEF_MAP))
+        }
+      }
+      if (!on) return
+      setBrief(null)
+      setMapShown(null)
+      setMapFresh(null)
       await show('call', 'I am on the line the whole session. Raise your hand when you want to ask me something.')
       bring('files')
       await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
       await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
       await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
-      bring('steps')
-      await show('tasks', 'At the top right is the map of the whole task. It ticks off as you go and shows what comes next.')
       bring('actions')
       bring('tabs')
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
@@ -1080,7 +1154,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
       return { at: 3, next: 'Walkthrough', go: () => ((skip.current = 'intro'), stopSpeaking(), pause(false), setCaption('')) }
     }
-    if (phase === 'coding' && !started) return { at: 4, next: 'Start the task', go: () => ((skip.current = 'tour'), stopSpeaking(), pause(false), setSpot(null), setCaption('')) }
+    if (phase === 'coding' && !started) return { at: 4, next: 'Start the task', go: () => ((skip.current = 'tour'), stopSpeaking(), pause(false), setSpot(null), setCaption(''), briefGo.current?.()) }
     if (phase === 'coding') {
       if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
       if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
@@ -1186,6 +1260,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             script={script}
             hand={hand}
             reveal={reveal}
+            brief={brief && { sections: brief.sections, onConfirm: brief.ask ? () => briefGo.current?.() : undefined }}
             onOffPath={(slip) => offPath(slip.kind)}
             guard={
               guard && (
@@ -1232,9 +1307,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
 
               {/* The project map: the whole task as a checklist, on top of the pane for the whole of the coding part.
                   It comes before the thread: what there is to do matters more than what was said. */}
-              {phase !== 'hello' && (
+              {phase !== 'hello' && (!mapShown || mapShown.length > 0) && (
                 <div data-spot="tasks" className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${fr('steps')}`}>
-                  <ProjectMap map={PROJECT_MAP} done={mapDone} wanted={guard?.step} />
+                  <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} />
                 </div>
               )}
 
@@ -1328,6 +1403,18 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       </div>
 
       <Spotlight id={spot} />
+      {/* A part of the brief on its way to the project map: the group's line, carried from the README to the map. */}
+      {fly && (
+        <div
+          data-fly
+          aria-hidden
+          className="map-fly pointer-events-none fixed left-0 top-0 z-50 flex h-8 items-center gap-2 rounded-lg border border-[var(--tsr-border-accent-subtle)] bg-[var(--tsr-bg-surface)] px-3 t-p3 shadow-md"
+          style={{ width: fly.go ? fly.to.w : fly.from.w, transform: `translate(${fly.go ? fly.to.x : fly.from.x}px, ${fly.go ? fly.to.y : fly.from.y}px)` }}
+        >
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-interactive-primary)] t-p4 text-[var(--tsr-text-on-primary)]">{fly.n}</span>
+          <span className="min-w-0 truncate font-medium">{fly.title}</span>
+        </div>
+      )}
 
       {/* The played candidate's pointer, with their name on it, and a ring where they click. */}
       {ptr && (

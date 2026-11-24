@@ -125,6 +125,21 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## The walkthrough of the brief (v80)
+
+From the 20 November review, points 6 and 7: the README cannot be one step. Make the candidate read it a part at a time, with the part scrolled to and lit, and a confirmation before moving on; then what was read in the middle moves to the right as checklist items.
+
+- **Seven stops** (`BRIEF` in `src/Session.tsx`): the brief itself, Getting started, Ground rules, Ticket 1, Ticket 2, Ticket 3, and the last two parts together (if time allows, and Tests).
+- **At each stop** Ivy scrolls the README to the part, lights it and dims the rest, says one line, and waits. The candidate presses **Got it** under the part, or says anything; the thread shows "Ivy is listening" while she waits.
+- **Then it moves to the right:** a part that is work to do leaves the README as a small card carrying the group's name and travels to the project map, where it becomes that group, open, with its items. Getting started becomes Get set up; each ticket becomes its ticket group; the last stop becomes Hand in. The map starts empty and is whole when the brief has been read.
+- The first time something lands, Ivy says where it went. After the last stop the rest of the workspace is introduced as before, and the workspace is the candidate's.
+- While this runs the README shows as a page even if the candidate had switched it to markdown.
+- With `?demo` the played candidate reads each part for a moment and no button shows. The presenter's Next (Start the task) skips the whole walkthrough and puts every group on the map.
+
+Where it lives: `Markdown` takes `focus` and `onConfirm` (`src/Markdown.tsx`); the workspace passes them to the README through its `brief` prop; `readIt` and `land` in `src/Session.tsx` wait for the candidate and carry a group across; `ProjectMap` takes `fresh` for the group that has just landed.
+
+My choices, not from the review: seven stops and their wording; one Got it per stop with voice as the other way; the travelling card; Ground rules lands nothing on the map. The walkthrough is longer than before (about a minute of Ivy plus the candidate's reading), and the lines about the files and the bottom bar still follow it.
+
 ## The project map (v79)
 
 From the 20 November review, points 8 to 10: Progress must be a real checklist with sub-items and an in-progress state, the whole map always on screen at the top of the right side, each ticket broken into small steps, setting up kept as its own block, and never one long flat list.
@@ -138,7 +153,6 @@ From the 20 November review, points 8 to 10: Progress must be a real checklist w
 - **One line for the whole task:** a piece per group, filled as far as that group has got, and "8 of 21".
 - **Off the path (v78):** the item the candidate is sent back to is lit in the map and says "Do this first".
 - Every item ticks from something the sandbox sees (`mapDone` in `src/Session.tsx`): the install, the dev server, the Preview tab opened with the app running, a test run made on that ticket, each test passing, Proceed, a run on the final code, Submit. Nothing is ticked by hand.
-- Ivy's walkthrough has one more stop, on the map.
 
 What it borrows from game onboarding and objective trackers, as far as a short search went: the tracker opens the area in hand and folds the others; finished steps stay as a record and the next one comes up; instructions arrive in small pieces when they are relevant, not all up front; setting up is a tutorial block apart from the game; optional goals stay out of the required list so nobody feels they must tick everything. No first-hand account of Rockstar's or Naughty Dog's own onboarding turned up.
 
@@ -172,7 +186,7 @@ My choices, not from the review: running the tests is blocked until the app has 
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 137 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 147 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -186,6 +200,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
   - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
+  - Candidate app, Brief walkthrough (v80), 10 stories: the real session at seven points of the walkthrough (each presses Got it that many times, so the later ones take up to a minute to arrive), the README with a part in focus, and the map while it fills.
   - Candidate app, Project map (v79), 13 stories: the map at each point of the task, tests passed out of order, sent back to an item or a ticket, and in the app.
   - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.

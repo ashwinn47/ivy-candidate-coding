@@ -104,7 +104,8 @@ export function useCamera() {
 // key, or wait. `click` and `into` are CSS selectors; `text:Label` finds the button or row with exactly that label, `has:Label` one whose label contains it.
 // `line` puts the caret on the line of code that contains the given text.
 // `code` types text into the code editor where its caret is.
-export type Step = { click?: string; right?: string; line?: string; code?: string; into?: string; type?: string; key?: string; wait?: number }
+// `within` is how long to wait for the thing to press, when it only shows after Ivy has spoken (4 seconds if left out).
+export type Step = { click?: string; within?: number; right?: string; line?: string; code?: string; into?: string; type?: string; key?: string; wait?: number }
 const middle = (el: HTMLElement) => {
   const r = el.getBoundingClientRect()
   return { clientX: Math.round(r.left + Math.min(r.width / 2, 120)), clientY: Math.round(r.top + r.height / 2) }
@@ -113,8 +114,8 @@ export const act =
   (...steps: Step[]) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const doc = canvasElement.ownerDocument
-    const find = async (sel: string): Promise<HTMLElement | null> => {
-      for (let i = 0; i < 40; i++) {
+    const find = async (sel: string, within = 4000): Promise<HTMLElement | null> => {
+      for (let i = 0; i < within / 100; i++) {
         const labelled = (ok: (label: string) => boolean) => [...doc.querySelectorAll<HTMLElement>('button, [role=menuitem], [role=tab]')].find((b) => ok(b.innerText.trim())) ?? null
         const el = sel.startsWith('text:') ? labelled((l) => l === sel.slice(5)) : sel.startsWith('has:') ? labelled((l) => l.includes(sel.slice(4))) : doc.querySelector<HTMLElement>(sel)
         if (el && !(el as HTMLButtonElement).disabled) return el
@@ -129,7 +130,7 @@ export const act =
     for (const s of steps) {
       if (s.wait) await new Promise((r) => setTimeout(r, s.wait))
       if (s.click) {
-        const el = await find(s.click)
+        const el = await find(s.click, s.within)
         if (el) await user.click(el)
       }
       // A right click and a click in the code go where the pointer is, so they are sent with a place on screen.

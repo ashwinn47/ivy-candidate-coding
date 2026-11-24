@@ -1,4 +1,5 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { TsrButton } from './tessera'
 
 // One markdown renderer for the brief on the stage, the README and help pages in the editor. Enough for a README:
 // headings, fenced code (also inside a list item), tables, rules, bulleted and numbered items with their indent,
@@ -240,15 +241,33 @@ export function sections(md: string): MdSection[] {
 export const Heading = ({ s }: { s: MdSection }) => (s.level === 1 ? (s.title ? <h2 className="t-h2">{s.title}</h2> : null) : <h3 className="mt-3 t-h4 font-medium">{s.title}</h3>)
 
 // A whole file, rendered: what the editor shows for a markdown file until the candidate asks for the source.
-export function Markdown({ source }: { source: string }) {
+// `focus` is for the walkthrough of the brief: the sections named are lit and scrolled to, the rest dim, and with
+// `onConfirm` the last lit section ends in a button for the candidate to say they have read it. A name matches a
+// section by its id or the start of it ('ticket-1' is "Ticket 1: Search is too strict").
+export function Markdown({ source, focus, onConfirm }: { source: string; focus?: string[] | null; onConfirm?: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const lit = (id: string) => !!focus?.some((f) => id === f || id.startsWith(f + '-'))
+  const key = focus?.join(' ') ?? ''
+  useEffect(() => {
+    if (key) box.current?.querySelector('[data-focus]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [key])
+  const parts = sections(source)
+  const last = focus ? parts.map((x) => lit(x.id)).lastIndexOf(true) : -1
   return (
-    <>
-      {sections(source).map((s, i) => (
-        <div key={s.id + i} className="px-3 py-1">
+    <div ref={box}>
+      {parts.map((s, i) => (
+        <div key={s.id + i} data-section={s.id} {...(lit(s.id) ? { 'data-focus': '' } : {})} className={`scroll-mt-3 rounded-lg px-3 py-1 transition-[opacity,background-color,box-shadow] duration-300 ${focus ? (lit(s.id) ? 'bg-[var(--tsr-bg-accent)] shadow-[inset_0_0_0_1px_var(--tsr-border-accent-subtle)]' : 'opacity-35') : ''}`}>
           <Heading s={s} />
           <Body lines={s.body} />
+          {onConfirm && i === last && (
+            <div className="flex justify-end pb-2 pt-1">
+              <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={onConfirm}>
+                Got it
+              </TsrButton>
+            </div>
+          )}
         </div>
       ))}
-    </>
+    </div>
   )
 }

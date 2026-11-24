@@ -7,7 +7,9 @@ import type { MapGroup } from './task'
 // each, so the whole map is there without a long flat list. Any group can be opened or closed by hand.
 // In an open group the items are numbered 1.1, 1.2; the first one not done is the one in progress.
 // `wanted` is where an off-path notice sends the candidate back to: an item, or a group (its item in progress).
-export function ProjectMap({ map, done, wanted, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; wanted?: string | null; className?: string } & Record<`data-${string}`, string | undefined>) {
+// While Ivy walks through the brief the map fills a group at a time: `fresh` is the group that has just landed,
+// which comes in with a short fade and is the one open.
+export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; wanted?: string | null; fresh?: string | null; className?: string } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
   const groupDone = (g: MapGroup) => g.items.every((it) => done[it.id])
@@ -19,7 +21,7 @@ export function ProjectMap({ map, done, wanted, className = '', ...rest }: { map
   // What the candidate opened or closed by hand; it is forgotten when the work moves to another group.
   const [picked, setPicked] = useState<Record<string, boolean>>({})
   useEffect(() => setPicked({}), [current?.id])
-  const isOpen = (g: MapGroup) => picked[g.id] ?? (g.id === current?.id || g.id === wantedGroup?.id)
+  const isOpen = (g: MapGroup) => picked[g.id] ?? (fresh ? g.id === fresh : g.id === current?.id || g.id === wantedGroup?.id)
 
   return (
     <div data-map className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
@@ -48,7 +50,7 @@ export function ProjectMap({ map, done, wanted, className = '', ...rest }: { map
           const got = g.items.filter((it) => done[it.id]).length
           const now = nowOf(g)
           return (
-            <li key={g.id} data-group={g.id} data-state={finished ? 'done' : here ? 'now' : 'ahead'} className="border-t border-[var(--tsr-border-subtle)] first:border-t-0">
+            <li key={g.id} data-group={g.id} data-state={finished ? 'done' : here ? 'now' : 'ahead'} className={`border-t border-[var(--tsr-border-subtle)] first:border-t-0 ${g.id === fresh ? 'map-land' : ''}`}>
               <button type="button" aria-expanded={open} onClick={() => setPicked((p) => ({ ...p, [g.id]: !open }))} className="flex h-8 w-full items-center gap-2 px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)]">
                 <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${finished ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : here ? 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
                   {finished ? <Fa name="o-check" size={10} /> : gi + 1}

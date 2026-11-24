@@ -72,6 +72,8 @@ type Props = {
   onOffPath?: (slip: Slip) => void
   // What the session shows for it: a strip across the top of the open pane.
   guard?: ReactNode
+  // The walkthrough of the brief: the README sections in focus, and how the candidate says they have read them.
+  brief?: { sections: string[]; onConfirm?: () => void } | null
 }
 
 // A step off the path. `unknown` is a command the project does not have (with the closest one that it does, if
@@ -198,7 +200,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -904,7 +906,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     if (!f) return <div className="flex flex-1 items-center justify-center text-[var(--tsr-text-subtle)]">Nothing open</div>
     const crumbs = f.name.split('/')
     const sym = symbols(f)
-    const rendered = f.language === 'markdown' && !mdSource.has(f.name)
+    // While Ivy walks through the brief the README shows as a page, whatever the candidate had picked.
+    const walking = brief && f.name === 'README.md' ? brief : null
+    const rendered = f.language === 'markdown' && (!!walking || !mdSource.has(f.name))
     const here = isSide ? sym[0] : [...sym].reverse().find((s) => s.line <= pos.line) ?? sym[0]
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -959,7 +963,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
         {rendered && (
           <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-[780px] px-5 py-3">
-              <OpenFile.Provider value={open}><Markdown source={f.value} /></OpenFile.Provider>
+              <OpenFile.Provider value={open}><Markdown source={f.value} focus={walking?.sections} onConfirm={walking?.onConfirm} /></OpenFile.Provider>
             </div>
           </div>
         )}
