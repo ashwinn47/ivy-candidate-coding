@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Setup, type SetupAt } from '../Setup'
+import { Setup, type SetupAt, type SetupVariant } from '../Setup'
 import { Phone } from '../Phone'
 import { PermissionHelp, type Browser } from '../PermissionHelp'
 import { Row, Sheet } from './kit'
@@ -12,11 +12,12 @@ const meta = { title: 'Candidate app/Set-up', parameters: { layout: 'fullscreen'
 export default meta
 type Story = StoryObj
 
-const at = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => ({
+const at = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => frame(name, 'column', start, ...steps)
+const frame = (name: string, variant: SetupVariant, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => ({
   name,
   render: () => (
     <div className="relative h-screen">
-      <Setup start={start} browser="chromium" onDone={() => {}} />
+      <Setup start={start} variant={variant} browser="chromium" onDone={() => {}} />
     </div>
   ),
   ...(steps.length ? { play: act(...steps) } : {}),
@@ -35,6 +36,36 @@ export const CamAsk = at('Camera: Ivy says what to press', { step: 'camera', mic
 export const CamBlocked = at('Camera: blocked, with how to turn it on', { step: 'camera', mic: 'heard', cam: 'blocked' })
 export const CamOn = at('Camera: I can see you', { step: 'camera', mic: 'heard', cam: 'on' })
 export const Ready = at('All set', { step: 'ready', mic: 'heard', cam: 'on' })
+
+// The second layout (v86): one half of the screen for what there is to see and set, the other for the conversation.
+// In the app the S key shows a switch between the two layouts.
+const half = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => frame(`Split: ${name}`, 'split', start, ...steps)
+export const SplitWelcome = half('welcome')
+export const SplitSound = half('sound, with the speaker setting beside it', { step: 'sound' })
+export const SplitMicAsk = half('microphone asked', { step: 'mic' })
+export const SplitMicBlocked = half('microphone blocked', { step: 'mic', mic: 'blocked' })
+export const SplitMicListen = half('say a few words', { step: 'mic', mic: 'listen' })
+export const SplitCamOn = half('camera on', { step: 'camera', mic: 'heard', cam: 'on' })
+export const SplitReady = half('all set', { step: 'ready', mic: 'heard', cam: 'on' })
+export const SplitPhone: Story = {
+  name: 'Split: on a phone, the halves stack',
+  parameters: { layout: 'centered' },
+  render: () => (
+    <div className="split-phone relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
+      <Setup start={{ step: 'sound' }} variant="split" onDone={() => {}} />
+    </div>
+  ),
+}
+// The switch itself: the real set-up with the S key pressed.
+export const TheSwitch: Story = {
+  name: 'The S switch between the two layouts',
+  render: () => (
+    <div className="relative h-screen">
+      <Setup onDone={() => {}} />
+    </div>
+  ),
+  play: act({ wait: 800, key: 's' }),
+}
 
 // How to turn a blocked device on, in pictures (v83). The control is in a different place in each browser, so
 // there is a pair of pictures for each; the set-up shows the pair for the candidate's own browser.
@@ -70,7 +101,7 @@ export const PhoneBlocked: Story = {
   parameters: { layout: 'centered' },
   render: () => (
     <div className="relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
-      <Setup start={{ step: 'mic', mic: 'blocked' }} browser="ios" onDone={() => {}} />
+      <Setup start={{ step: 'mic', mic: 'blocked' }} variant="column" browser="ios" onDone={() => {}} />
     </div>
   ),
 }
@@ -81,7 +112,7 @@ const phone = (name: string, start: Partial<SetupAt>): Story => ({
   parameters: { layout: 'centered' },
   render: () => (
     <div className="relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
-      <Setup start={start} onDone={() => {}} />
+      <Setup start={start} variant="column" onDone={() => {}} />
     </div>
   ),
 })

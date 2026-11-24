@@ -148,6 +148,11 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
 - **On a phone** the same set-up runs in its one column (Ivy's line drops from H1 to H2). After it the candidate gets the page that sends the coding part to a laptop, which now says their devices work on the phone.
 - With `?demo` the played candidate goes through the set-up on their own.
 
+- **Two layouts, switched with S (v86).** Press S during the set-up for a floating switch (S or Escape hides it); the choice is remembered, and `?setup=split` or `?setup=column` in the address picks one.
+  - **Conversation only** (`column`): the one column described above.
+  - **Visuals and conversation** (`split`): one half of the screen is what there is to see and to set (the three checks along the top, then the one in hand: a sign of the device, the level, the candidate's picture, its device field, or the pictures of how to unblock it), the other half is the conversation with Ivy as a thread, her line typed at its end and the candidate's answers in it, with what can be answered now at its foot. In this layout the device field for the step in hand is always there, not only when something goes wrong. Under 768 wide the halves stack.
+  - Switching part way keeps where the set-up is.
+
 My choices, not from the review: the two notes as the sound check (Ivy's own voice is off unless the presenter's bar turns it on, so "can you hear me" needs a sound of its own); a voice counts as heard after about 0.4 seconds of level, and only once she has finished asking; "I can see you clearly" is said as soon as the camera gives a picture, without looking at it; consent is asked on the first screen; on a phone the candidate is sent to a laptop after the set-up, which means doing the set-up again there.
 
 ## Ivy as an agent (v81)
@@ -226,7 +231,7 @@ My choices, not from the review: running the tests is blocked until the app has 
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 161 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 170 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -245,7 +250,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
-  - Candidate app, Set-up (v82, v83), 20 stories, among them the blocked pictures for all five browsers: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
+  - Candidate app, Set-up (v82, v83, v86), 29 stories, among them the blocked pictures for all five browsers, the split layout at each step and the S switch: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
   - Candidate app, Ivy and the end page (v77, Ivy as an agent in v81), 6 stories: her mark in its three states and four sizes, her box beside the workspace, and the end page with every test passing, some passing, and never run.
   - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
