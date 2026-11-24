@@ -104,6 +104,9 @@ const mmss = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:$
 // played too, so the whole session records as a video.
 // The presenter's bar stays open when Previous opens the session again.
 let barOpen = false
+// Whether the played candidate leaves the path on the way (a wrong command, a step too early), so the off-path
+// handling can be seen and shown. The presenter's bar has the switch; it too stays as set when Previous reopens.
+let offPathOn = true
 // The session can open at any step of the flow (see FLOW): the state a candidate would have reached by then
 // is put in place. The flow control's Previous uses it, and so do `?at=task` and `?at=wrap`.
 const filesAt = (step: number): File[] => {
@@ -254,6 +257,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const setBar = (f: (v: boolean) => boolean) => setBarState((v) => (barOpen = f(v)))
   const barRef = useRef(false)
   barRef.current = bar
+  const [detours, setDetoursState] = useState(offPathOn)
+  const setDetours = (v: boolean) => (setDetoursState(v), (offPathOn = v))
   const [muted, setMutedState] = useState(isMuted())
   const [paused, setPausedState] = useState(isPaused())
   const pause = (v: boolean) => (setPaused(v), setPausedState(v))
@@ -410,27 +415,32 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     return doRunRef.current()
   }
   // A command in Terminal 1, a key at a time, then Enter.
-  const typeCmd = async (cmd: string) => {
+  const typeRaw = async (cmd: string) => {
+    await openTab(TERMINAL)
+    await pointAt(document.getElementById(`term-${TERMINAL}`), 500)
+    setPtrClick((n) => n + 1)
+    await pace(400)
+    for (let n = 1; n <= cmd.length; n++) {
+      hand.current?.typeCmd(cmd.slice(0, n))
+      await pace(70 + Math.random() * 60)
+    }
+    await pace(500)
+    hand.current?.typeCmd('')
+    script.current?.(cmd)
+  }
+  // One played move: nothing else starts while it runs, and the pointer goes when it is over.
+  const played = async (move: () => Promise<void>) => {
     if (actingRef.current) return
     setActing(true)
     try {
-      await openTab(TERMINAL)
-      await pointAt(document.getElementById(`term-${TERMINAL}`), 500)
-      setPtrClick((n) => n + 1)
-      await pace(400)
-      for (let n = 1; n <= cmd.length; n++) {
-        hand.current?.typeCmd(cmd.slice(0, n))
-        await pace(70 + Math.random() * 60)
-      }
-      await pace(500)
-      hand.current?.typeCmd('')
-      script.current?.(cmd)
+      await move()
     } finally {
       hurry.current = false
       setActing(false)
       setPtr(null)
     }
   }
+  const typeCmd = (cmd: string) => played(() => typeRaw(cmd))
   // The candidate reads the ticket in the README: the file opens, scrolls to the ticket, the pointer follows the text.
   const readTicket = async (i: number) => {
     await openTab('README.md')
@@ -616,7 +626,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const stale = !!last && last.code !== codeOf(files)
   const doRunRef = useRef(doRun)
   doRunRef.current = doRun
-  const offPathRef = useRef<(kind: 'needs-run' | 'edit-early') => void>(() => {})
+  const offPathRef = useRef<(kind: 'needs-run' | 'needs-dev' | 'edit-early') => void>(() => {})
   const sayOpenRef = useRef<() => void>(() => {})
   const askSubmit = useCallback(async () => {
     // No run yet: Submit is stopped, and the candidate is told to run the tests first.
@@ -1094,6 +1104,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         add('event', `Moved on to ticket ${i + 1} · ${TASKS[i].title}`, 'ok')
         await pace(900)
       }
+      if (detours && i === 1) await submitTooSoon()
+      if (!alive.current) return
       await readTicket(i)
       if (!alive.current) return
       await tryPreview(i, false)
@@ -1123,6 +1135,70 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     }
   }
   const fixTicket = (i: number) => void playTicket(i)
+  // Off the path, played. With the switch on in the presenter's bar, the candidate goes wrong on the way to each of
+  // the first steps, so what the app does about it is on screen: the hint in the terminal, the strip, the step lit
+  // in Progress, the note in the thread and Ivy's line. Then they take the strip's own way back.
+  // Time for Ivy to say her line about it (Speed up cuts it short).
+  const hearIvy = async () => {
+    await pace(900)
+    const t0 = Date.now()
+    while (alive.current && !hurry.current && ivyRef.current === 'speaking' && Date.now() - t0 < 12000) await wait(200)
+    await pace(700)
+  }
+  // The strip's action, pressed: Show me puts the command on the prompt, and the candidate runs it.
+  const takeTheWayBack = async (cmd?: string) => {
+    await press(find('[data-act="back-on-path"]'))
+    if (!cmd) return
+    setActive(TERMINAL)
+    hand.current?.typeCmd(cmd)
+    await pace(1200)
+    hand.current?.typeCmd('')
+    script.current?.(cmd)
+  }
+  // Install: a slip (the terminal's hint is enough), then a second one (now the strip and Ivy), then Show me.
+  const playInstall = () =>
+    !detours
+      ? typeCmd('npm install')
+      : played(async () => {
+          await typeRaw('npm instal')
+          await pace(2400)
+          await typeRaw('npm run install')
+          await hearIvy()
+          await takeTheWayBack('npm install')
+        })
+  // Start the app: Run tests pressed a step too early. It is stopped, and says which step is missing.
+  const playDev = () =>
+    !detours
+      ? typeCmd('npm run dev')
+      : played(async () => {
+          await press(find('[data-act="run"]'))
+          offPathRef.current('needs-dev')
+          await hearIvy()
+          await takeTheWayBack('npm run dev')
+        })
+  // Run the tests: Submit pressed before any run. It is stopped; the strip's action runs the tests.
+  const playFirstRun = () =>
+    !detours
+      ? playRun()
+      : played(async () => {
+          await press(find('[data-act="submit"]'))
+          offPathRef.current('needs-run')
+          await hearIvy()
+          await takeTheWayBack()
+          hurry.current = false
+          await doRunRef.current()
+        })
+  // Ticket 2: Submit pressed with tickets still open. It is allowed; the dialog lists them and the candidate
+  // goes back to work.
+  const submitTooSoon = async () => {
+    await press(find('[data-act="submit"]'))
+    await askSubmit()
+    await hearIvy()
+    await pace(1200)
+    await press(find('[data-act="keep-working"]'))
+    setConfirm(false)
+    await pace(700)
+  }
   const playRun = async () => {
     if (actingRef.current) return
     setActing(true)
@@ -1176,11 +1252,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
       if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
       if (confirm) return { at: 11, next: 'Confirm submit', go: () => submit() }
-      if (!installed) return { at: 5, next: 'Install', go: () => void typeCmd('npm install') }
-      if (!devRunning) return { at: 6, next: 'Start the app', go: () => void typeCmd('npm run dev') }
-      if (!run) return { at: 7, next: 'Run the tests', go: () => void playRun() }
+      // With the off-path switch on, each of these goes wrong first and comes back by the strip.
+      if (!installed) return { at: 5, next: detours ? 'Install, after two wrong commands' : 'Install', go: () => void playInstall() }
+      if (!devRunning) return { at: 6, next: detours ? 'Start the app, after Run tests too early' : 'Start the app', go: () => void playDev() }
+      if (!run) return { at: 7, next: detours ? 'Run the tests, after Submit too early' : 'Run the tests', go: () => void playFirstRun() }
       const i = TASKS.findIndex((_t, k) => !taskPass(run, k))
-      if (i >= 0) return { at: 8 + i, next: `Fix ticket ${i + 1}`, go: () => (stopSpeaking(), fixTicket(i)) }
+      if (i >= 0) return { at: 8 + i, next: detours && i === 1 ? 'Fix ticket 2, after Submit with tickets open' : `Fix ticket ${i + 1}`, go: () => (stopSpeaking(), fixTicket(i)) }
       return { at: 11, next: 'Submit', go: () => (stopSpeaking(), void playSubmit()) }
     }
     if (phase === 'wrap') return { at: 12, next: ivy === 'listening' ? 'Answer' : 'Skip to the answer', go: () => (ivy === 'listening' ? listenResolve.current?.(demoAnswerRef.current) : stopSpeaking()) }
@@ -1207,6 +1284,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           </button>
           <button type="button" onClick={() => pause(!paused)} title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} className={`glass-btn ${paused ? 'is-on' : ''}`}>
             <Fa name={paused ? 'o-play' : 'o-pause'} size={16} />
+          </button>
+          {/* Off the path: whether the played candidate goes wrong on the way, to show what the app does about it. */}
+          <button type="button" data-off-path={detours ? 'on' : 'off'} onClick={() => setDetours(!detours)} title={detours ? 'Off-path moments: on. The played candidate goes wrong first' : 'Off-path moments: off. The played candidate stays on the path'} aria-label="Off-path moments" aria-pressed={detours} className={`glass-btn ${detours ? 'is-on' : ''}`}>
+            <Fa name="o-arrows-right-left" size={16} />
           </button>
           <span className="glass-rule" />
           <button type="button" onClick={back} disabled={!canBack} title={!canBack ? 'First step' : inSetup ? `Previous: ${setupStep.prev} (p)` : backTo === at ? `Start ${FLOW[at]} again (p)` : `Previous: ${FLOW[backTo]} (p)`} aria-label="Previous step" className="glass-btn">
@@ -1497,7 +1578,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 <TsrButton data-act="confirm-submit" onClick={submit}>
                   Submit anyway
                 </TsrButton>
-                <TsrButton type="primary" onClick={() => setConfirm(false)}>
+                <TsrButton type="primary" data-act="keep-working" onClick={() => setConfirm(false)}>
                   Keep working
                 </TsrButton>
               </>

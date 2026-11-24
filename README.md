@@ -230,6 +230,17 @@ What the candidate gets, the same four things each time:
 
 The strip goes away when the missing step is done, or when it is dismissed.
 
+**Seeing it and showing it (v94).** The played candidate goes off the path on the way, so the handling can be watched from the presenter's bar (press v, then Next):
+
+| Step in the bar | What the played candidate does first | What shows |
+|---|---|---|
+| Install | Types `npm instal`, then `npm run install` | The hint after the first; after the second the strip, the step lit in Progress, the note and Ivy. Then Show me, and the real command runs. |
+| Start the app | Presses Run tests | Stopped: "Start the app first". Then Show me. |
+| Run the tests | Presses Submit | Stopped: "Run the tests first". Then the strip's Run tests. |
+| Ticket 2 | Presses Submit with two tickets open | The dialog lists them, Ivy says so, and the candidate presses Keep working. |
+
+The bar has a switch for this, third from the left (two arrows): on, the candidate goes wrong first; off, they stay on the path. It is on to begin with and stays as set. Next's tooltip says which it will be ("Install, after two wrong commands"). Changing code before the first test run is not in the played flow; it can be tried by hand. The recorded `?demo` run stays on the path.
+
 Where it lives: the workspace reports a `Slip` through `onOffPath` and shows what the session passes as `guard` (`src/Workspace.tsx`); the session decides (`offPath`, `backOnPath`, `PATH_SAY` in `src/Session.tsx`). Run tests and Submit used to be greyed out with no reason while a step was missing; they can now be pressed, and say which step.
 
 My choices, not from the review: running the tests is blocked until the app has been started (the steps put seeing the app first); a slip is only spoken about the second time; Submit with open tickets is allowed.
