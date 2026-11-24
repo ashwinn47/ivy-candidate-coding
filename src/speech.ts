@@ -1,11 +1,52 @@
 // Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server. Sarah, a warm female voice.
-// Without a key, or if a call fails, the browser's own voice speaks. Captions are paced to the clip when there
-// is one, and to the text's reading time otherwise, so a line never flashes past.
+// Without a key, or if a call fails, the browser's own voice speaks. Her words are typed as she says them: a word
+// shows at the moment she starts it. With an ElevenLabs clip the moments are the engine's own timings; otherwise
+// they are worked out from the words and stretched over the clip, or over the text's reading time.
 const VOICE = 'EXAVITQu4vr4xnSDxMaL' // ElevenLabs "Sarah"
 let audio: HTMLAudioElement | null = null
 let turn = 0
 let elevenOff = false
-const clips = new Map<string, Promise<string | null>>()
+// A clip and when each word starts in it. `at` is in seconds; null when the engine gave no timings.
+type Clip = { url: string; marks: Mark[] | null }
+// A word of the line: `upto` is where it ends in the text, `at` when she starts saying it.
+type Mark = { upto: number; at: number }
+const clips = new Map<string, Promise<Clip | null>>()
+
+// When each word starts, from the engine's timing of every character. Words are matched by their order, so a
+// character the engine wrote differently does not matter; if the word counts differ the timings are not used.
+function timedMarks(text: string, chars: unknown, starts: unknown): Mark[] | null {
+  if (!Array.isArray(chars) || !Array.isArray(starts) || chars.length !== starts.length) return null
+  const at: number[] = []
+  let inWord = false
+  chars.forEach((c, i) => {
+    const gap = typeof c !== 'string' || !c.trim()
+    if (!gap && !inWord) at.push(Number(starts[i]) || 0)
+    inWord = !gap
+  })
+  const ends = [...text.matchAll(/\S+/g)].map((m) => m.index + m[0].length)
+  return ends.length && at.length === ends.length ? ends.map((upto, i) => ({ upto, at: at[i] })) : null
+}
+// Without timings: each word takes time by its length, and she rests after a comma and longer after a full stop.
+// `at` here is the share of the whole line (0 to 1) that has gone by when the word starts.
+function guessMarks(text: string): Mark[] {
+  const words = [...text.matchAll(/\S+/g)]
+  let sum = 0
+  const marks = words.map((m) => {
+    const at = sum
+    sum += m[0].length + 1 + (/[.!?…]["')\]]*$/.test(m[0]) ? 9 : /[,;:]$/.test(m[0]) ? 4 : 0)
+    return { upto: m.index + m[0].length, at }
+  })
+  return marks.map((m) => ({ ...m, at: m.at / (sum || 1) }))
+}
+// How much of the line shows at a moment: up to the end of the last word she has started.
+const shownAt = (marks: Mark[], t: number) => {
+  let upto = 0
+  for (const m of marks) {
+    if (m.at > t) break
+    upto = m.upto
+  }
+  return upto
+}
 
 const readingMs = (text: string) => Math.max(1400, (text.split(/\s+/).length / 2.7) * 1000 + 500)
 
@@ -19,7 +60,7 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
 }
 
 // Fetches a clip once per line; the next line is asked for while this one plays.
-function clip(text: string): Promise<string | null> {
+function clip(text: string): Promise<Clip | null> {
   if (elevenOff) return Promise.resolve(null)
   const got = clips.get(text)
   if (got) return got
@@ -28,7 +69,14 @@ function clip(text: string): Promise<string | null> {
       // No engine, or the engine refuses (out of credits, bad key): stop asking and use the browser voice.
       if (r.status === 503 || r.status === 502) elevenOff = true
       if (!r.ok) throw new Error(`tts ${r.status}`)
-      return URL.createObjectURL(await r.blob())
+      // ElevenLabs answers with the sound and the time of every character; Azure with the sound alone.
+      if ((r.headers.get('content-type') ?? '').includes('json')) {
+        const j = (await r.json()) as { audio?: string; chars?: unknown; starts?: unknown }
+        if (!j.audio) throw new Error('tts: no sound')
+        const bytes = Uint8Array.from(atob(j.audio), (c) => c.charCodeAt(0))
+        return { url: URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })), marks: timedMarks(text, j.chars, j.starts) }
+      }
+      return { url: URL.createObjectURL(await r.blob()), marks: null }
     })
     .catch(() => null)
   clips.set(text, p)
@@ -107,14 +155,23 @@ export function speak(text: string, onWord?: (upto: number) => void): Promise<vo
       onWord?.(text.length)
       resolve()
     }
-    // Captions follow the clip itself: the words shown are the share of the audio already played, so a stall
-    // in playback holds the caption and nothing runs ahead of the voice.
+    // The words follow the clip itself: a word shows when the clip reaches the moment she starts it, so a stall in
+    // playback holds the text and nothing runs ahead of the voice. Nothing shows before her first word.
+    const guess = guessMarks(text)
+    let timed: Mark[] | null = null
+    let last = -1
+    const show = (upto: number) => {
+      if (upto === last) return
+      last = upto
+      onWord?.(upto)
+    }
     const followAudio = () => {
       const a = audio
       if (mine !== turn) return finish()
       if (!a || done) return
-      const k = a.duration ? Math.min(1, (a.currentTime + 0.25) / a.duration) : 0
-      onWord?.(Math.round(k * text.length))
+      // A frame's head start, so the word is on screen as its first sound is heard.
+      const t = a.currentTime + 0.05
+      show(timed ? shownAt(timed, t) : a.duration ? shownAt(guess, t / a.duration) : 0)
       raf = requestAnimationFrame(followAudio)
     }
     // No clip, or it could not play: the browser voice, with captions on reading time. Runs once at most.
@@ -155,27 +212,28 @@ export function speak(text: string, onWord?: (upto: number) => void): Promise<vo
           synth?.cancel()
         },
         resume: () => {
-          if (mine === turn && !done) utter(text.lastIndexOf(' ', shown) + 1)
+          // `shown` ends on a whole word, so the rest of the line starts at the next one.
+          if (mine === turn && !done) utter(shown)
         },
       }
       if (!paused) utter(0)
       const step = () => {
         if (mine !== turn || done) return finish()
         const gone = tick() - t0
-        const k = Math.min(1, gone / Math.max(1, total - 400))
-        shown = Math.round(k * text.length)
-        onWord?.(shown)
+        shown = shownAt(guess, Math.min(1, gone / Math.max(1, total - 400)))
+        show(shown)
         // The browser voice sometimes never reports its end; past 2.5 reading times the line counts as said.
         if ((spoken || gone >= total * 2.5) && gone >= total) return finish()
         raf = requestAnimationFrame(step)
       }
       step()
     }
-    clip(text).then(async (url) => {
+    clip(text).then(async (c) => {
       await whenRunning()
       if (mine !== turn) return finish()
-      if (!url) return browser()
-      const a = new Audio(url)
+      if (!c) return browser()
+      timed = c.marks
+      const a = new Audio(c.url)
       a.volume = muted ? 0 : 1
       audio = a
       a.onplaying = () => {

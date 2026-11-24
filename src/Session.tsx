@@ -252,7 +252,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
 
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
 
-  // Ivy says a line: the text streams in with the voice, and stays in the thread when done.
+  // Ivy says a line: each word is typed as she says it, and the line stays in the thread when done.
   const sayNow = useCallback(async (text: string) => {
     if (!alive.current || skip.current) return
     setIvy('speaking')
@@ -1118,7 +1118,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     </Msg>
                   ),
                 )}
-                {(ivy === 'speaking' || caption) && (
+                {/* Ivy's line as she says it: it opens with her first word and grows a word at a time with her voice. */}
+                {caption && (
                   <Msg who="ivy" t={clock()}>
                     <span className="caret">{caption}</span>
                   </Msg>

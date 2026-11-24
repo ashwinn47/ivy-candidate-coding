@@ -2,7 +2,8 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server. Two engines: ElevenLabs
+// Ivy's voice in local dev: /api/tts turns a line into mp3 with the key kept on the server (ElevenLabs also gives
+// the moment each character is said, sent on as JSON beside the sound). Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
 // Without either the route answers 503 and the browser's own voice speaks instead.
 const ELEVEN_MODEL = 'eleven_flash_v2_5'
@@ -35,9 +36,10 @@ function tts(env: Record<string, string>): Plugin {
             res.statusCode = 400
             return res.end('Bad request')
           }
-          r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+          // With timestamps: the sound and the moment every character is said, so the words can be typed as spoken.
+          r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
             method: 'POST',
-            headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+            headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json' },
             body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
           })
         } else {
@@ -51,6 +53,11 @@ function tts(env: Record<string, string>): Plugin {
         if (!r.ok) {
           res.statusCode = 502
           return res.end(`${engine === 'elevenlabs' ? 'ElevenLabs' : 'Azure Speech'} error ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`)
+        }
+        if (engine === 'elevenlabs') {
+          const j = (await r.json()) as { audio_base64?: string; alignment?: { characters?: string[]; character_start_times_seconds?: number[] } }
+          res.setHeader('content-type', 'application/json')
+          return res.end(JSON.stringify({ audio: j.audio_base64, chars: j.alignment?.characters, starts: j.alignment?.character_start_times_seconds }))
         }
         res.setHeader('content-type', 'audio/mpeg')
         res.end(Buffer.from(await r.arrayBuffer()))

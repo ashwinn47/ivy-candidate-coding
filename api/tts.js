@@ -19,16 +19,19 @@ export async function POST(request) {
   if (!text || text.length > 2000) return new Response('Bad request', { status: 400 })
   if (e === 'elevenlabs') {
     if (!voiceId || !/^[A-Za-z0-9]{10,40}$/.test(voiceId)) return new Response('Bad request', { status: 400 })
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+    // With timestamps: the sound and the moment every character is said, so the words can be typed as spoken.
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
-      headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
     })
     if (!r.ok) {
       const detail = await r.json().catch(() => null)
       return new Response(`ElevenLabs error ${r.status}: ${detail?.detail?.message ?? detail?.detail?.status ?? 'unknown'}`, { status: 502 })
     }
-    return new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } })
+    const j = await r.json().catch(() => null)
+    if (!j?.audio_base64) return new Response('ElevenLabs error: no sound', { status: 502 })
+    return Response.json({ audio: j.audio_base64, chars: j.alignment?.characters, starts: j.alignment?.character_start_times_seconds }, { headers: { 'cache-control': 'no-store' } })
   }
   const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${AZURE_VOICE}"><prosody rate="+4%">${xml(text)}</prosody></voice></speak>`
   const r = await fetch(`https://${process.env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {

@@ -114,6 +114,17 @@ Ivy's walkthrough line about the call now says to raise a hand instead of typing
 
 Ivy is muted by default on every load: her lines still run at speaking pace and show in the chat, and her tile still shows the speech border, but there is no sound. The only way to turn the sound on is the mute control in the presenter's bar (press v). The choice holds until the page is reloaded.
 
+## Words typed as Ivy says them (v75)
+
+From the 20 November review: text must be typed as Ivy speaks, not after she has spoken.
+
+- A word shows in the chat at the moment she starts saying it, whole. The line never stops in the middle of a word.
+- Her line opens with her first word. There is no empty bubble while the clip is on its way.
+- With ElevenLabs the moments are the engine's own: `/api/tts` asks for the clip with timestamps and sends the sound and the time of every character as JSON (`vite.config.ts`, `api/tts.js`); `timedMarks` in `src/speech.ts` turns them into one moment per word.
+- With Azure, the browser voice, or sound off, the moments are worked out from the words (`guessMarks`): a word takes time by its length, with a rest after a comma and a longer one after a full stop, stretched over the clip or over the reading time.
+
+Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
+
 ## Storybook (v74)
 
 The components the app is built from have a Storybook, so they can be looked at and tried one by one, in light and dark.
