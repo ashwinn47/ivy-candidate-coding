@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { IvyMark, VoiceBars } from './Ivy'
-import { LiveTimer, PAGE_HEADER, PageHeader, VideoTile, avatarSize } from './RealTime'
+import { LiveTimer, PAGE_HEADER, PageHeader } from './RealTime'
 import { Body, Heading, sections } from './Markdown'
 import { CANDIDATE, COMPANY, ROLE, STARTER } from './task'
 
-// The session opens as a call. Ivy is on video in the middle of the screen, the candidate's own camera sits in
-// the corner, and they talk: Ivy's words run in the chat beside her, and the candidate answers there. When the
-// conversation turns to the code, Ivy's tile moves up to the corner and the brief takes the middle; when the
-// workspace comes up, her tile shrinks into her place in the channel on the right, so she is on screen the whole
-// way from the first hello to the first line of code.
+// The session opens as a call. Ivy's words stand in large type on the stage, with her mark over them; the
+// candidate's own picture is not on the stage. It sits in the chat beside it, at the foot of the channel, in the
+// same place and at the same size it has beside the workspace, so it never moves from the first hello to the
+// first line of code.
 //
 // The brief is the project's README, and nothing else: objective, tasks, checklist, how to start, guidelines,
 // test data and files all live in that one file. Ivy walks through it in the middle of the screen. What shows,
@@ -31,49 +30,13 @@ const ORDER = SECTIONS.map((s) => s.id)
 
 type Box = { left: number; top: number; width: number; height: number; go: boolean }
 
-// Where the two tiles of the call sit. Neither floats over anything: each has a place of its own in the layout.
-// On the call: Ivy fills the stage, and the candidate's own picture sits over the bottom right corner of her
-// tile; her words run in the chat beside the stage. From the workspace on: both small, side by side at the foot of the
-// channel, under Progress and over the controls, exactly where the call sits once the workspace is up (the channel is 328 wide, 300 on a
-// narrow window; its header is as high as the workspace's top strip, 45; the tiles share its width with 12 around and 8 between), so nothing moves
-// when the workspace comes up.
-type IvyMode = 'call' | 'dock'
 const HEADER = PAGE_HEADER
-// The controls row at the foot of the channel.
-const CONTROLS = 52
 type Rect = { left: number; top: number; right: number; width: number; height: number }
-type TileBox = { left: number; top: number; width: number; height: number; radius: number }
-const TILE = 172 / 284
 // The channel's width follows the same rule as its CSS (`max-[1000px]:w-[300px]`, that is, under 1000 wide).
 export const chatWidth = () => (window.innerWidth < 1000 ? 300 : 328)
-function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: TileBox } {
-  if (mode === 'dock') {
-    const chat = chatWidth()
-    // The candidate's tile is as wide as the chat, 12 in from each side, in the tile's own shape.
-    const w = chat - 1 - 24
-    const left = R.right - chat + 1 + 12
-    // The tiles sit at the foot of the channel, 12 over its controls row (52 high).
-    const h = w * TILE
-    const top = R.top + R.height - CONTROLS - 12 - h
-    // Beside the workspace the candidate's picture is the only tile there, at the left of the row.
-    return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left, top, width: w, height: h, radius: 8 } }
-  }
-  // The call: the Tessera Page Header across the top (60). Under it there is no picture of Ivy. Her words stand
-  // in large type on the left with her mark over them, and the candidate's own picture is on the right at a size
-  // they can see themselves in, in the shape of their camera's picture (`cam`, height over width). Ivy is the
-  // smaller of the two; what she says is the biggest thing on the screen.
-  const gutter = 48
-  const sw = Math.max(240, Math.min(420, R.width * 0.3))
-  const sh = Math.min(R.height - HEADER - gutter * 2, sw * cam)
-  const top = R.top + HEADER + (R.height - HEADER - sh) / 2
-  const self = { left: R.left + R.width - gutter - sw, top, width: sw, height: sh, radius: 8 }
-  return { ivy: self, self }
-}
-// The room the candidate's picture takes on the right of the call, for the words to keep clear of.
-const selfRoom = (width: number) => Math.max(240, Math.min(420, width * 0.3)) + 48 + 40
 
 // `line` is what Ivy is saying, as far as she has got, or the last thing she said.
-export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, line = '' }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; line?: string }) {
+export function Stage({ cue, ivy, handoff, clock, line = '' }: { cue: Cue | null; ivy: IvyState; handoff?: boolean; clock?: string; line?: string }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -103,9 +66,8 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
   const cardRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  // Ivy's tile follows the cue at once (it starts to move as the brief fades in), and the size of the stage.
-  // Once the conversation turns to the brief the call takes its place for the rest of the session.
-  const mode: IvyMode = handoff || cue?.section === 'workspace' || cue?.section === 'readme' ? 'dock' : 'call'
+  // The call gives way at once when the conversation turns to the brief.
+  const mode: 'call' | 'dock' = handoff || cue?.section === 'workspace' || cue?.section === 'readme' ? 'dock' : 'call'
   const [R, setR] = useState<Rect | null>(null)
   useLayoutEffect(() => {
     const el = rootRef.current
@@ -120,15 +82,6 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
     window.addEventListener('resize', read)
     return () => (ro.disconnect(), window.removeEventListener('resize', read))
   }, [])
-  // The shape of the candidate's camera picture, height over width: from the stream once it is there, else the
-  // Tessera tile's 284 by 172.
-  const [cam, setCam] = useState(TILE)
-  useEffect(() => {
-    const st = stream?.getVideoTracks()[0]?.getSettings()
-    if (st?.width && st?.height) setCam(st.height / st.width)
-    else if (st?.aspectRatio) setCam(1 / st.aspectRatio)
-  }, [stream])
-  const boxes = R ? callBoxes(mode, R, cam) : null
   const [cardH, setCardH] = useState<number | null>(null)
   const viewKey = JSON.stringify(view)
   const zoomOut = view?.readme === 'all'
@@ -183,9 +136,9 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
         <span className={`ivy-ambient left-[4%] top-[18%] h-[46%] w-[38%] bg-[var(--tsr-bg-accent-elevated)] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
         <span className={`ivy-ambient bottom-[6%] left-[30%] h-[40%] w-[34%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
         {/* Ivy stays where she is: her mark hangs at a fixed height, a third of the way down the stage, and her
-            line grows down from there, so nothing moves as the words are typed, when a line is longer than the
-            last, or when the candidate's picture arrives. */}
-        <div className="relative flex h-full flex-col justify-start pl-12" style={{ paddingTop: R ? Math.round(HEADER + (R.height - HEADER) * 0.34) : HEADER + 280, paddingRight: R ? selfRoom(R.width) : 0 }}>
+            line grows down from there, so nothing moves as the words are typed or when a line is longer than
+            the last. */}
+        <div className="relative flex h-full flex-col justify-start px-12" style={{ paddingTop: R ? Math.round(HEADER + (R.height - HEADER) * 0.34) : HEADER + 280 }}>
           <div className="mb-5 flex items-center gap-3">
             <IvyMark size={44} state={ivy} />
             <span className="flex flex-col">
@@ -197,23 +150,6 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
           <p data-ivy-line className={`t-h1 max-w-[720px] text-[var(--tsr-text-primary)] ${ivy === 'speaking' ? 'caret' : ''}`}>{line}</p>
         </div>
       </div>
-      {/* The candidate's own Video Tile: on the right of the call, then in its own place beside Ivy's box at the
-          foot of the channel. Camera off shows the avatar with their initials. */}
-      {boxes && (
-        <VideoTile
-          on={!!stream}
-          data-self-tile={mode}
-          name={CANDIDATE.name}
-          mic={micOn ? 'on' : 'off'}
-          hand={hand}
-          initials={CANDIDATE.initials}
-          avatarPx={avatarSize(boxes.self.height)}
-          className={`ivy-tile fixed z-30 ${handoff ? 'card-out' : ''}`}
-          style={{ left: boxes.self.left, top: boxes.self.top, width: boxes.self.width, height: boxes.self.height, borderRadius: boxes.self.radius }}
-        >
-          <SelfVideo stream={stream} />
-        </VideoTile>
-      )}
       {/* One column, centred: the README. No contents list and no side panel. */}
       {/* The brief keeps clear of the call at the top right: it takes the width the files and the editor will have. */}
       <div className="min-h-0 flex-1 overflow-auto pb-[45vh] pl-10 pt-10 transition-[padding] duration-300" style={{ paddingRight: mode === 'dock' ? chatWidth() + 24 : 40 }}>

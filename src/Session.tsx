@@ -1420,12 +1420,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 <div ref={threadEnd} />
               </div>
 
-              {/* The call, under Progress and over the controls: Ivy, voice only, and the candidate's own tile, side by
-                  side. Both have their place here for the whole session; nothing floats over the workspace. The tiles
-                  from the opening call arrive at exactly these two places. Ivy speaking shows as the blue speech
-                  border on her tile; there is no status line under the tiles. */}
-              <div className={`grid shrink-0 transition-[grid-template-rows] duration-300 ease-out ${phase === 'hello' ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}>
-              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`min-h-0 overflow-hidden ${fr('call')}`}>
+              {/* The candidate's own tile, over the controls, for the whole session: it is here on the opening call
+                  and it is here beside the workspace, same place and same size, so it never moves. */}
+              <div className="shrink-0">
+              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={fr('call')}>
               <div className="p-3">
                 <div className="flex gap-2">
                   {/* The candidate's own picture, alone, as wide as the chat and in the tile's own shape (284 by 172).
@@ -1457,7 +1455,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} line={caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} line={caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
         </div>
