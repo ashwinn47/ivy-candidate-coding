@@ -172,7 +172,9 @@ export function Setup({ onDone, auto = false, start, browser }: { onDone: (camId
     <div data-setup={at.step} data-mic={at.mic} data-cam={at.cam} data-sound={at.sound} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
       <span className={`ivy-ambient left-[2%] top-[10%] h-[44%] w-[46%] bg-[var(--tsr-bg-accent-elevated)] ${speaking ? 'is-speaking' : ''}`} />
       <span className={`ivy-ambient bottom-[4%] right-[4%] h-[40%] w-[40%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${speaking ? 'is-speaking' : ''}`} />
-      <div className="relative m-auto flex w-full max-w-[560px] flex-col px-5 py-8">
+      {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
+          whatever is under her line. */}
+      <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
         <p className="t-p3 mb-6 text-[var(--tsr-text-body)]">
           {ROLE} assessment · {COMPANY}
         </p>

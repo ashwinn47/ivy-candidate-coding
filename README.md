@@ -161,6 +161,7 @@ From the 20 November review, points 4 and 5: Ivy was too big and the candidate t
 - On the call the live line is typed on the stage only; it reaches the thread once she has said it. Beside the workspace it is typed in the thread, as before.
 - **Beside the workspace** her box holds the mark on the same soft field (`IvyPresence`), with the blue speech border while she speaks. It is not a camera-off tile with a small picture in it.
 - The loops (rings, bars, the drifting field) stand still for anyone who has asked their system for less motion.
+- **She stays put (v84).** On the call her mark hangs at a fixed height, a third of the way down the stage, and her line grows down from it; in the set-up the column hangs from a fixed height too. She does not move as words are typed, when a line is longer than the last, or from one set-up step to the next.
 
 My choices, not from the review: the spark as her mark; her words in large type as what fills the call; rings and bars as the two signs of speaking; the candidate's picture at about 30% of the stage. The word "interview" in the header and in her lines is unchanged: that belongs to points 1 to 3 (the lobby and the set-up).
 

@@ -183,7 +183,10 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
       <div data-ivy-call={ivy} className={`absolute inset-0 overflow-hidden transition-opacity duration-300 ${mode === 'call' && !leaving ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
         <span className={`ivy-ambient left-[4%] top-[18%] h-[46%] w-[38%] bg-[var(--tsr-bg-accent-elevated)] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
         <span className={`ivy-ambient bottom-[6%] left-[30%] h-[40%] w-[34%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
-        <div className="relative flex h-full flex-col justify-center pl-12" style={{ paddingTop: HEADER, paddingRight: R ? selfRoom(R.width) : 0 }}>
+        {/* Ivy stays where she is: her mark hangs at a fixed height, a third of the way down the stage, and her
+            line grows down from there, so nothing moves as the words are typed, when a line is longer than the
+            last, or when the candidate's picture arrives. */}
+        <div className="relative flex h-full flex-col justify-start pl-12" style={{ paddingTop: R ? Math.round(HEADER + (R.height - HEADER) * 0.34) : HEADER + 280, paddingRight: R ? selfRoom(R.width) : 0 }}>
           <div className="mb-5 flex items-center gap-3">
             <IvyMark size={44} state={ivy} />
             <span className="flex flex-col">
