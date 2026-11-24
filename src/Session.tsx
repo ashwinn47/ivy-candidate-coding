@@ -3,13 +3,13 @@ import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
-import { Stage, SelfVideo, type Cue } from './Stage'
+import { SelfVideo } from './SelfVideo'
 import { IvyMark, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
+import { LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -212,14 +212,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [mapFolded, setMapFolded] = useState(false)
   // fr keeps the part's frame at full strength and dims what is inside it.
   const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
-  const [cue, setCue] = useState<Cue | null>(null)
-  // The README card stays on screen for a moment after the workspace comes up, then fades over the editor.
-  const [handoff, setHandoff] = useState(false)
-  useEffect(() => {
-    if (!handoff) return
-    const t = window.setTimeout(() => setHandoff(false), 600)
-    return () => window.clearTimeout(t)
-  }, [handoff])
   // The candidate's own camera for the session. It is asked for in Ivy's set-up, with the candidate's say; the
   // session takes it from the moment they are in, with the camera they chose there.
   const [selfStream, setSelfStream] = useState<MediaStream | null>(null)
@@ -700,8 +692,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       if (!on) return
       // The call comes first. The brief is the README and nothing else; Ivy explains it once the workspace is up,
       // where it is open in the editor.
-      const go = (c: Cue) => setCue(c)
-      go({ section: 'intro' })
       // First the people part: what this assessment is, who Ivy is, and one general question. The code comes after.
       if (start <= 1) {
         setHelloAt('greet')
@@ -709,7 +699,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         await say(AI_NOTE)
       }
       if (start <= 2) await say(ASK_INTRO)
-      if (skip.current === 'greet') skip.current = null
+      // Skipped ahead to the question: it was not said, but it is what she is waiting on, so it is put up.
+      if (skip.current === 'greet') ((skip.current = null), start <= 2 && on && (add('ivy', ASK_INTRO), setCaption('')))
       if (!on) return
       if (!skip.current && start <= 2) {
         setHelloAt('ask')
@@ -726,11 +717,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setHelloAt('brief')
       await say(THANKS)
       await say(TO_CODING)
-      // From the call straight into the workspace: the two tiles travel to the head of the channel as the workspace
-      // comes up under them, with the README open in the editor and everything else still blurred.
-      const moved = !skip.current
-      go({ section: 'workspace' })
-      if (on && moved) setHandoff(true)
+      // From the call straight into the workspace: the set-up screen goes, and the workspace is there with the
+      // README open in the editor and everything else still blurred.
       if (on) setPhase('coding')
     })()
     return () => {
@@ -1304,6 +1292,30 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
+  // Leave, and the call's controls: microphone, camera and raise hand, with settings at the far end. They sit in
+  // the chat beside the workspace, and on Ivy's screen during the opening call.
+  const leaveButton = (
+    <span data-leave className="flex">
+      <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
+        Leave
+      </TsrButton>
+    </span>
+  )
+  const callControls = (
+    <>
+                <div className="flex items-center gap-3">
+      <span className="relative flex">
+        <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMicOn((v) => !v)} />
+        {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
+      </span>
+      <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
+      <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
+    </div>
+    <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
+    </>
+  )
+  // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
+  const onCall = joined && phase === 'hello'
   return (
     <div className="flex h-full bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
 
@@ -1315,7 +1327,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         )}
         {/* One row for the whole session: the stage (the call) or the workspace on the left, the channel on the right.
             The channel is there from the first hello, so Ivy's words and the candidate's answers are in one thread throughout. */}
-        <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1" inert={!joined || onCall}>
           {phase === 'hello' ? <div className="min-w-0 flex-1" /> : (
           <div className="layout-in flex min-w-0 flex-1">
           <Workspace
@@ -1371,15 +1383,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               <PushPaneHeader
                 title="Project task"
                 chip={COMPANY}
-                height={phase === 'hello' ? PAGE_HEADER : WORKSPACE_STRIP}
+                height={WORKSPACE_STRIP}
                 className={fr('call')}
-                actions={
-                  <span data-leave className="flex">
-                    <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
-                      Leave
-                    </TsrButton>
-                  </span>
-                }
+                actions={leaveButton}
               />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
@@ -1444,32 +1450,45 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               {/* The call's controls, in place of a message box. Tessera Icon Buttons in a row shaped like the Real-Time
                   Dock (52 high, 8 around, 12 apart): mic, camera and raise hand on the left, settings at the far right. */}
               <div data-spot="controls" className="flex h-13 shrink-0 items-center justify-between border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2">
-                <div className="flex items-center gap-3">
-                  <span className="relative flex">
-                    <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMicOn((v) => !v)} />
-                    {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
-                  </span>
-                  <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-                  <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
-                </div>
-                <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
+                {callControls}
               </div>
             </aside>
-          )}
-          {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
-          {(phase === 'hello' || handoff) && (
-            <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} line={caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
-            </div>
           )}
         </div>
         {/* Set-up, guided by Ivy: sound, microphone and camera, one at a time (consent is given on the landing page). Her first button is the
             gesture browsers need before sound. */}
-        {!joined && (
+        {(!joined || onCall) && (
           <Setup
             auto={demo}
             control={setupCtl}
             onStep={setSetupStep}
+            // Opened past the set-up with the candidate already in (Previous in the flow control, a story): the
+            // screen comes up as the set-up leaves it, all three checks done and the camera on. A link that
+            // jumps ahead (`?at=`) still starts with the set-up itself.
+            start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
+            call={
+              onCall
+                ? {
+                    line: caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
+                    live: caption,
+                    ivy: paused ? 'quiet' : ivy,
+                    voice: voice || heard,
+                    state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
+                    talk: lines.flatMap((l) => (l.who === 'event' ? [] : [{ who: l.who, text: l.text, t: l.t }])),
+                    stream: selfStream,
+                    camOn,
+                    micOn,
+                    hand: raised,
+                    timer: (
+                      <span data-recording className="flex">
+                        <LiveTimer time={mmss(elapsed)} label="Recording" />
+                      </span>
+                    ),
+                    leave: leaveButton,
+                    controls: callControls,
+                  }
+                : undefined
+            }
             onDone={(id, talk) => {
               if (id) setCamId(id)
               // The conversation of the set-up goes on in the session's chat: the same lines, at the head of the thread.

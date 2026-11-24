@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { VideoTile } from './RealTime'
+import { PageHeader, VideoTile } from './RealTime'
 import { Fa, TsrBubble, TsrButton, TsrPillTabs } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
@@ -78,8 +78,33 @@ const firstVariant = (): SetupVariant => {
 // `control` and `onStep` are for the presenter's bar: one move forward or back through the set-up, and what the
 // moves on either side are called.
 export type SetupControl = { next: () => void; back: () => void }
+// The opening call, on this same screen. Once the set-up is done the session keeps the screen up and Ivy goes on
+// talking where she is: she greets the candidate and asks her first question, in the same large type, with the
+// candidate's picture still under her line. The session does the talking and the listening; this is what it
+// hands over to be shown. The chat is not on screen yet, so every line of Ivy's shows once.
+export type SetupCall = {
+  // What Ivy is saying as far as she has got, or her last line. `live` is the part of it still being said.
+  line: string
+  live: string
+  ivy: 'speaking' | 'listening' | 'quiet'
+  // The candidate's words as they are heard.
+  voice: string
+  // While Ivy listens: she is listening, the candidate is muted, or she holds for the camera.
+  state: 'listening' | 'muted' | 'camera' | null
+  // The conversation so far, for the layout that shows it as a thread.
+  talk: SetupTalk
+  // The session's own camera picture; the set-up's picture stands in until it arrives.
+  stream: MediaStream | null
+  camOn: boolean
+  micOn: boolean
+  hand: boolean
+  // The recording timer, Leave, and the call's controls (microphone, camera, hand, settings).
+  timer: ReactNode
+  leave: ReactNode
+  controls: ReactNode
+}
 // `variant` fixes the layout (for the stories); left out, it is the one last picked with the S switch.
-export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
+export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep, call }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; call?: SetupCall; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [picked, setPicked] = useState<SetupVariant>(firstVariant)
   const variant = fixed ?? picked
   // The S switch: S shows and hides it, Escape hides it. Not while typing in a field.
@@ -122,7 +147,12 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   // It is kept in both layouts, since it goes on into the session's chat when the set-up is done.
   const [log, setLog] = useState<SetupTalk>([])
   const reply = (text: string) => setLog((l) => [...l, { who: 'you', text, t: now() }])
+  // On the call the session speaks, not the set-up.
+  const calling = !!call
+  const callRef = useRef(calling)
+  callRef.current = calling
   useEffect(() => {
+    if (callRef.current) return void (setShown(line), setSaid(true))
     let on = true
     setLog((l) => (l[l.length - 1]?.who === 'ivy' && l[l.length - 1].text === line ? l : [...l, { who: 'ivy', text: line, t: now() }]))
     setShown('')
@@ -131,6 +161,11 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     void speak(line, (upto) => on && setShown(line.slice(0, upto))).then(() => on && (setSpeaking(false), setSaid(true)))
     return () => ((on = false), stopSpeaking())
   }, [line])
+
+  // The call starts: whatever the set-up was still saying stops, so Ivy's next line is not spoken over it.
+  useEffect(() => {
+    if (calling) stopSpeaking()
+  }, [calling])
 
   // Sound: the two notes play when she asks, and again from the setting.
   const [playing, setPlaying] = useState(false)
@@ -199,22 +234,30 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   }
   // A story that opens with the camera already on takes the picture as it mounts.
   useEffect(() => {
-    if (start?.cam === 'on') void askCam()
+    if (start?.cam === 'on' && !callRef.current) void askCam()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const streamRef = useRef(stream)
   streamRef.current = stream
   useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
   const video = useRef<HTMLVideoElement>(null)
+  // On the call the picture is the session's, so its camera button really turns the camera off. The set-up's own
+  // picture stands in until the session's arrives, and is let go then: the picture never blinks.
+  const pic = call ? (call.camOn ? (call.stream ?? stream) : null) : stream
+  const theirs = call?.stream ?? null
+  useEffect(() => {
+    if (theirs) setStream((old) => (old?.getTracks().forEach((t) => t.stop()), null))
+  }, [theirs])
   // The picture is put on whichever video element is on screen: a new one after each change of step or layout.
   useEffect(() => {
-    if (video.current && stream) video.current.srcObject = stream
-  }, [stream, at.step, variant])
+    if (video.current && pic) video.current.srcObject = pic
+  }, [pic, at.step, variant, calling])
 
   // One move forward, as a candidate for whom everything works would make it: start, hear, let the browser have
   // each device, go on. The played candidate makes these moves on their own, and the presenter's bar makes one
   // with Next. `nextIs` is what that move is called.
   const forward = () => {
+    if (callRef.current) return
     if (at.step === 'welcome') return go({ step: 'sound' })
     if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
     if (at.step === 'mic' && at.mic === 'idle') return void askMic()
@@ -244,11 +287,11 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nextIs, prevIs])
   useEffect(() => {
-    if (!auto || !said) return
+    if (!auto || !said || calling) return
     const t = window.setTimeout(forward, 1200)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, said, at])
+  }, [auto, said, at, calling])
 
   // The three checks, with where each stands: done, in hand, to come.
   const order = ['sound', 'mic', 'camera'] as const
@@ -260,17 +303,17 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   const threadEnd = useRef<HTMLDivElement>(null)
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: 'end' })
-  }, [log, shown, split])
+  }, [log, shown, split, call?.talk.length, call?.live, call?.voice])
 
   // The pieces both layouts are made of.
   const head = (
     <div className="flex items-center gap-3">
-      <IvyMark size={split ? 36 : 44} state={speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
+      <IvyMark size={split ? 36 : 44} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
       <span className="flex flex-col">
         <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
         <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
       </span>
-      <VoiceBars on={speaking} className="ml-2" />
+      <VoiceBars on={call ? call.ivy === 'speaking' : speaking} className="ml-2" />
     </div>
   )
   // The three checks: done, in hand, to come. In one column they are not shown before the candidate has
@@ -294,7 +337,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     </div>
   )
   const picture = (
-    <VideoTile on={!!stream} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} className={`aspect-[16/10] w-full ${split ? '' : 'max-w-[360px]'}`} data-setup-picture="">
+    <VideoTile on={!!pic} name={CANDIDATE.name} {...(call ? { mic: call.micOn ? ('on' as const) : ('off' as const), hand: call.hand } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`aspect-[16/10] w-full ${split ? '' : 'max-w-[min(360px,38vh)]'}`} data-setup-picture="">
       <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
     </VideoTile>
   )
@@ -374,7 +417,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
           {!split && cams.length > 1 && !pickCam && <TsrButton onClick={() => setPickCam(true)}>Use another camera</TsrButton>}
         </Actions>
       )}
-      {at.step === 'ready' && (
+      {at.step === 'ready' && !call && (
         <Actions>
           <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
             Begin
@@ -384,13 +427,26 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     </>
   )
 
+  // On the call: what Ivy is waiting for, while she listens; and the candidate's words as she hears them.
+  const waiting = call?.state && (
+    <p data-listening={call.state} className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
+      <Fa name={call.state === 'camera' ? 'o-video-camera-slash' : call.state === 'muted' ? 'o-microphone-slash' : 'o-microphone'} size={13} className={call.state === 'listening' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-error-strong)]'} />
+      {call.state === 'camera' ? 'Turn your camera on to continue' : call.state === 'muted' ? 'You are muted' : 'Ivy is listening'}
+    </p>
+  )
+  const controls = call && (
+    <div data-call-controls className="flex h-13 items-center justify-between">
+      {call.controls}
+    </div>
+  )
+
   // The S switch, floating over either layout.
   const theSwitch = switching && !fixed && (
     <div role="dialog" aria-label="Set-up layout" data-setup-switch className="fade-in fixed bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1 shadow-xl">
       <TsrPillTabs label="Set-up layout" tabs={VARIANTS} value={variant} onChange={pick} />
     </div>
   )
-  const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, 'data-variant': variant }
+  const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, 'data-variant': variant, ...(call ? { 'data-call': call.ivy } : {}) }
 
   if (split) {
     // What the frame shows for the step in hand. The frame is the same size at every step, so nothing jumps: a
@@ -414,6 +470,15 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
       )
     // The device field for the step, once the browser has handed the device over; the sound step has its own.
     const field = at.step === 'sound' ? speakerField : micUp ? micField : camUp && at.step === 'camera' ? camField : null
+    // The thread: the set-up's own conversation, or on the call the session's, with the line being said and the
+    // candidate's words as they are heard at its end.
+    const talking = call ? call.ivy === 'speaking' : speaking
+    const thread: { who: 'ivy' | 'you'; text: string; live?: boolean }[] = call
+      ? [...call.talk, ...(call.live ? [{ who: 'ivy' as const, text: call.live, live: true }] : []), ...(call.voice ? [{ who: 'you' as const, text: call.voice, live: true }] : [])]
+      : log.flatMap((m, i) => {
+          const live = i === log.length - 1 && m.who === 'ivy' && !said
+          return live && !shown ? [] : [{ who: m.who, text: live ? shown : m.text, live }]
+        })
     return (
       <div {...root} className="@container absolute inset-0 z-40 bg-[var(--tsr-bg-surface)]">
         {/* Side by side from 768 wide; under that the halves stack, what there is to see on top. It follows the
@@ -428,10 +493,12 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
               <p className="t-l1 text-[var(--tsr-text-primary)]">
                 {ROLE} assessment <span className="font-normal text-[var(--tsr-text-body)]">· {COMPANY}</span>
               </p>
+              {call && <span className="ml-auto flex">{call.timer}</span>}
             </header>
             <div className="flex min-h-0 flex-1 overflow-auto px-6 py-6 @3xl:px-8">
               <div className="m-auto flex w-full max-w-[460px] flex-col gap-4">
-                {checks}
+                {/* On the call the checks are behind the candidate; their room is kept so the picture does not move. */}
+                <div className={call ? 'invisible' : ''}>{checks}</div>
                 <div className="flex min-h-[200px] items-center">{frame}</div>
                 <div className="min-h-[62px]">{field}</div>
                 <div className="flex min-h-9 items-center">{at.step === 'sound' && playNotes}</div>
@@ -447,29 +514,31 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
               <IvyMark size={32} state={listening ? 'listening' : 'quiet'} />
               <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
               <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
+              {call && <span className="ml-auto flex">{call.leave}</span>}
             </header>
             <div data-setup-thread className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 py-6 @3xl:px-8">
-              {log.map((m, i) => {
-                const live = i === log.length - 1 && m.who === 'ivy' && !said
-                if (live && !shown) return null
-                return m.who === 'ivy' ? (
+              {thread.map((m, i) =>
+                m.who === 'ivy' ? (
                   <div key={i} className="flex items-start gap-2 pr-10">
-                    <IvyMark size={32} state={live && speaking ? 'speaking' : 'quiet'} />
+                    <IvyMark size={32} state={m.live && talking ? 'speaking' : 'quiet'} />
                     <TsrBubble from="recipient">
-                      <span {...(live ? { 'data-setup-line': '' } : {})} className={live ? 'caret' : ''}>
-                        {live ? shown : m.text}
+                      <span {...(m.live ? { 'data-setup-line': '' } : {})} className={m.live ? 'caret' : ''}>
+                        {m.text}
                       </span>
                     </TsrBubble>
                   </div>
                 ) : (
                   <div key={i} className="flex justify-end pl-10">
-                    <TsrBubble from="sender">{m.text}</TsrBubble>
+                    <TsrBubble from="sender">
+                      <span className={m.live ? 'caret' : ''}>{m.text}</span>
+                    </TsrBubble>
                   </div>
-                )
-              })}
+                ),
+              )}
+              {waiting && <div className="pl-10">{waiting}</div>}
               <div ref={threadEnd} />
             </div>
-            <footer className="flex min-h-[76px] shrink-0 flex-col justify-center gap-3 border-t border-[var(--tsr-border-subtle)] px-6 py-4 pl-16 @3xl:px-8 @3xl:pl-[72px]">{replies}</footer>
+            <footer className="flex min-h-[76px] shrink-0 flex-col justify-center gap-3 border-t border-[var(--tsr-border-subtle)] px-6 py-4 pl-16 @3xl:px-8 @3xl:pl-[72px]">{call ? controls : replies}</footer>
           </section>
         </div>
         {theSwitch}
@@ -483,18 +552,28 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
       <span className={`ivy-ambient bottom-[4%] right-[4%] h-[40%] w-[40%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${speaking ? 'is-speaking' : ''}`} />
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
+      {/* On the call: the recording timer and Leave, across the top. No bar under them; the page stays as it was. */}
+      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 border-b-0! bg-transparent!" timer={call.timer} title="" actions={call.leave} />}
       <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
         <p className="t-p3 mb-6 text-[var(--tsr-text-body)]">
           {ROLE} assessment · {COMPANY}
         </p>
         <div className="mb-4">{head}</div>
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}
-        <p data-setup-line className="setup-line relative text-[var(--tsr-text-primary)]">
-          <span aria-hidden className="invisible">
-            {line}
-          </span>
-          <span className={`absolute inset-0 ${speaking ? 'caret' : ''}`}>{shown}</span>
-        </p>
+        {call ? (
+          // On the call her lines are of different lengths and are not known ahead: room for four is kept, so
+          // the picture under them stays where it is.
+          <p data-setup-line data-ivy-line className="setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[9.5rem]">
+            <span className={call.ivy === 'speaking' ? 'caret' : ''}>{call.line}</span>
+          </p>
+        ) : (
+          <p data-setup-line className="setup-line relative text-[var(--tsr-text-primary)]">
+            <span aria-hidden className="invisible">
+              {line}
+            </span>
+            <span className={`absolute inset-0 ${speaking ? 'caret' : ''}`}>{shown}</span>
+          </p>
+        )}
 
         <div className="mt-6 flex min-h-[132px] flex-col gap-4">
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
@@ -510,10 +589,23 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
           {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}
           {camUp && picture}
           {camUp && at.step === 'camera' && pickCam && camField}
-          {replies}
+          {call ? (
+            // Two lines of room, always: a long answer shows its newest words, and the controls under it stay put.
+            <div className="flex h-12 flex-col justify-end overflow-hidden">
+              {call.voice ? (
+                <p data-call-voice className="t-p1 text-[var(--tsr-text-body)]">
+                  <span className="caret">{call.voice}</span>
+                </p>
+              ) : (
+                <div className="flex h-full items-start">{waiting}</div>
+              )}
+            </div>
+          ) : (
+            replies
+          )}
         </div>
 
-        <div className="mt-8">{checks}</div>
+        <div className={call ? 'mt-4' : 'mt-8'}>{call ? <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {theSwitch}
     </div>

@@ -143,6 +143,19 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
 - Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
 
+## The opening call, on the set-up's screen (v108)
+
+The call used to have a screen of its own: a stage with Ivy's line on the left and the chat on the right, which showed the same lines again. The stage had been built for Ivy to present the brief; since v80 the brief is read in the workspace, so the stage held a greeting and one question in a lot of empty room. That screen is gone. What older sections of this file say about the stage, the call's Page Header and the tile on the call describes how it was before v108.
+
+- **One screen from the first check to the first question.** When the set-up is done its screen stays up, and Ivy goes on where she is, in the same large type: what this assessment is, that she is an AI agent, and "tell me a little about yourself". The candidate's picture is already under her line from the camera check and stays there. Their answer shows under the picture as she hears it, two lines of room, newest words last.
+- **Each line once.** The chat is not on screen during the call. It opens with the workspace, already holding everything said so far.
+- **What comes up when the call starts:** the recording timer at the top left, Leave at the top right, and under the picture the call's controls (microphone, camera, raise hand, settings). The Begin button and the three checks go.
+- **Both set-up layouts** carry the call. In "Visuals and conversation" the picture stays in the left half and the conversation goes on in the thread on the right, with Leave in its header and the controls at its foot.
+- **How it is built:** the session still does the talking and the listening (`say`, `listen`, the presenter's bar). It keeps `Setup` mounted while the phase is `hello` and hands it a `call` (`SetupCall` in `src/Setup.tsx`). The picture is the session's own camera stream once it arrives, so the camera button really turns the camera off; the set-up's stream stands in until then. `src/Stage.tsx` is deleted; `SelfVideo` moved to `src/SelfVideo.tsx`.
+- **The workspace behind is inert** during the set-up and the call, so Tab no longer reaches buttons hidden behind the screen.
+- **Short windows:** the picture gives way (38% of the window's height at most), so at 1280 by 700 the controls are still on screen.
+- Skipping the greeting from the presenter's bar now puts the question up, so the screen never waits on a line that was not said.
+
 ## Set-up, guided by Ivy (v82)
 
 From the 20 November review, points 1 to 3: this is an assessment, not an interview, and saying otherwise misleads people; the Interview Rooms lobby makes the candidate work out their devices alone, which Ivy does not have to do; she can take them through it in conversation, and that part should work on a phone.
@@ -291,7 +304,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
 
 ## Layout
 
-- `src/Stage.tsx`: the central stage, its slides and the README renderer with section focus.
+- `src/SelfVideo.tsx`: the candidate's own camera picture. (`src/Stage.tsx`, the central stage, was removed in v108.)
 - `src/Session.tsx`: the script (brief, seven-stop tour, task, four explain questions), the rail, the `ws/ivy-task` channel (call row, thread, pinned tasks, composer), submit dialog, done page.
 - `src/RealTime.tsx`: Tessera Real-Time Video Tile, Name Tag and live Timer.
 - `src/Setup.tsx`: Ivy's set-up before the call (consent, sound, microphone, camera). `src/Devices.tsx`: the device fields, the microphone level and the test notes.
