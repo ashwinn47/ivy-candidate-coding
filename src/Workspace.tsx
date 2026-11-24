@@ -70,8 +70,10 @@ type Props = {
   author?: 'ivy' | 'you'
   // The candidate did something that is not the next thing on the path; the session decides what to show and say.
   onOffPath?: (slip: Slip) => void
-  // What the session shows for it: a strip across the top of the open pane.
+  // What the session shows for it: a notice at the bottom right of the editor. `guardBell` is its place in the
+  // status row, for bringing a closed notice back.
   guard?: ReactNode
+  guardBell?: ReactNode
   // The walkthrough of the brief: the README sections in focus, and how the candidate says they have read them.
   brief?: { sections: string[]; onConfirm?: () => void } | null
   // Progress: the project map. It takes the bottom half of the files pane, under whichever of its views is open.
@@ -206,7 +208,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief, progress, progressFolded = false, onFilesPane }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -1221,7 +1223,10 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
           <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
         )}
         {/* Editor group */}
-        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="relative flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+          {/* Off the path: the session's notice, as editors show theirs, at the bottom right of the editor, over
+              the pane and clear of the status row. */}
+          {guard && <div className="pointer-events-none absolute bottom-11 right-4 z-20 flex justify-end">{guard}</div>}
           {/* Tab strip */}
           <div className={`flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
             {/* The tabs scroll sideways when they do not fit. An arrow shows at each end that has more: it fades the
@@ -1277,8 +1282,6 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             </div>
           </div>
 
-          {/* Off the path: the session's strip, between the tabs and the open pane. */}
-          {guard}
           {/* Panes: the active tab, and the side editor when split. */}
           <div className={`flex min-h-0 flex-1 ${rv('editor')}`}>
             <div className="flex min-w-0 flex-1 flex-col">{renderPane(active, false)}</div>
@@ -1314,6 +1317,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <span>{label(active, files)}</span>
             )}
             <span className="ml-auto flex items-center gap-3">
+              {/* A notice that was closed while its step is still missing waits here, as in an editor's status bar. */}
+              {guardBell}
               <span className={flash ? 'text-[var(--tsr-success-strong)]' : ''}>{flash ? 'Saved' : savedAt ? `Autosaved ${ago(savedAt)}` : 'Autosave on'}</span>
               <button type="button" onClick={() => open(PROBLEMS)} className={`flex items-center gap-1 ${problems.length ? 'text-[var(--tsr-error-strong)]' : ''}`} title="Problems">
                 <Fa name="o-x-circle" size={12} /> {problems.length}

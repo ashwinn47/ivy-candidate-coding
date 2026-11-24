@@ -223,12 +223,13 @@ The path is the seven steps in order (`STEPS` in `src/task.ts`): install, start 
 
 What the candidate gets, the same four things each time:
 
-- A strip between the tabs and the open pane (Tessera Banner, a lock for blocked, a triangle for warned), with one action: Show me puts the missing step's command on the terminal prompt for them to run; Run tests runs them.
+- A notice at the bottom right of the editor, the way editors show theirs (v96; it was a strip under the tabs before): a lock for blocked or a triangle for warned, what is missing, and one action. Show me puts the missing step's command on the terminal prompt for them to run; Run tests runs them.
+- **Closing the notice does not lose it.** The step stays lit in Progress with "Do this first". A bell in the editor's status row shows there is a notice and turns amber when it has been closed; a click on it brings the notice back. Trying the same thing again brings it back too. The note is in the thread either way. Notice and bell go when the missing step is done.
 - The step they are sent back to lit in Progress, marked "Do this first". Progress opens by itself.
 - A note in the thread ("Off the path · Stopped: ..." or "Noted: ..."), so the record of the session has it.
 - Ivy saying it, once for each kind. A second time is only shown, not said.
 
-The strip goes away when the missing step is done, or when it is dismissed.
+The notice goes away when the missing step is done.
 
 **Seeing it and showing it (v94).** The played candidate goes off the path on the way, so the handling can be watched from the presenter's bar (press v, then Next):
 

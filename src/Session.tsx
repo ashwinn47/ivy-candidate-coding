@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBanner, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
+import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
@@ -954,6 +954,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const asideRun = useRef<Promise<void> | null>(null)
   // Off the path: what is on screen for it, the lines Ivy still has to say, and which kinds she has said already.
   const [guard, setGuard] = useState<Guard | null>(null)
+  // The notice closed by the candidate while its step is still missing: off screen, not gone.
+  const [guardShut, setGuardShut] = useState(false)
   useEffect(() => {
     if (guard || mapFresh) setMapFolded(false)
   }, [guard, mapFresh])
@@ -1019,6 +1021,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               ? { kind, level: 'warned', step: 'test', title: 'Run the tests before you change the code', note: 'code changed before the first test run', action: { label: 'Run tests' } }
               : { kind, level: 'warned', step: next.id, title: 'That command is not part of this project', note: 'two commands in a row the project does not have', action: STEP_CMD[next.id] ? { label: 'Show me', cmd: STEP_CMD[next.id] } : undefined }
     setGuard(g)
+    setGuardShut(false)
     add('event', `Off the path · ${g.level === 'blocked' ? 'Stopped' : 'Noted'}: ${g.note}`, 'warn')
     if (!pathSaid.current.has(kind) && !demo) {
       pathSaid.current.add(kind)
@@ -1374,24 +1377,34 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
             guard={
-              guard && (
-                <div data-guard={guard.kind} data-level={guard.level}>
-                  <TsrBanner
-                    flush
-                    title={guard.title}
-                    icon={<Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={20} className="text-[var(--tsr-warning-strong)]" />}
-                    action={
-                      <>
-                        {guard.action && (
-                          <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
-                            {guard.action.label}
-                          </TsrButton>
-                        )}
-                        <TsrIconButton icon="o-x-mark" title="Dismiss" onClick={() => setGuard(null)} />
-                      </>
-                    }
-                  />
+              // The notice, bottom right of the editor like an editor's own: what is missing, the one way back, and
+              // a close. Closing it does not lose it: the step stays lit in Progress, the bell in the status row
+              // brings the notice back, and so does trying the same thing again.
+              guard &&
+              !guardShut && (
+                <div data-guard={guard.kind} data-level={guard.level} role="status" className="fade-in pointer-events-auto flex w-[360px] max-w-full flex-col gap-3 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-3 shadow-lg">
+                  <div className="flex items-start gap-2">
+                    <Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={16} className="mt-0.5 shrink-0 text-[var(--tsr-warning-strong)]" />
+                    <span className="t-l1 min-w-0 flex-1 text-[var(--tsr-text-primary)]">{guard.title}</span>
+                    <button type="button" title="Close" aria-label="Close" data-act="guard-close" onClick={() => setGuardShut(true)} className="t-focus-gray -mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]">
+                      <Fa name="o-x-mark" size={14} />
+                    </button>
+                  </div>
+                  {guard.action && (
+                    <div className="flex justify-end">
+                      <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
+                        {guard.action.label}
+                      </TsrButton>
+                    </div>
+                  )}
                 </div>
+              )
+            }
+            guardBell={
+              guard && (
+                <button type="button" data-guard-bell={guardShut ? 'waiting' : 'open'} title={guardShut ? `Show the notice: ${guard.title}` : 'A notice is open'} onClick={() => setGuardShut(false)} className={`relative flex items-center gap-1 ${guardShut ? 'text-[var(--tsr-warning-strong)]' : ''}`}>
+                  <Fa name="o-bell" size={12} /> 1
+                </button>
               )
             }
           />
