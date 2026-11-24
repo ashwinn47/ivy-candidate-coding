@@ -52,9 +52,30 @@ export default function App() {
   }, [])
   // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
   const [entered, setEntered] = useState(demo || params.has('at'))
+  // Start: the landing page slides away to the left, its picture going first, and Ivy's screen comes in from
+  // the right behind it. Both are on screen for that moment; then the landing page is taken away.
+  const [sliding, setSliding] = useState(false)
+  const start = () => {
+    setEntered(true)
+    setSliding(true)
+    window.setTimeout(() => setSliding(false), 340)
+  }
   if (params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
-  if (!entered) return <div className="relative h-full min-h-screen"><Landing onStart={() => setEntered(true)} /></div>
-  // On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so.
-  if (narrow) return <PhoneFlow />
-  return <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />
+  return (
+    // Clipped, not hidden: a hidden box can still be scrolled by a script, and Ivy's screen scrolls its thread
+    // into view as it mounts, which would jump the whole slide to its end.
+    <div className="relative h-full min-h-screen overflow-clip">
+      {(!entered || sliding) && (
+        <div data-landing-slide={sliding ? 'out' : 'in'} className={`absolute inset-0 z-50 ${sliding ? 'page-out' : ''}`}>
+          <Landing onStart={start} />
+        </div>
+      )}
+      {entered && (
+        <div data-session-slide={sliding ? 'in' : 'done'} className={`h-full ${sliding ? 'page-in' : ''}`}>
+          {/* On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so. */}
+          {narrow ? <PhoneFlow /> : <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />}
+        </div>
+      )}
+    </div>
+  )
 }
