@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Setup, type SetupAt } from '../Setup'
 import { Phone } from '../Phone'
+import { PermissionHelp, type Browser } from '../PermissionHelp'
+import { Row, Sheet } from './kit'
 import { act, type Step } from './desk'
 
 // Set-up, guided by Ivy (v82). There is no lobby: Ivy takes the candidate through sound, microphone and camera
@@ -14,7 +16,7 @@ const at = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story
   name,
   render: () => (
     <div className="relative h-screen">
-      <Setup start={start} onDone={() => {}} />
+      <Setup start={start} browser="chromium" onDone={() => {}} />
     </div>
   ),
   ...(steps.length ? { play: act(...steps) } : {}),
@@ -25,14 +27,53 @@ export const Agreed = at('Welcome: consent given', {}, { click: '[role=checkbox]
 export const Sound = at('Sound: can you hear me', { step: 'sound' })
 export const SoundHelp = at('Sound: no, the speaker setting comes up', { step: 'sound', sound: 'help' })
 export const MicAsk = at('Microphone: Ivy says what to press', { step: 'mic' })
-export const MicBlocked = at('Microphone: blocked', { step: 'mic', mic: 'blocked' })
+export const MicBlocked = at('Microphone: blocked, with how to turn it on', { step: 'mic', mic: 'blocked' })
 export const MicNone = at('Microphone: none found', { step: 'mic', mic: 'none' })
 export const MicListen = at('Microphone: say a few words', { step: 'mic', mic: 'listen' })
 export const MicQuiet = at('Microphone: not heard, the setting comes up', { step: 'mic', mic: 'quiet' })
 export const CamAsk = at('Camera: Ivy says what to press', { step: 'camera', mic: 'heard' })
-export const CamBlocked = at('Camera: blocked', { step: 'camera', mic: 'heard', cam: 'blocked' })
+export const CamBlocked = at('Camera: blocked, with how to turn it on', { step: 'camera', mic: 'heard', cam: 'blocked' })
 export const CamOn = at('Camera: I can see you', { step: 'camera', mic: 'heard', cam: 'on' })
 export const Ready = at('All set', { step: 'ready', mic: 'heard', cam: 'on' })
+
+// How to turn a blocked device on, in pictures (v83). The control is in a different place in each browser, so
+// there is a pair of pictures for each; the set-up shows the pair for the candidate's own browser.
+const BROWSERS: [Browser, string][] = [
+  ['chromium', 'Chrome, Edge, Arc'],
+  ['firefox', 'Firefox'],
+  ['safari', 'Safari on a Mac'],
+  ['ios', 'Safari on an iPhone'],
+  ['android', 'Chrome on Android'],
+]
+export const HelpByBrowser: Story = {
+  name: 'Blocked: the pictures, per browser',
+  parameters: { layout: 'padded' },
+  render: () => (
+    <Sheet>
+      {BROWSERS.map(([b, label]) => (
+        <Row key={b} label={label}>
+          <div className="w-[520px]">
+            <PermissionHelp device="microphone" browser={b} host="assess.talview.com" />
+          </div>
+        </Row>
+      ))}
+      <Row label="Camera, Chrome">
+        <div className="w-[520px]">
+          <PermissionHelp device="camera" browser="chromium" host="assess.talview.com" />
+        </div>
+      </Row>
+    </Sheet>
+  ),
+}
+export const PhoneBlocked: Story = {
+  name: 'On a phone: microphone blocked',
+  parameters: { layout: 'centered' },
+  render: () => (
+    <div className="relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
+      <Setup start={{ step: 'mic', mic: 'blocked' }} browser="ios" onDone={() => {}} />
+    </div>
+  ),
+}
 
 // The same set-up at phone width: one column, nothing to change.
 const phone = (name: string, start: Partial<SetupAt>): Story => ({

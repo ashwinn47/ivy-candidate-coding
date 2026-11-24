@@ -140,7 +140,8 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
   3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening.
   4. Camera: the same ask. Then the candidate's picture and "I can see you clearly", with Continue, and Use another camera when there is more than one.
   5. All set: the session is recorded from here; Begin opens the call.
-- **When the browser says no** she says what happened and what to do: blocked ("open the site settings beside the address, allow it, then try again") or no device found ("connect one, then try again"), each with Try again.
+- **When the browser says no** she says what happened: blocked, or no device found ("connect one, then try again"), each with Try again.
+- **Blocked comes with pictures (v83).** Under her line are two small drawings of how to turn the device back on: where to press beside the address, and what to change in the panel that opens, numbered 1 and 2. The control to press sends out a ring and the switch turns itself on. The address in the drawing is the page's own. The pair is drawn for the candidate's browser, since the control sits in a different place in each: Chrome and its relatives, Firefox, Safari on a Mac, Safari on an iPhone, Chrome on Android (`src/PermissionHelp.tsx`, `browserKind`).
 - A row of three (Sound, Microphone, Camera) shows which are done, which is in hand and which are to come.
 - A setting is only ever on screen when it is needed. The full device settings are still in the session, behind the Settings control.
 - The camera is asked for in the set-up, with the candidate's say; it used to be taken as the page loaded.
@@ -224,7 +225,7 @@ My choices, not from the review: running the tests is blocked until the app has 
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 159 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 161 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -243,7 +244,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
-  - Candidate app, Set-up (v82), 18 stories: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
+  - Candidate app, Set-up (v82, v83), 20 stories, among them the blocked pictures for all five browsers: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
   - Candidate app, Ivy and the end page (v77, Ivy as an agent in v81), 6 stories: her mark in its three states and four sizes, her box beside the workspace, and the end page with every test passing, some passing, and never run.
   - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.

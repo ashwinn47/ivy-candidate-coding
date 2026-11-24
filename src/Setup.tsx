@@ -5,6 +5,7 @@ import { VideoTile } from './RealTime'
 import { Fa, TsrButton, TsrCheckbox } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
+import { PermissionHelp, type Browser } from './PermissionHelp'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -29,7 +30,7 @@ const say = (at: SetupAt): string => {
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Your browser will ask for it: choose Allow.'
-    if (at.mic === 'blocked') return 'The microphone is blocked for this page. Open the site settings beside the address, allow the microphone, then try again.'
+    if (at.mic === 'blocked') return 'The microphone is blocked for this page. Here is how to turn it on.'
     if (at.mic === 'none') return 'I cannot find a microphone. Connect one, then try again.'
     if (at.mic === 'listen') return 'Say a few words. Tell me your name.'
     if (at.mic === 'quiet') return 'I cannot hear you yet. Let us pull up your settings.'
@@ -37,7 +38,7 @@ const say = (at: SetupAt): string => {
   }
   if (at.step === 'camera') {
     if (at.cam === 'idle' || at.cam === 'asking') return 'Now your camera. Choose Allow when your browser asks.'
-    if (at.cam === 'blocked') return 'The camera is blocked for this page. Open the site settings beside the address, allow the camera, then try again.'
+    if (at.cam === 'blocked') return 'The camera is blocked for this page. Here is how to turn it on.'
     if (at.cam === 'none') return 'I cannot find a camera. Connect one, then try again.'
     return 'I can see you clearly.'
   }
@@ -49,7 +50,8 @@ const refused = (e: unknown): 'blocked' | 'none' => ((e as DOMException)?.name =
 
 // `auto` plays the candidate's part (the recorded demo); `start` opens the set-up at a given point (for the stories);
 // `onDone` hands over the camera the candidate chose.
-export function Setup({ onDone, auto = false, start }: { onDone: (camId: string) => void; auto?: boolean; start?: Partial<SetupAt> }) {
+// `browser` picks whose pictures show when a device is blocked (read from the page when left out).
+export function Setup({ onDone, auto = false, start, browser }: { onDone: (camId: string) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   const go = (patch: Partial<SetupAt>) => setAt((a) => ({ ...a, ...patch }))
   const [agreed, setAgreed] = useState(false)
@@ -238,6 +240,8 @@ export function Setup({ onDone, auto = false, start }: { onDone: (camId: string)
               </TsrButton>
             </Actions>
           )}
+          {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
+          {at.step === 'mic' && at.mic === 'blocked' && <PermissionHelp device="microphone" browser={browser} />}
           {at.step === 'mic' && (at.mic === 'blocked' || at.mic === 'none') && (
             <Actions>
               <TsrButton type="primary" icon="o-arrow-path" data-act="setup-mic" onClick={() => void askMic()}>
@@ -265,6 +269,7 @@ export function Setup({ onDone, auto = false, start }: { onDone: (camId: string)
               </TsrButton>
             </Actions>
           )}
+          {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}
           {at.step === 'camera' && (at.cam === 'blocked' || at.cam === 'none') && (
             <Actions>
               <TsrButton type="primary" icon="o-arrow-path" data-act="setup-cam" onClick={() => void askCam()}>
