@@ -49,7 +49,8 @@ export const chatWidth = () => (window.innerWidth < 1000 ? 300 : 328)
 function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: TileBox } {
   if (mode === 'dock') {
     const chat = chatWidth()
-    const w = (chat - 1 - 24 - 8) / 2
+    // The candidate's tile is as wide as the chat, 12 in from each side, in the tile's own shape.
+    const w = chat - 1 - 24
     const left = R.right - chat + 1 + 12
     // The tiles sit at the foot of the channel, 12 over its controls row (52 high).
     const h = w * TILE

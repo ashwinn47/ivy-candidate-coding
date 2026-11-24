@@ -1479,9 +1479,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`min-h-0 overflow-hidden ${fr('call')}`}>
               <div className="p-3">
                 <div className="flex gap-2">
-                  {/* The candidate's own picture, alone. Ivy has no place here: she is in the thread, where her mark
-                      sends out rings and her voice shows as bars on the line she is saying. */}
-                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] w-[calc(50%-4px)] min-w-0 ${fr('self')}`}>
+                  {/* The candidate's own picture, alone, as wide as the chat and in the tile's own shape (284 by 172).
+                      Ivy has no place here: she is in the thread, where her mark sends out rings and her voice
+                      shows as bars on the line she is saying. */}
+                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>
                 </div>
