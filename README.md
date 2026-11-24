@@ -129,17 +129,18 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
-## The landing page (v104)
+## The landing page (v104, picture and consent in v105)
 
 Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it.
 
-- **What it says, each fact once:** who invited whom, the name of the assessment, and six rows: Time (about 60 minutes, in one sitting), With (Ivy, an AI agent), Task (one small React project with three tickets), You need (a laptop, Chrome or Edge, a microphone and a camera), Recorded (camera, voice and work, for the hiring team), Open (days left and the date the link closes). Under them one button, Start, and an address to write to for help.
-- **What it does not do:** it asks for nothing and touches no device. It is not the old lobby. Start hands over to Ivy, who runs the set-up; her column stands exactly where this page's column stands, so nothing jumps.
-- **The link has closed:** `?invite=closed` shows the page with no rows and no Start, only the day it closed and who to write to for a new link.
+- **Two halves.** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), saved as `public/illustrations/working.svg` with its frame colour taken out. On the right what the candidate has been invited to. Under 820 wide the picture goes on top, smaller.
+- **What it says, each fact once, as things to look at:** who invited whom and the name of the assessment; three numbers (60 min in one sitting, 3 tickets in one small React project, days left with the closing date); Ivy's own mark with "With Ivy, an AI agent"; and the three things to have at hand with their icons (laptop with Chrome or Edge, microphone, camera). v104 had these as six rows of text.
+- **Consent is here (v105)**, not in Ivy's welcome any more: "I agree to my camera, my voice and my work being recorded for the hiring team." Start is always pressable. Pressed without the consent, the checkbox is ringed in red, says "Agree to the recording to start." and takes the focus.
+- **Start** hands over to Ivy, who runs the set-up. Her welcome keeps one reply, "Let's start", which is also the press browsers want before sound. No device is touched on the landing page.
+- **The link has closed:** `?invite=closed` shows the picture greyed, the day it closed and who to write to. No numbers, no consent, no Start.
 - **Going past it:** `?demo` and `?at=...` open the session directly, as before. Previous in the presenter's bar goes back through the session, not to this page.
-- **On a phone** the page is the same; Start goes to the set-up, and after it to "Continue on a laptop", whose closing date now comes from the same place (`INVITE` and `inviteDay` in `src/task.ts`).
-- **Made up for the prototype:** the 60 minutes, the five days and the address. Nothing else in the app sets a time limit yet.
-- Storybook: Candidate app, Landing, 4 stories (open, closed, on a phone, Start).
+- **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
+- Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
 
 ## Set-up, guided by Ivy (v82)
 
@@ -147,7 +148,7 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
 
 - **No lobby.** The lobby page, "Join Interview" and the device card are gone (`Lobby` is removed; `src/Lobby.tsx` is now `src/Devices.tsx` and keeps only the device pieces). The word "interview" is out of everything the candidate sees: the header reads "Front-end developer assessment · Northwind", Ivy's opening lines and the project's README say assessment and Ivy.
 - **Ivy runs the set-up** (`src/Setup.tsx`), one thing at a time, her line typed large as she says it, with one or two buttons under it:
-  1. Welcome: who she is (an AI agent) and what is about to happen. The candidate agrees to the recording and presses Let's start, which is also the press browsers need before sound.
+  1. Welcome: who she is (an AI agent) and what is about to happen. The candidate presses Let's start, which is also the press browsers need before sound. The consent to being recorded moved to the landing page in v105.
   2. Sound: she plays two notes and asks "Can you hear me?". Yes goes on. No brings up the speaker setting and Play the notes.
   3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening. When she has heard them the same bars settle, all lit green (v101); before that a lone green check took their place and sat by itself under her line.
   4. Camera: the same ask. Then the candidate's picture and "I can see you clearly", with Continue, and Use another camera when there is more than one.

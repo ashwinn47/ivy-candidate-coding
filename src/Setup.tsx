@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { VideoTile } from './RealTime'
-import { Fa, TsrBubble, TsrButton, TsrCheckbox, TsrPillTabs } from './tessera'
+import { Fa, TsrBubble, TsrButton, TsrPillTabs } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
@@ -104,7 +104,6 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   }
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   const go = (patch: Partial<SetupAt>) => setAt((a) => ({ ...a, ...patch }))
-  const [agreed, setAgreed] = useState(false)
   const [shown, setShown] = useState('')
   const [speaking, setSpeaking] = useState(false)
   const [micId, setMicId] = useState('')
@@ -212,11 +211,11 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     if (video.current && stream) video.current.srcObject = stream
   }, [stream, at.step, variant])
 
-  // One move forward, as a candidate for whom everything works would make it: agree, hear, let the browser have
+  // One move forward, as a candidate for whom everything works would make it: start, hear, let the browser have
   // each device, go on. The played candidate makes these moves on their own, and the presenter's bar makes one
   // with Next. `nextIs` is what that move is called.
   const forward = () => {
-    if (at.step === 'welcome') return (setAgreed(true), go({ step: 'sound' }))
+    if (at.step === 'welcome') return go({ step: 'sound' })
     if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
     if (at.step === 'mic' && at.mic === 'idle') return void askMic()
     if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
@@ -274,8 +273,8 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
       <VoiceBars on={speaking} className="ml-2" />
     </div>
   )
-  // The three checks: done, in hand, to come. In one column they are not shown before the candidate has agreed
-  // and started; in the split layout they are there from the first screen, all still to come.
+  // The three checks: done, in hand, to come. In one column they are not shown before the candidate has
+  // started; in the split layout they are there from the first screen, all still to come.
   const checks = (idx >= 0 || split) && (
     <ol data-setup-steps className="flex flex-wrap items-center gap-x-5 gap-y-2 t-p3">
       {(['Sound', 'Microphone', 'Camera'] as const).map((name, i) => (
@@ -314,14 +313,8 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     <>
       {at.step === 'welcome' && (
         <>
-          <button type="button" role="checkbox" aria-checked={agreed} onClick={() => setAgreed((v) => !v)} className="t-focus flex items-start gap-2 rounded text-left">
-            <span className="mt-0.5 flex">
-              <TsrCheckbox on={agreed} />
-            </span>
-            <span className="t-p2 text-[var(--tsr-text-primary)]">I agree to this session being recorded for the {COMPANY} hiring team.</span>
-          </button>
           <Actions>
-            <TsrButton type="primary" data-act="setup-start" disabled={!agreed} onClick={() => go({ step: 'sound' })}>
+            <TsrButton type="primary" data-act="setup-start" onClick={() => go({ step: 'sound' })}>
               Let's start
             </TsrButton>
           </Actions>

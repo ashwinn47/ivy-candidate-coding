@@ -23,8 +23,8 @@ const frame = (name: string, variant: SetupVariant, start: Partial<SetupAt> = {}
   ...(steps.length ? { play: act(...steps) } : {}),
 })
 
-export const Welcome = at('Welcome: before consent')
-export const Agreed = at('Welcome: consent given', {}, { click: '[role=checkbox]' })
+// Consent is given on the landing page (v105); the welcome is Ivy's greeting and one reply.
+export const Welcome = at('Welcome')
 export const Sound = at('Sound: can you hear me', { step: 'sound' })
 export const SoundHelp = at('Sound: no, the speaker setting comes up', { step: 'sound', sound: 'help' })
 export const MicAsk = at('Microphone: Ivy says what to press', { step: 'mic' })

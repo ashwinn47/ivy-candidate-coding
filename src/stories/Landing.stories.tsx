@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Landing } from '../Landing'
 import { Screen, act } from './desk'
 
-// The landing page (v104): where the link in the invitation email opens. The facts of the invitation, each once,
-// and Start, which hands over to Ivy's set-up.
+// The landing page (v104, picture and consent in v105): where the link in the invitation email opens. A picture,
+// the facts of the invitation, the consent to being recorded, and Start, which hands over to Ivy's set-up.
 const meta = { title: 'Candidate app/Landing', parameters: { layout: 'fullscreen' } } satisfies Meta
 export default meta
 type Story = StoryObj
@@ -32,4 +32,7 @@ function Enter() {
     </div>
   )
 }
-export const Start: Story = { name: 'Start: Ivy takes over', render: () => <Enter />, play: act({ wait: 800 }, { click: '[data-act="landing-start"]' }) }
+export const Agreed: Story = { ...page('Consent given'), play: act({ wait: 400 }, { click: '[data-act="landing-agree"]' }) }
+// Start without the consent: the checkbox says what is missing and takes the focus.
+export const NotAgreed: Story = { ...page('Start pressed without consent'), play: act({ wait: 400 }, { click: '[data-act="landing-start"]' }) }
+export const Start: Story = { name: 'Start: Ivy takes over', render: () => <Enter />, play: act({ wait: 800 }, { click: '[data-act="landing-agree"]' }, { click: '[data-act="landing-start"]' }) }

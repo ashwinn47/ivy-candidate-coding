@@ -1463,7 +1463,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             </div>
           )}
         </div>
-        {/* Set-up, guided by Ivy: consent, then sound, microphone and camera, one at a time. Her first button is the
+        {/* Set-up, guided by Ivy: sound, microphone and camera, one at a time (consent is given on the landing page). Her first button is the
             gesture browsers need before sound. */}
         {!joined && (
           <Setup
