@@ -143,6 +143,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
 - Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
 
+## Steps that fade, not cut (v110)
+
+Between the steps of the set-up, and between the two beats of the welcome, what is on screen fades out, the change is made, and what comes next fades in (200 ms each way; `go` in `src/Setup.tsx`). Changes inside a step, a device answering or a setting opening, are still at once. In the layout with a thread each new line fades in. Back at the welcome from the presenter's bar, she waits for Next and does not move on by herself.
+
 ## The opening call, on the set-up's screen (v108)
 
 The call used to have a screen of its own: a stage with Ivy's line on the left and the chat on the right, which showed the same lines again. The stage had been built for Ivy to present the brief; since v80 the brief is read in the workspace, so the stage held a greeting and one question in a lot of empty room. That screen is gone. What older sections of this file say about the stage, the call's Page Header and the tile on the call describes how it was before v108.
@@ -162,7 +166,7 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
 
 - **No lobby.** The lobby page, "Join Interview" and the device card are gone (`Lobby` is removed; `src/Lobby.tsx` is now `src/Devices.tsx` and keeps only the device pieces). The word "interview" is out of everything the candidate sees: the header reads "Front-end developer assessment · Northwind", Ivy's opening lines and the project's README say assessment and Ivy.
 - **Ivy runs the set-up** (`src/Setup.tsx`), one thing at a time, her line typed large as she says it, with one or two buttons under it:
-  1. Welcome: who she is (an AI agent) and what is about to happen. The candidate presses Let's start, which is also the press browsers need before sound. The consent to being recorded moved to the landing page in v105.
+  1. Welcome (v110): two beats and nothing to press. "Hi Ashwin, welcome.", then who she is (an AI agent) and what is about to happen, and she goes on to the sound check by herself. The "Let's start" button is gone: the press browsers want before sound is Start on the landing page, where the consent also is (v105).
   2. Sound: she plays two notes and asks "Can you hear me?". Yes goes on. No brings up the speaker setting and Play the notes.
   3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening. When she has heard them the same bars settle, all lit green (v101); before that a lone green check took their place and sat by itself under her line.
   4. Camera: the same ask. Then the candidate's picture and "I can see you clearly", with Continue, and Use another camera when there is more than one.

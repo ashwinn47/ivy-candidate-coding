@@ -23,8 +23,10 @@ const frame = (name: string, variant: SetupVariant, start: Partial<SetupAt> = {}
   ...(steps.length ? { play: act(...steps) } : {}),
 })
 
-// Consent is given on the landing page (v105); the welcome is Ivy's greeting and one reply.
-export const Welcome = at('Welcome')
+// The welcome needs nothing from the candidate (v110): Ivy welcomes them, says who she is, and goes on to the
+// sound check by herself. These two hold each beat still; "Set-up, guided by Ivy" under Screens plays it through.
+export const Welcome = at('Welcome: Ivy welcomes the candidate')
+export const WelcomeGreet = at('Welcome: who she is and what comes next', { hi: 'greet' })
 export const Sound = at('Sound: can you hear me', { step: 'sound' })
 export const SoundHelp = at('Sound: no, the speaker setting comes up', { step: 'sound', sound: 'help' })
 export const MicAsk = at('Microphone: Ivy says what to press', { step: 'mic' })

@@ -16,6 +16,8 @@ import { CameraVisual, ComingVisual, MicVisual, SoundVisual } from './SetupVisua
 // Where the set-up is: the step, and how each device stands.
 export type SetupAt = {
   step: 'welcome' | 'sound' | 'mic' | 'camera' | 'ready'
+  // The welcome has two beats: Ivy welcomes the candidate, then says who she is and what comes next.
+  hi: 'welcome' | 'greet'
   // Sound: Ivy asks, or the candidate could not hear and the speaker setting is up.
   sound: 'ask' | 'help'
   // Microphone and camera: not asked yet, the browser is asking, refused, no device, and then working.
@@ -23,11 +25,11 @@ export type SetupAt = {
   mic: 'idle' | 'asking' | 'blocked' | 'none' | 'listen' | 'quiet' | 'heard'
   cam: 'idle' | 'asking' | 'blocked' | 'none' | 'on'
 }
-const START: SetupAt = { step: 'welcome', sound: 'ask', mic: 'idle', cam: 'idle' }
+const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idle', cam: 'idle' }
 
 // What Ivy says at each point. One line at a time, in the candidate's terms.
 const say = (at: SetupAt): string => {
-  if (at.step === 'welcome') return `Hi ${CANDIDATE.first}, I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment.`
+  if (at.step === 'welcome') return at.hi === 'welcome' ? `Hi ${CANDIDATE.first}, welcome.` : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Your browser will ask for it: choose Allow.'
@@ -128,7 +130,17 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     }
   }
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
-  const go = (patch: Partial<SetupAt>) => setAt((a) => ({ ...a, ...patch }))
+  // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
+  // change is made, and what comes next fades in. Everything else (a device answering, a setting opening) is at once.
+  const atRef = useRef(at)
+  atRef.current = at
+  const [leaving, setLeaving] = useState(false)
+  const go = (patch: Partial<SetupAt>) => {
+    const turn = (patch.step && patch.step !== atRef.current.step) || (patch.hi && patch.hi !== atRef.current.hi)
+    if (!turn) return setAt((a) => ({ ...a, ...patch }))
+    setLeaving(true)
+    window.setTimeout(() => (setAt((a) => ({ ...a, ...patch })), setLeaving(false)), 200)
+  }
   const [shown, setShown] = useState('')
   const [speaking, setSpeaking] = useState(false)
   const [micId, setMicId] = useState('')
@@ -253,12 +265,24 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     if (video.current && pic) video.current.srcObject = pic
   }, [pic, at.step, variant, calling])
 
+  // The welcome needs nothing from the candidate. Ivy welcomes them, says who she is and what comes next, and
+  // goes on to the first check by herself.
+  // A story that opens on the welcome holds it there, so each beat can be looked at.
+  const hold = useRef(start !== undefined && (start.step ?? 'welcome') === 'welcome')
+  useEffect(() => {
+    if (at.step !== 'welcome' || !said || calling || hold.current) return
+    const t = window.setTimeout(() => (at.hi === 'welcome' ? go({ hi: 'greet' }) : go({ step: 'sound' })), at.hi === 'welcome' ? 600 : 1100)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at.step, at.hi, said, calling])
+
   // One move forward, as a candidate for whom everything works would make it: start, hear, let the browser have
   // each device, go on. The played candidate makes these moves on their own, and the presenter's bar makes one
   // with Next. `nextIs` is what that move is called.
   const forward = () => {
     if (callRef.current) return
-    if (at.step === 'welcome') return go({ step: 'sound' })
+    hold.current = false
+    if (at.step === 'welcome') return at.hi === 'welcome' ? go({ hi: 'greet' }) : go({ step: 'sound' })
     if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
     if (at.step === 'mic' && at.mic === 'idle') return void askMic()
     if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
@@ -267,13 +291,14 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
     if (at.step === 'ready') return onDone(camId, log)
   }
-  const nextIs = at.step === 'welcome' ? 'Sound check' : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : 'All set') : 'Begin'
+  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who Ivy is' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : 'All set') : 'Begin'
   // One move back: to the start of the check before this one. The first screen has nothing behind it.
   const backward = () => {
     if (at.step === 'ready') return go({ step: 'camera' })
     if (at.step === 'camera') return go({ step: 'mic', mic: 'idle' })
     if (at.step === 'mic') return go({ step: 'sound', sound: 'ask', mic: 'idle' })
-    if (at.step === 'sound') return go({ step: 'welcome', sound: 'ask' })
+    // Back at the welcome she does not move on again by herself: it stays until Next.
+    if (at.step === 'sound') return ((hold.current = true), go({ step: 'welcome', hi: 'greet', sound: 'ask' }))
   }
   const prevIs = at.step === 'ready' ? 'Camera' : at.step === 'camera' ? 'Microphone' : at.step === 'mic' ? 'Sound check' : at.step === 'sound' ? 'Welcome' : null
   // The presenter's bar steps through the set-up with these.
@@ -304,6 +329,9 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: 'end' })
   }, [log, shown, split, call?.talk.length, call?.live, call?.voice])
+
+  // What changes from step to step fades out before the change and in after it.
+  const turn = `transition-opacity duration-200 ease-out ${leaving ? 'opacity-0' : 'opacity-100'}`
 
   // The pieces both layouts are made of.
   const head = (
@@ -354,15 +382,6 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   // layout it is the foot of the conversation.
   const replies = (
     <>
-      {at.step === 'welcome' && (
-        <>
-          <Actions>
-            <TsrButton type="primary" data-act="setup-start" onClick={() => go({ step: 'sound' })}>
-              Let's start
-            </TsrButton>
-          </Actions>
-        </>
-      )}
       {at.step === 'sound' && at.sound === 'ask' && (
         <Actions>
           <TsrButton type="primary" data-act="setup-yes" onClick={() => (reply('Yes, I can hear you'), go({ step: 'mic' }))}>
@@ -499,8 +518,8 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
               <div className="m-auto flex w-full max-w-[460px] flex-col gap-4">
                 {/* On the call the checks are behind the candidate; their room is kept so the picture does not move. */}
                 <div className={call ? 'invisible' : ''}>{checks}</div>
-                <div className="flex min-h-[200px] items-center">{frame}</div>
-                <div className="min-h-[62px]">{field}</div>
+                <div className={`flex min-h-[200px] items-center ${turn}`}>{frame}</div>
+                <div className={`min-h-[62px] ${turn}`}>{field}</div>
                 <div className="flex min-h-9 items-center">{at.step === 'sound' && playNotes}</div>
               </div>
             </div>
@@ -519,7 +538,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
             <div data-setup-thread className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 py-6 @3xl:px-8">
               {thread.map((m, i) =>
                 m.who === 'ivy' ? (
-                  <div key={i} className="flex items-start gap-2 pr-10">
+                  <div key={i} className="fade-in flex items-start gap-2 pr-10">
                     <IvyMark size={32} state={m.live && talking ? 'speaking' : 'quiet'} />
                     <TsrBubble from="recipient">
                       <span {...(m.live ? { 'data-setup-line': '' } : {})} className={m.live ? 'caret' : ''}>
@@ -528,7 +547,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
                     </TsrBubble>
                   </div>
                 ) : (
-                  <div key={i} className="flex justify-end pl-10">
+                  <div key={i} className="fade-in flex justify-end pl-10">
                     <TsrBubble from="sender">
                       <span className={m.live ? 'caret' : ''}>{m.text}</span>
                     </TsrBubble>
@@ -567,7 +586,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
             <span className={call.ivy === 'speaking' ? 'caret' : ''}>{call.line}</span>
           </p>
         ) : (
-          <p data-setup-line className="setup-line relative text-[var(--tsr-text-primary)]">
+          <p data-setup-line className={`setup-line relative text-[var(--tsr-text-primary)] ${turn}`}>
             <span aria-hidden className="invisible">
               {line}
             </span>
@@ -575,7 +594,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
           </p>
         )}
 
-        <div className="mt-6 flex min-h-[132px] flex-col gap-4">
+        <div className={`mt-6 flex min-h-[132px] flex-col gap-4 ${turn}`}>
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
           {at.step === 'sound' && at.sound === 'help' && speakerField}
           {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
