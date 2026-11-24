@@ -289,8 +289,9 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     </ol>
   )
   const level = (
-    <div data-level={lit} aria-hidden className="flex items-center gap-[5px] overflow-hidden py-2">
-      {at.mic === 'heard' ? <Fa name="o-check-circle" size={20} className="text-[var(--tsr-success-strong)]" /> : Array.from({ length: BARS }, (_, i) => <span key={i} className={`h-4 w-2 shrink-0 rounded transition-colors duration-150 ${i < lit ? 'bg-[var(--tsr-interactive-link)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
+    <div data-level={lit} {...(at.mic === 'heard' ? { 'data-heard': '' } : {})} aria-hidden className="flex items-center gap-[5px] overflow-hidden py-2">
+      {/* Heard: the same bars settle, all lit in the success colour. Nothing takes their place, so nothing is left alone under her line. */}
+      {Array.from({ length: BARS }, (_, i) => <span key={i} className={`h-4 w-2 shrink-0 rounded transition-colors duration-150 ${at.mic === 'heard' ? 'bg-[var(--tsr-success-strong)]' : i < lit ? 'bg-[var(--tsr-interactive-link)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
     </div>
   )
   const picture = (

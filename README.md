@@ -137,7 +137,7 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
 - **Ivy runs the set-up** (`src/Setup.tsx`), one thing at a time, her line typed large as she says it, with one or two buttons under it:
   1. Welcome: who she is (an AI agent) and what is about to happen. The candidate agrees to the recording and presses Let's start, which is also the press browsers need before sound.
   2. Sound: she plays two notes and asks "Can you hear me?". Yes goes on. No brings up the speaker setting and Play the notes.
-  3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening.
+  3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening. When she has heard them the same bars settle, all lit green (v101); before that a lone green check took their place and sat by itself under her line.
   4. Camera: the same ask. Then the candidate's picture and "I can see you clearly", with Continue, and Use another camera when there is more than one.
   5. All set: the session is recorded from here; Begin opens the call.
 - **When the browser says no** she says what happened: blocked, or no device found ("connect one, then try again"), each with Try again.
@@ -180,6 +180,7 @@ From the 20 November review, points 6 and 7: the README cannot be one step. Make
 
 - **Seven stops** (`BRIEF` in `src/Session.tsx`): the brief itself, Getting started, Ground rules, Ticket 1, Ticket 2, Ticket 3, and the last two parts together (if time allows, and Tests).
 - **At each stop** Ivy scrolls the README to the part, lights it and dims the rest, says one line, and waits. The candidate presses **Got it** under the part, or says anything; the thread shows "Ivy is listening" while she waits.
+- **The ring stays in the window (v100):** the ring Ivy puts around a part is drawn just outside it. The editor touches the top of the window and the files touch its left, so the ring was cut off there. It now stops at the window's edge, and her name tag, which sits across the ring's top edge, moves to the bottom edge when there is no room above (`Spotlight` in `src/Session.tsx`).
 - **Then it moves to the right:** a part that is work to do leaves the README as a small card carrying the group's name and travels to the project map, where it becomes that group, open, with its items. Getting started becomes Get set up; each ticket becomes its ticket group; the last stop becomes Hand in. The map starts empty and is whole when the brief has been read.
 - The first time something lands, Ivy says where it went. After the last stop the rest of the workspace is introduced as before, and the workspace is the candidate's.
 - While this runs the README shows as a page even if the candidate had switched it to markdown.
