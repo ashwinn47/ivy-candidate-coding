@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBanner, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
-import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Workspace'
+import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
+import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyMark, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
+import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
@@ -38,19 +39,6 @@ const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
 const HAND_NOTED = 'Thanks. I have noted that.'
 const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
 const CAMERA_THANKS = 'Thank you. Let us continue.'
-// The path is the seven steps in order (STEPS). Off it, the candidate is told what is missing and how to get back:
-// a strip over the open pane, the step lit in Progress, a note in the thread, and Ivy saying it once per kind.
-// `blocked` means the action did not happen because an earlier step is not done; `warned` means it is allowed.
-type GuardKind = Slip['kind'] | 'needs-run' | 'edit-early'
-type Guard = { kind: GuardKind; level: 'blocked' | 'warned'; step: StepId; title: string; note: string; action?: { label: string; cmd?: string } }
-const PATH_SAY: Record<GuardKind | 'submit-open', string> = {
-  'needs-install': `Hold on, ${CANDIDATE.first}. The dependencies are not installed yet. Run npm install in the terminal first.`,
-  'needs-dev': 'One step before that. Start the app with npm run dev and look at it in the Preview. The tests come next.',
-  'needs-run': 'Run the tests once before you submit. They show which tickets are done.',
-  unknown: 'That command is not part of this project. The three you need are in the README: npm install, npm run dev and npm test.',
-  'edit-early': 'Before you change the code, run the tests. The ones that fail describe the tickets.',
-  'submit-open': 'Some tickets are still open. You can keep working, or submit as it is.',
-}
 // The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
 // candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
 // what was read in the middle of the screen becomes the checklist on the right.
@@ -65,7 +53,6 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
 const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
-const STEP_CMD: Partial<Record<StepId, string>> = { install: 'npm install', dev: 'npm run dev', test: 'npm test' }
 const LINES = [
   BRIEF_OPEN,
   ...BRIEF.map((b) => b.say),
@@ -1010,19 +997,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     lastActivity.current = Date.now()
     const next = STEPS.find((st) => !done[st.id]) ?? STEPS[STEPS.length - 1]
     if (kind === 'unknown' && ++misses.current < 2) return
-    const g: Guard =
-      kind === 'needs-install'
-        ? { kind, level: 'blocked', step: 'install', title: 'Install the dependencies first', note: 'needs the dependencies installed', action: { label: 'Show me', cmd: STEP_CMD.install } }
-        : kind === 'needs-dev'
-          ? { kind, level: 'blocked', step: 'dev', title: 'Start the app first', note: 'needs the app running', action: { label: 'Show me', cmd: STEP_CMD.dev } }
-          : kind === 'needs-run'
-            ? { kind, level: 'blocked', step: 'test', title: 'Run the tests first', note: 'Submit needs a test run', action: { label: 'Run tests' } }
-            : kind === 'edit-early'
-              ? { kind, level: 'warned', step: 'test', title: 'Run the tests before you change the code', note: 'code changed before the first test run', action: { label: 'Run tests' } }
-              : { kind, level: 'warned', step: next.id, title: 'That command is not part of this project', note: 'two commands in a row the project does not have', action: STEP_CMD[next.id] ? { label: 'Show me', cmd: STEP_CMD[next.id] } : undefined }
+    const g = guardFor(kind, next.id)
     setGuard(g)
     setGuardShut(false)
-    add('event', `Off the path · ${g.level === 'blocked' ? 'Stopped' : 'Noted'}: ${g.note}`, 'warn')
+    add('event', guardEvent(g), 'warn')
     if (!pathSaid.current.has(kind) && !demo) {
       pathSaid.current.add(kind)
       pathSay.current.push(PATH_SAY[kind])
@@ -1376,40 +1354,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             progressFolded={mapFolded}
             onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
-            guard={
-              // The strip across the top of the open pane: what is missing, the one way back, and a close. Closing
-              // it does not lose it: the step stays lit in Progress, the bell in the status row brings the strip
-              // back, and so does trying the same thing again.
-              guard &&
-              !guardShut && (
-                <div data-guard={guard.kind} data-level={guard.level}>
-                  <TsrBanner
-                    flush
-                    title={guard.title}
-                    icon={<Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={20} className="text-[var(--tsr-warning-strong)]" />}
-                    action={
-                      <>
-                        {guard.action && (
-                          <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
-                            {guard.action.label}
-                          </TsrButton>
-                        )}
-                        <span data-act="guard-close" className="flex">
-                          <TsrIconButton icon="o-x-mark" title="Close" onClick={() => setGuardShut(true)} />
-                        </span>
-                      </>
-                    }
-                  />
-                </div>
-              )
-            }
-            guardBell={
-              guard && (
-                <button type="button" data-guard-bell={guardShut ? 'waiting' : 'open'} title={guardShut ? `Show the notice: ${guard.title}` : 'A notice is showing'} onClick={() => setGuardShut(false)} className={`relative flex items-center gap-1 ${guardShut ? 'text-[var(--tsr-warning-strong)]' : ''}`}>
-                  <Fa name="o-bell" size={12} /> 1
-                </button>
-              )
-            }
+            guard={guard && !guardShut && <GuardStrip guard={guard} onAction={() => backOnPath(guard)} onClose={() => setGuardShut(true)} />}
+            guardBell={guard && <GuardBell guard={guard} shut={guardShut} onOpen={() => setGuardShut(false)} />}
           />
           </div>
           )}

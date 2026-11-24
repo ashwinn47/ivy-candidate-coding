@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { userEvent } from 'storybook/test'
-import { Workspace, TESTS } from '../Workspace'
+import { Workspace, TERMINAL, TESTS, type Hand } from '../Workspace'
 import { TestsPane } from '../Tests'
 import { Session } from '../Session'
-import { DEMO_EDITS, DEMO_FILE, STARTER, TASKS, type File, type RunResult } from '../task'
+import { ProjectMap } from '../ProjectMap'
+import { GuardBell, GuardStrip, guardFor, type GuardKind } from '../OffPath'
+import { DEMO_EDITS, DEMO_FILE, PROJECT_MAP, STARTER, STEPS, TASKS, type File, type RunResult } from '../task'
 
 // The workspace on its own, without the session around it: the stories drive it the way the session does.
 // `fixed` is how many tickets are already fixed in the code, `broken` puts a syntax error in App.jsx.
@@ -36,15 +38,31 @@ export type DeskProps = {
   showLeave?: boolean
   // The walkthrough's parts on screen; leave out for the whole workspace.
   reveal?: string[]
+  // An off-path notice standing over the workspace: its strip, its bell, and its step lit in Progress.
+  // `noticeShut` starts with the strip closed, so the bell is the way back.
+  notice?: GuardKind
+  noticeShut?: boolean
 }
 
-export function Desk({ open = 'README.md', fixed = 0, broken = false, installed = true, devRunning = true, locked = false, running = false, ran = false, showLeave = false, reveal }: DeskProps) {
+export function Desk({ open = 'README.md', fixed = 0, broken = false, installed = true, devRunning = true, locked = false, running = false, ran = false, showLeave = false, reveal, notice, noticeShut = false }: DeskProps) {
   const [files, setFiles] = useState<File[]>(() => startFiles(fixed, broken))
   const [active, setActive] = useState(open)
   const [inst, setInst] = useState(installed)
   const [dev, setDev] = useState(devRunning)
   const result = ran ? runResult(fixed) : null
   const taskAt = Math.min(fixed, TASKS.length - 1)
+  // The notice the session would raise here: `next` is the first step this desk has not done.
+  const [shut, setShut] = useState(noticeShut)
+  const hand = useRef<Hand | null>(null)
+  const done: Record<string, boolean> = { install: inst, dev: dev, preview: dev, test: ran }
+  const guard = notice ? guardFor(notice, (STEPS.find((st) => !done[st.id]) ?? STEPS[0]).id) : null
+  const standing = guard && !done[guard.step] ? guard : null
+  // Show me puts the command on the prompt, as the session does.
+  const wayBack = () => {
+    if (!standing?.action?.cmd) return
+    setActive(TERMINAL)
+    window.setTimeout(() => hand.current?.typeCmd(standing.action!.cmd!), 80)
+  }
   return (
     <div className="flex h-screen bg-[var(--tsr-bg-surface)]">
       <Workspace
@@ -71,6 +89,10 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
         devRunning={dev}
         onAction={(k) => (k === 'install' ? setInst(true) : k === 'dev' ? setDev(true) : undefined)}
         reveal={reveal ? new Set(reveal) : null}
+        hand={hand}
+        guard={standing && !shut && <GuardStrip guard={standing} onAction={wayBack} onClose={() => setShut(true)} />}
+        guardBell={standing && <GuardBell guard={standing} shut={shut} onOpen={() => setShut(false)} />}
+        progress={notice ? <ProjectMap map={PROJECT_MAP} done={done} wanted={standing?.step} /> : undefined}
       />
     </div>
   )
