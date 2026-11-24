@@ -75,8 +75,11 @@ const firstVariant = (): SetupVariant => {
 // `auto` plays the candidate's part (the recorded demo); `start` opens the set-up at a given point (for the stories);
 // `onDone` hands over the camera the candidate chose and the conversation they had with Ivy, for the session's chat.
 // `browser` picks whose pictures show when a device is blocked (read from the page when left out).
+// `control` and `onStep` are for the presenter's bar: one move forward or back through the set-up, and what the
+// moves on either side are called.
+export type SetupControl = { next: () => void; back: () => void }
 // `variant` fixes the layout (for the stories); left out, it is the one last picked with the S switch.
-export function Setup({ onDone, auto = false, start, browser, variant: fixed }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant }) {
+export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [picked, setPicked] = useState<SetupVariant>(firstVariant)
   const variant = fixed ?? picked
   // The S switch: S shows and hides it, Escape hides it. Not while typing in a field.
@@ -209,19 +212,41 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
     if (video.current && stream) video.current.srcObject = stream
   }, [stream, at.step, variant])
 
-  // The played candidate: agrees, hears, lets the browser have each device, and goes on.
+  // One move forward, as a candidate for whom everything works would make it: agree, hear, let the browser have
+  // each device, go on. The played candidate makes these moves on their own, and the presenter's bar makes one
+  // with Next. `nextIs` is what that move is called.
+  const forward = () => {
+    if (at.step === 'welcome') return (setAgreed(true), go({ step: 'sound' }))
+    if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
+    if (at.step === 'mic' && at.mic === 'idle') return void askMic()
+    if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
+    if (at.step === 'mic' && at.mic !== 'asking') return go({ mic: 'heard' })
+    if (at.step === 'camera' && at.cam === 'idle') return void askCam()
+    if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
+    if (at.step === 'ready') return onDone(camId, log)
+  }
+  const nextIs = at.step === 'welcome' ? 'Sound check' : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : 'All set') : 'Begin'
+  // One move back: to the start of the check before this one. The first screen has nothing behind it.
+  const backward = () => {
+    if (at.step === 'ready') return go({ step: 'camera' })
+    if (at.step === 'camera') return go({ step: 'mic', mic: 'idle' })
+    if (at.step === 'mic') return go({ step: 'sound', sound: 'ask', mic: 'idle' })
+    if (at.step === 'sound') return go({ step: 'welcome', sound: 'ask' })
+  }
+  const prevIs = at.step === 'ready' ? 'Camera' : at.step === 'camera' ? 'Microphone' : at.step === 'mic' ? 'Sound check' : at.step === 'sound' ? 'Welcome' : null
+  // The presenter's bar steps through the set-up with these.
+  useEffect(() => {
+    if (!control) return
+    control.current = { next: forward, back: backward }
+    return () => void (control.current = null)
+  })
+  useEffect(() => {
+    onStep?.({ next: nextIs, prev: prevIs })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextIs, prevIs])
   useEffect(() => {
     if (!auto || !said) return
-    const next = () => {
-      if (at.step === 'welcome') return (setAgreed(true), go({ step: 'sound' }))
-      if (at.step === 'sound') return go({ step: 'mic' })
-      if (at.step === 'mic' && at.mic === 'idle') return void askMic()
-      if (at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'blocked' || at.mic === 'none')) return go({ mic: 'heard' })
-      if (at.step === 'camera' && at.cam === 'idle') return void askCam()
-      if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
-      if (at.step === 'ready') return onDone(camId, log)
-    }
-    const t = window.setTimeout(next, 1200)
+    const t = window.setTimeout(forward, 1200)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, said, at])

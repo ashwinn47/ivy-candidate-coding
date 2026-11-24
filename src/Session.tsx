@@ -7,7 +7,7 @@ import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyMark, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { DeviceSettings } from './Devices'
-import { Setup } from './Setup'
+import { Setup, type SetupControl } from './Setup'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
@@ -212,6 +212,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [mapFresh, setMapFresh] = useState<string | null>(null)
   const [fly, setFly] = useState<{ title: string; n: number; from: { x: number; y: number; w: number }; to: { x: number; y: number; w: number }; go: boolean } | null>(null)
   const briefGo = useRef<(() => void) | null>(null)
+  // The set-up, for the presenter's bar: how to move through it, and what the moves on either side are called.
+  const setupCtl = useRef<SetupControl | null>(null)
+  const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Sound check', prev: null })
   // Whether the files pane is on screen: Progress sits in its bottom half, and comes to the chat pane when it is not.
   const [filesOpen, setFilesOpen] = useState(window.innerWidth >= 1100)
   // fr keeps the part's frame at full strength and dims what is inside it.
@@ -1155,7 +1158,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   }, [])
   const flow: { at: number; next: string; go: () => void; busy?: boolean } | null = (() => {
     if (seeding) return { at: start, next: 'Getting the step ready', go: () => {}, busy: true }
-    if (!joined) return { at: 0, next: 'Join', go: () => ((startedAt.current = Date.now()), setJoined(true)) }
+    // In the set-up the bar steps through its checks: Next makes the move a candidate would, one at a time.
+    if (!joined) return { at: 0, next: setupStep.next, go: () => setupCtl.current?.next() }
     if (phase === 'hello') {
       if (helloAt === 'greet') return { at: 1, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
       if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
@@ -1182,7 +1186,10 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // or a run is on, it opens again at the start of that step.
   const at = flow?.at ?? FLOW.length - 1
   const backTo = seeding ? -1 : phase === 'coding' && started && (acting || !!running) ? at : at - 1
-  const back = () => backTo >= 0 && onBack?.(backTo, startedAt.current)
+  // Previous: one step back in the session, or, in the set-up, one check back.
+  const inSetup = !joined && !seeding
+  const canBack = inSetup ? !!setupStep.prev : backTo >= 0
+  const back = () => (inSetup ? setupCtl.current?.back() : backTo >= 0 && onBack?.(backTo, startedAt.current))
   const backRef = useRef(back)
   backRef.current = back
   // Press v: a floating bar to mute Ivy, pause her, and step back and forth through the whole session. Press v
@@ -1196,7 +1203,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             <Fa name={paused ? 'o-play' : 'o-pause'} size={16} />
           </button>
           <span className="glass-rule" />
-          <button type="button" onClick={back} disabled={backTo < 0} title={backTo < 0 ? 'First step' : backTo === at ? `Start ${FLOW[at]} again (p)` : `Previous: ${FLOW[backTo]} (p)`} aria-label="Previous step" className="glass-btn">
+          <button type="button" onClick={back} disabled={!canBack} title={!canBack ? 'First step' : inSetup ? `Previous: ${setupStep.prev} (p)` : backTo === at ? `Start ${FLOW[at]} again (p)` : `Previous: ${FLOW[backTo]} (p)`} aria-label="Previous step" className="glass-btn">
             <Fa name="o-arrow-right" size={16} className="-scale-x-100" />
           </button>
           {/* The flow: where the session is, a block per step, and the step's name. */}
@@ -1408,6 +1415,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         {!joined && (
           <Setup
             auto={demo}
+            control={setupCtl}
+            onStep={setSetupStep}
             onDone={(id, talk) => {
               if (id) setCamId(id)
               // The conversation of the set-up goes on in the session's chat: the same lines, at the head of the thread.
