@@ -114,6 +114,23 @@ Ivy's walkthrough line about the call now says to raise a hand instead of typing
 
 Ivy is muted by default on every load: her lines still run at speaking pace and show in the chat, and her tile still shows the speech border, but there is no sound. The only way to turn the sound on is the mute control in the presenter's bar (press v). The choice holds until the page is reloaded.
 
+## Storybook (v74)
+
+The components the app is built from have a Storybook, so they can be looked at and tried one by one, in light and dark.
+
+```
+npm run storybook        # http://localhost:6212
+npm run build-storybook  # static site in storybook-static/ (not committed)
+```
+
+- Setup: Storybook 10 with the React and Vite framework in `.storybook/`. It reuses the app's Vite config, so Tailwind and the Tessera tokens work as in the app; `public/` is served for Ivy's pictures. The toolbar has a light and dark switch. Telemetry is off.
+- Stories live in `src/stories/`, grouped by the Tessera file each component comes from:
+  - Tessera Console: Button (all types, with icons, disabled, as used in the app), Icon Button, Modal (Leave, Submit), and the atoms (chips, badge, tag, checkbox, pill tabs, tabs, menu, search, progress, spinner, banner).
+  - Tessera Chat: Bubble, and a short thread.
+  - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
+  - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
+- Not in it: whole screens (lobby, call, workspace), which need the session script, and the workspace's editor chrome. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
+
 ## Layout
 
 - `src/Stage.tsx`: the central stage, its slides and the README renderer with section focus.
