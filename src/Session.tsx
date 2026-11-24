@@ -810,6 +810,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setMapFresh(null)
       await show('call', 'I am on the line the whole session. Raise your hand when you want to ask me something.')
       bring('files')
+      // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
+      // It opens again when the workspace is handed over.
+      setMapFolded(true)
       await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
       await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
       await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
@@ -818,6 +821,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
       if (!on) return
       setReveal(null)
+      setMapFolded(false)
       await say('The workspace is yours. I will check in after each step.')
       if (!on) return
       setReveal(null)
