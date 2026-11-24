@@ -1,4 +1,4 @@
-import { COMPANY, ROLE } from './task'
+import { COMPANY, ROLE, inviteDay } from './task'
 import { Fa } from './tessera'
 
 // Opened on a phone: the round needs a laptop, so the candidate gets the link to carry over, not a broken screen.
@@ -19,7 +19,7 @@ export function Phone({ checked = false }: { checked?: boolean }) {
       <button type="button" onClick={() => window.open(`mailto:?subject=Ivy%20round%20link&body=${encodeURIComponent(window.location.href)}`)} className="t-l1 h-11 w-full max-w-[320px] rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)]">
         Email it to myself
       </button>
-      <p className="t-p3 mt-6 text-[var(--tsr-text-subtle)]">The link stays valid until Friday, 14 Nov.</p>
+      <p className="t-p3 mt-6 text-[var(--tsr-text-subtle)]">The link stays open until {inviteDay()}.</p>
     </div>
   )
 }

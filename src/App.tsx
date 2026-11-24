@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { Session } from './Session'
 import { Phone } from './Phone'
 import { Setup } from './Setup'
+import { Landing } from './Landing'
 import { Preview } from './Preview'
 import { STARTER, type File } from './task'
 
-// Straight into the workspace: no invitation or device check pages. `?demo` plays the whole session on its own.
+// The email link opens on the landing page; Start goes on to Ivy's set-up and the session. `?demo` plays the whole
+// session on its own and `?at=` opens it at a step, so both go past the landing page. `?invite=closed` shows the
+// link after it has closed.
 // The preview in a window of its own: the files come from the workspace through localStorage, live.
 function PreviewWindow() {
   const read = (): File[] => {
@@ -47,6 +50,10 @@ export default function App() {
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
+  // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
+  const [entered, setEntered] = useState(demo || params.has('at'))
+  if (params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
+  if (!entered) return <div className="relative h-full min-h-screen"><Landing onStart={() => setEntered(true)} /></div>
   // On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so.
   if (narrow) return <PhoneFlow />
   return <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />

@@ -8,6 +8,12 @@ export type File = { name: string; language: 'javascript' | 'markdown' | 'json' 
 export const CANDIDATE = { name: 'Ashwin Nair', first: 'Ashwin', initials: 'AN' }
 export const ROLE = 'Front-end developer'
 export const COMPANY = 'Northwind'
+// The invitation the candidate's email link stands for: how long the assessment takes, how many days the link
+// stays open from today (the prototype has no real invitation, so the date is always that many days ahead), and
+// where to write for help.
+export const INVITE = { minutes: 60, days: 5, help: 'hiring@northwind.example' }
+// The day the link closes, or closed when `days` is negative, as "Sun 29 Nov".
+export const inviteDay = (days = INVITE.days) => new Date(Date.now() + days * 864e5).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 export const langOf = (name: string): File['language'] =>
   name.endsWith('.md') ? 'markdown' : name.endsWith('.json') ? 'json' : name.endsWith('.css') ? 'css' : name.endsWith('.html') ? 'html' : /\.(js|jsx)$/.test(name) ? 'javascript' : 'plaintext'

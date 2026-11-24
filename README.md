@@ -129,6 +129,18 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## The landing page (v104)
+
+Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it.
+
+- **What it says, each fact once:** who invited whom, the name of the assessment, and six rows: Time (about 60 minutes, in one sitting), With (Ivy, an AI agent), Task (one small React project with three tickets), You need (a laptop, Chrome or Edge, a microphone and a camera), Recorded (camera, voice and work, for the hiring team), Open (days left and the date the link closes). Under them one button, Start, and an address to write to for help.
+- **What it does not do:** it asks for nothing and touches no device. It is not the old lobby. Start hands over to Ivy, who runs the set-up; her column stands exactly where this page's column stands, so nothing jumps.
+- **The link has closed:** `?invite=closed` shows the page with no rows and no Start, only the day it closed and who to write to for a new link.
+- **Going past it:** `?demo` and `?at=...` open the session directly, as before. Previous in the presenter's bar goes back through the session, not to this page.
+- **On a phone** the page is the same; Start goes to the set-up, and after it to "Continue on a laptop", whose closing date now comes from the same place (`INVITE` and `inviteDay` in `src/task.ts`).
+- **Made up for the prototype:** the 60 minutes, the five days and the address. Nothing else in the app sets a time limit yet.
+- Storybook: Candidate app, Landing, 4 stories (open, closed, on a phone, Start).
+
 ## Set-up, guided by Ivy (v82)
 
 From the 20 November review, points 1 to 3: this is an assessment, not an interview, and saying otherwise misleads people; the Interview Rooms lobby makes the candidate work out their devices alone, which Ivy does not have to do; she can take them through it in conversation, and that part should work on a phone.
