@@ -68,6 +68,35 @@ type Props = {
   reveal?: Set<string> | null
   // Who is writing the code right now, for the history: the candidate unless the session says Ivy.
   author?: 'ivy' | 'you'
+  // The candidate did something that is not the next thing on the path; the session decides what to show and say.
+  onOffPath?: (slip: Slip) => void
+  // What the session shows for it: a strip across the top of the open pane.
+  guard?: ReactNode
+}
+
+// A step off the path. `unknown` is a command the project does not have (with the closest one that it does, if
+// any); the `needs-` kinds are an action that wants an earlier step done first.
+export type Slip = { kind: 'unknown' | 'needs-install' | 'needs-dev'; from: 'terminal' | 'run'; cmd?: string; suggest?: string }
+
+// The commands a candidate is likely to mean, for "did you mean" after a typing slip.
+const KNOWN = ['npm install', 'npm run dev', 'npm test', 'npm run test:run', 'npm start', 'git status', 'git diff', 'git add .', 'git log', 'git commit -m', 'ls', 'cat', 'pwd', 'clear', 'help']
+// Letters to change to get from one text to the other.
+const distance = (a: string, b: string) => {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = keep
+    }
+  }
+  return row[b.length]
+}
+const closest = (cmd: string): string | undefined => {
+  const best = KNOWN.map((k) => ({ k, d: distance(cmd.toLowerCase(), k) })).sort((x, y) => x.d - y.d)[0]
+  return best && best.d > 0 && best.d <= Math.max(2, Math.floor(best.k.length / 3)) ? best.k : undefined
 }
 
 // What the flow control uses to show the candidate at work without taking the keyboard focus: `mark` shows a
@@ -169,7 +198,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you' }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -555,13 +584,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       return
     }
     if (/^(npm (test|t|run test|run test:run)|npx vitest( run)?)$/.test(c)) {
-      if (!installed) return print("sh: node --test: tests need node_modules. Run 'npm install' first.")
+      if (!installed) return (onOffPath?.({ kind: 'needs-install', from: 'terminal', cmd: c }), print('sh: vitest: command not found', 'hint: install the dependencies first: npm install'))
       if (!canRun) return print('The task is over; the code is read only.')
+      if (!devRunning) return (onOffPath?.({ kind: 'needs-dev', from: 'terminal', cmd: c }), print('hint: start the app first: npm run dev. The tests come after you have seen it run.'))
       print(`> bookshelf@0.0.0 ${c.includes(':run') ? 'test:run' : 'test'}`, `> vitest${c.includes('run') && !c.endsWith('run test') ? ' run' : ''}`, '', 'Running in the Tests tab. The output there is read only.')
       return void onRun()
     }
     if (c === 'npm run dev' || c === 'npm start') {
-      if (!installed) return print("sh: vite: command not found. Run 'npm install' first.")
+      if (!installed) return (onOffPath?.({ kind: 'needs-install', from: 'terminal', cmd: c }), print('sh: vite: command not found', 'hint: install the dependencies first: npm install'))
       onAction('dev')
       open(PREVIEW)
       return print('', '> bookshelf@0.0.0 dev', '> vite', '', '  VITE v5.4.0  ready in 212 ms', '', '  ➜  Local:   http://localhost:5173/', `  ➜  Tunnel:  ${TUNNEL}`)
@@ -634,7 +664,15 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       return print(`git: '${sub ?? ''}' is not a git command.`, 'Available here: status, diff [--stat] [file], add <file|.>, reset, commit -m "msg" [-a], log [--oneline], branch')
     }
     if (bin === 'help') return print('npm test · npm run dev · ls [dir] · cat <file> · touch <file> · mkdir <dir> · rm <file> · pwd · echo · clear · git <status|diff|add|reset|commit|log|branch>')
-    print(`bash: ${bin}: command not found`)
+    // A command the project does not have. The shell says so in its own words; under it, the closest command
+    // that exists, or the next one on the path.
+    const suggest = closest(c)
+    const next = !installed ? 'npm install' : !devRunning ? 'npm run dev' : !run ? 'npm test' : undefined
+    onOffPath?.({ kind: 'unknown', from: 'terminal', cmd: c, suggest })
+    print(
+      bin === 'npm' && args[0] === 'run' ? `npm error Missing script: "${args[1] ?? ''}"` : bin === 'npm' ? `npm error Unknown command: "${args[0] ?? ''}"` : `bash: ${bin}: command not found`,
+      suggest ? `hint: did you mean: ${suggest}` : next ? `hint: the next step is: ${next}` : 'hint: type help for the commands that work here',
+    )
   }
   // The played candidate's caret and selection are decorations, so the editor never takes the focus.
   const ghost = useRef<{ name: string; ids: string[] } | null>(null)
@@ -737,7 +775,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <Prompt /> <span className="text-[var(--tsr-text-primary)]">{l.slice(promptLine.length + 1)}</span>
                 </div>
               ) : (
-                <div key={i} className={`whitespace-pre-wrap ${l.startsWith('✖') || l.startsWith('    ') || (l.startsWith('-') && !l.startsWith('---')) ? 'text-[var(--tsr-error-strong)]' : l.startsWith('✔') || (l.startsWith('+') && !l.startsWith('+++')) ? 'text-[var(--tsr-success-strong)]' : l.startsWith('ℹ') || l.startsWith('@@') ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-body)]'}`}>
+                <div key={i} {...(l.startsWith('hint: ') ? { 'data-hint': '' } : {})} className={`whitespace-pre-wrap ${l.startsWith('hint: ') ? 'text-[var(--tsr-warning-strong)]' : l.startsWith('✖') || l.startsWith('    ') || (l.startsWith('-') && !l.startsWith('---')) ? 'text-[var(--tsr-error-strong)]' : l.startsWith('✔') || (l.startsWith('+') && !l.startsWith('+++')) ? 'text-[var(--tsr-success-strong)]' : l.startsWith('ℹ') || l.startsWith('@@') ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-body)]'}`}>
                   {l || ' '}
                 </div>
               ),
@@ -1220,6 +1258,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             </div>
           </div>
 
+          {/* Off the path: the session's strip, between the tabs and the open pane. */}
+          {guard}
           {/* Panes: the active tab, and the side editor when split. */}
           <div className={`flex min-h-0 flex-1 ${rv('editor')}`}>
             <div className="flex min-w-0 flex-1 flex-col">{renderPane(active, false)}</div>
@@ -1288,7 +1328,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             <LiveTimer time={elapsed} label="Recording" />
           </span>
           <span data-spot="run" className="flex items-center gap-1.5 rounded-md">
-            <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => onRun()} disabled={!canRun || !installed || running} title={installed ? 'npm test' : 'Run npm install first'}>
+            <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
               Run tests
             </TsrButton>
             <TsrButton type="primary" data-act="submit" icon="o-check" onClick={onSubmit} disabled={!canSubmit} title={canSubmit ? 'Asks you to confirm' : 'Run the tests first'}>

@@ -125,9 +125,35 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## Off the path (v78)
+
+From the 20 November review: say what the path is, then what happens when the candidate leaves it, to the eye and to the ear.
+
+The path is the seven steps in order (`STEPS` in `src/task.ts`): install, start the app, run the tests, ticket 1, 2, 3, submit. There are three ways off it.
+
+| Kind | Example | What happens |
+|---|---|---|
+| Slip | A mistyped command | The terminal answers in its own words and adds a hint line: the closest real command, or the next step's command. Nothing else. |
+| Slip, twice in a row | The next command is wrong too | The strip, the step lit in Progress, a note in the thread, and Ivy. |
+| Blocked | `npm test` or Run tests before install; `npm run dev` before install; Run tests before the app runs; Submit before a test run | The action does not happen. The strip names the step that is missing. |
+| Warned | Code changed before the first test run; Submit with tickets still open | Allowed. The strip (or the Submit dialog, which lists the open tickets and makes Keep working the main button) says so. |
+
+What the candidate gets, the same four things each time:
+
+- A strip between the tabs and the open pane (Tessera Banner, a lock for blocked, a triangle for warned), with one action: Show me puts the missing step's command on the terminal prompt for them to run; Run tests runs them.
+- The step they are sent back to lit in Progress, marked "Do this first". Progress opens by itself.
+- A note in the thread ("Off the path · Stopped: ..." or "Noted: ..."), so the record of the session has it.
+- Ivy saying it, once for each kind. A second time is only shown, not said.
+
+The strip goes away when the missing step is done, or when it is dismissed.
+
+Where it lives: the workspace reports a `Slip` through `onOffPath` and shows what the session passes as `guard` (`src/Workspace.tsx`); the session decides (`offPath`, `backOnPath`, `PATH_SAY` in `src/Session.tsx`). Run tests and Submit used to be greyed out with no reason while a step was missing; they can now be pressed, and say which step.
+
+My choices, not from the review: running the tests is blocked until the app has been started (the steps put seeing the app first); a slip is only spoken about the second time; Submit with open tickets is allowed.
+
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 116 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 126 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -141,6 +167,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
   - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
+  - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 9 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, Progress with the steps open and with a ticket open, the Settings dialog, the chat hidden, the presenter's bar.
   - Candidate app, Lobby (v77), 6 stories: before and after consent, camera off, microphone off, both off, a device list open.

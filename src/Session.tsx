@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
-import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
+import { Fa, TsrBanner, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
+import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
@@ -36,7 +36,22 @@ const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
 const HAND_NOTED = 'Thanks. I have noted that.'
 const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
 const CAMERA_THANKS = 'Thank you. Let us continue.'
+// The path is the seven steps in order (STEPS). Off it, the candidate is told what is missing and how to get back:
+// a strip over the open pane, the step lit in Progress, a note in the thread, and Ivy saying it once per kind.
+// `blocked` means the action did not happen because an earlier step is not done; `warned` means it is allowed.
+type GuardKind = Slip['kind'] | 'needs-run' | 'edit-early'
+type Guard = { kind: GuardKind; level: 'blocked' | 'warned'; step: StepId; title: string; note: string; action?: { label: string; cmd?: string } }
+const PATH_SAY: Record<GuardKind | 'submit-open', string> = {
+  'needs-install': `Hold on, ${CANDIDATE.first}. The dependencies are not installed yet. Run npm install in the terminal first.`,
+  'needs-dev': 'One step before that. Start the app with npm run dev and look at it in the Preview. The tests come next.',
+  'needs-run': 'Run the tests once before you submit. They show which tickets are done.',
+  unknown: 'That command is not part of this project. The three you need are in the README: npm install, npm run dev and npm test.',
+  'edit-early': 'Before you change the code, run the tests. The ones that fail describe the tickets.',
+  'submit-open': 'Some tickets are still open. You can keep working, or submit as it is.',
+}
+const STEP_CMD: Partial<Record<StepId, string>> = { install: 'npm install', dev: 'npm run dev', test: 'npm test' }
 const LINES = [
+  ...Object.values(PATH_SAY),
   HAND_YES,
   HAND_NOTED,
   CAMERA_ASK,
@@ -563,9 +578,16 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const stale = !!last && last.code !== codeOf(files)
   const doRunRef = useRef(doRun)
   doRunRef.current = doRun
+  const offPathRef = useRef<(kind: 'needs-run' | 'edit-early') => void>(() => {})
+  const sayOpenRef = useRef<() => void>(() => {})
   const askSubmit = useCallback(async () => {
+    // No run yet: Submit is stopped, and the candidate is told to run the tests first.
+    if (!pendingRun.current && !lastRef.current) return offPathRef.current('needs-run')
     if (pendingRun.current || !lastRef.current || lastRef.current.code !== codeOf(filesRef.current)) await doRun()
-    if (alive.current) setConfirm(true)
+    if (!alive.current) return
+    setConfirm(true)
+    const r = lastRef.current?.result
+    if (r && TASKS.some((_t, i) => !taskPass(r, i))) sayOpenRef.current()
   }, [doRun])
   // The task in hand passes: the next one opens, with the file to work in.
   const proceed = () => {
@@ -815,6 +837,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const camOnRef = useRef(camOn)
   camOnRef.current = camOn
   const asideRun = useRef<Promise<void> | null>(null)
+  // Off the path: what is on screen for it, the lines Ivy still has to say, and which kinds she has said already.
+  const [guard, setGuard] = useState<Guard | null>(null)
+  const pathSay = useRef<string[]>([])
+  const pathSaid = useRef<Set<string>>(new Set())
+  const misses = useRef(0)
+  const editWarned = useRef(false)
   const where = useRef({ phase, started })
   where.current = { phase, started }
   const [settings, setSettings] = useState(false)
@@ -841,10 +869,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         await sayNow(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
       } else if (said) await sayNow(HAND_NOTED)
     }
+    // Off the path: she says what is missing, after anything the candidate asked for.
+    while (pathSay.current.length && alive.current) await sayNow(pathSay.current.shift()!)
     if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
   }
   runAsides.current = () => {
-    const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || (raisedRef.current && camOnRef.current)
+    const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || (raisedRef.current && camOnRef.current) || pathSay.current.length > 0
     if (!pending && !asideRun.current) return Promise.resolve()
     return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
   }
@@ -852,6 +882,61 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const nudge = () => {
     if (ivyRef.current !== 'speaking' && joined && where.current.phase !== 'done') void runAsides.current()
   }
+  // The candidate left the path. Every time: the strip, the step lit in Progress, a note in the thread. Ivy says
+  // it the first time for each kind. A mistyped command is only a slip: the terminal shows the closest command,
+  // and the rest follows if the next command is wrong as well.
+  const offPath = (kind: GuardKind) => {
+    if (where.current.phase !== 'coding' || !where.current.started || submitted) return
+    lastActivity.current = Date.now()
+    const next = STEPS.find((st) => !done[st.id]) ?? STEPS[STEPS.length - 1]
+    if (kind === 'unknown' && ++misses.current < 2) return
+    const g: Guard =
+      kind === 'needs-install'
+        ? { kind, level: 'blocked', step: 'install', title: 'Install the dependencies first', note: 'needs the dependencies installed', action: { label: 'Show me', cmd: STEP_CMD.install } }
+        : kind === 'needs-dev'
+          ? { kind, level: 'blocked', step: 'dev', title: 'Start the app first', note: 'needs the app running', action: { label: 'Show me', cmd: STEP_CMD.dev } }
+          : kind === 'needs-run'
+            ? { kind, level: 'blocked', step: 'test', title: 'Run the tests first', note: 'Submit needs a test run', action: { label: 'Run tests' } }
+            : kind === 'edit-early'
+              ? { kind, level: 'warned', step: 'test', title: 'Run the tests before you change the code', note: 'code changed before the first test run', action: { label: 'Run tests' } }
+              : { kind, level: 'warned', step: next.id, title: 'That command is not part of this project', note: 'two commands in a row the project does not have', action: STEP_CMD[next.id] ? { label: 'Show me', cmd: STEP_CMD[next.id] } : undefined }
+    setGuard(g)
+    setStepsOpen(true)
+    add('event', `Off the path · ${g.level === 'blocked' ? 'Stopped' : 'Noted'}: ${g.note}`, 'warn')
+    if (!pathSaid.current.has(kind) && !demo) {
+      pathSaid.current.add(kind)
+      pathSay.current.push(PATH_SAY[kind])
+      nudge()
+    }
+  }
+  // The strip's action takes the candidate back: the command for the missing step is put on the terminal's
+  // prompt for them to run, or the tests run.
+  const backOnPath = (g: Guard) => {
+    if (g.action?.cmd) {
+      hand.current?.typeCmd(g.action.cmd)
+      window.setTimeout(() => document.getElementById(`term-${TERMINAL}`)?.focus(), 60)
+    } else if (!installed) offPath('needs-install')
+    else if (!devRunning) offPath('needs-dev')
+    else void doRun()
+  }
+  offPathRef.current = offPath
+  // Submit with tickets open: allowed. The dialog lists them, and Ivy says it the first time.
+  sayOpenRef.current = () => {
+    if (pathSaid.current.has('submit-open') || demo) return
+    pathSaid.current.add('submit-open')
+    add('event', 'Off the path · Noted: Submit opened with tickets still open', 'warn')
+    pathSay.current.push(PATH_SAY['submit-open'])
+    nudge()
+  }
+  // Back on the path: the strip goes when the step it was waiting for is done.
+  useEffect(() => {
+    misses.current = 0
+  }, [doneCount])
+  useEffect(() => {
+    if (!guard) return
+    if (done[guard.step] || submitted) (setGuard(null), (misses.current = 0))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guard, installed, devRunning, run, submitted])
   useEffect(() => {
     raisedRef.current = raised
     if (raised) nudge()
@@ -1030,6 +1115,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       )
   // After every hook: the end screen replaces the workspace.
   if (phase === 'done') return <><Done run={run} used={elapsed} />{barEl}</>
+  // Tickets that do not pass in the last run: Submit is allowed with some open, and says which.
+  const openTickets = last ? TASKS.filter((_t, i) => !taskPass(last.result, i)) : []
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
@@ -1053,6 +1140,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             setActive={setActive}
             onEdit={(name, value) => {
               lastActivity.current = Date.now()
+              // Code changed before the tests have been run once: allowed, and said once.
+              if (!run && !running && !editWarned.current && files.some((f) => f.name === name && !f.readOnly && f.language === 'javascript' && f.value !== value)) ((editWarned.current = true), offPath('edit-early'))
               setFiles((fs) => fs.map((f) => (f.name === name && !f.readOnly ? { ...f, value } : f)))
             }}
             onFiles={(u) => {
@@ -1066,7 +1155,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             onLeave={() => setLeaving(true)}
             showLeave={!chatOpen}
             onSubmit={askSubmit}
-            canSubmit={!locked && !running && !!last}
+            canSubmit={!locked && !running}
             submitLabel={last && stale ? 'Run and submit' : 'Submit'}
             running={!!running}
             locked={locked}
@@ -1080,6 +1169,28 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             script={script}
             hand={hand}
             reveal={reveal}
+            onOffPath={(slip) => offPath(slip.kind)}
+            guard={
+              guard && (
+                <div data-guard={guard.kind} data-level={guard.level}>
+                  <TsrBanner
+                    flush
+                    title={guard.title}
+                    icon={<Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={20} className="text-[var(--tsr-warning-strong)]" />}
+                    action={
+                      <>
+                        {guard.action && (
+                          <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
+                            {guard.action.label}
+                          </TsrButton>
+                        )}
+                        <TsrIconButton icon="o-x-mark" title="Dismiss" onClick={() => setGuard(null)} />
+                      </>
+                    }
+                  />
+                </div>
+              )
+            }
           />
           </div>
           )}
@@ -1147,7 +1258,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 <button type="button" onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} title={stepsOpen ? 'Hide the steps' : 'Show the steps'} className="flex h-9 w-full items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]">
                   <span className="font-medium">Progress</span>
                   <span className="flex items-center gap-0.5" aria-hidden>
-                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
+                    {STEPS.map((st) => <span key={st.id} className={`h-2 w-4 rounded-sm transition-colors duration-300 ${done[st.id] ? 'bg-[var(--tsr-success-strong)]' : guard?.step === st.id ? 'bg-[var(--tsr-warning-strong)]' : 'bg-[var(--tsr-border-primary)]'}`} />)}
                   </span>
                   <span className="ml-auto tabular text-[var(--tsr-text-body)]">{doneCount} of {STEPS.length} done</span>
                 </button>
@@ -1159,14 +1270,17 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     const results = t ? (run?.tests.filter((x) => t.tests.includes(x.name)) ?? []) : []
                     const passed = results.filter((x) => x.pass).length
                     const openNow = openTask === st.id
+                    // Off the path: the step the candidate is sent back to is lit, and says so.
+                    const wanted = guard?.step === st.id && !isDone
                     return (
-                      <li key={st.id} className={i > 0 ? 'border-t border-[var(--tsr-border-subtle)]' : ''}>
-                        <button type="button" onClick={() => setOpenTask(openNow ? null : st.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left t-p3 hover:bg-[var(--tsr-bg-muted)]">
-                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${isDone ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
+                      <li key={st.id} {...(wanted ? { 'data-wanted': '' } : {})} className={`${i > 0 ? 'border-t border-[var(--tsr-border-subtle)]' : ''} ${wanted ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
+                        <button type="button" onClick={() => setOpenTask(openNow ? null : st.id)} className={`flex w-full items-center gap-2 px-3 py-1.5 text-left t-p3 ${wanted ? '' : 'hover:bg-[var(--tsr-bg-muted)]'}`}>
+                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${isDone ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : wanted ? 'bg-[var(--tsr-warning-strong)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
                             {isDone ? <Fa name="o-check" size={10} /> : i + 1}
                           </span>
                           <span className={`min-w-0 flex-1 truncate ${isDone ? 'text-[var(--tsr-text-body)]' : ''}`}>{st.title}</span>
                           {t && run && !isDone && <span className="shrink-0 tabular t-p3 text-[var(--tsr-warning-strong)]">{passed}/{t.tests.length}</span>}
+                          {wanted && <span className="shrink-0 t-p3 font-medium text-[var(--tsr-warning-emphasis)]">Do this first</span>}
                         </button>
                         {openNow && (
                           <div className="px-3 pb-3 pl-10 t-p3 text-[var(--tsr-text-body)]">
@@ -1292,19 +1406,41 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
 
       {confirm && (
         <TsrModal
-          title="Submit your work?"
+          title={openTickets.length ? 'Submit with tickets still open?' : 'Submit your work?'}
           onClose={() => setConfirm(false)}
           footer={
-            <>
-              <TsrButton onClick={() => setConfirm(false)}>Keep working</TsrButton>
-              <TsrButton type="primary" data-act="confirm-submit" onClick={submit}>
-                Submit
-              </TsrButton>
-            </>
+            // With tickets open, going back to work is the main action; submitting stays possible.
+            openTickets.length ? (
+              <>
+                <TsrButton data-act="confirm-submit" onClick={submit}>
+                  Submit anyway
+                </TsrButton>
+                <TsrButton type="primary" onClick={() => setConfirm(false)}>
+                  Keep working
+                </TsrButton>
+              </>
+            ) : (
+              <>
+                <TsrButton onClick={() => setConfirm(false)}>Keep working</TsrButton>
+                <TsrButton type="primary" data-act="confirm-submit" onClick={submit}>
+                  Submit
+                </TsrButton>
+              </>
+            )
           }
         >
+          {openTickets.length > 0 && (
+            <ul data-open-tickets className="mb-3 flex flex-col gap-1.5">
+              {openTickets.map((t) => (
+                <li key={t.id} className="flex items-center gap-2 t-p2">
+                  <Fa name="o-exclamation-circle" size={16} className="shrink-0 text-[var(--tsr-warning-strong)]" />
+                  Ticket {TASKS.indexOf(t) + 1} · {t.title}
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="t-p2 text-[var(--tsr-text-body)]">
-            {last ? (last.result.error ? 'The last run did not compile. ' : `${last.result.tests.filter((t) => t.pass).length} of ${last.result.tests.length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
+            {last ? (last.result.error ? 'The last run did not compile. ' : `${counted(last.result, last.taskAt).filter((t) => t.pass).length} of ${counted(last.result, last.taskAt).length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
             This is your answer. After submitting you cannot edit the code.
           </p>
         </TsrModal>

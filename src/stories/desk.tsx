@@ -103,7 +103,8 @@ export function useCamera() {
 // What a story does once it is on screen, one step after another: press something, type into something, press a
 // key, or wait. `click` and `into` are CSS selectors; `text:Label` finds the button or row with exactly that label, `has:Label` one whose label contains it.
 // `line` puts the caret on the line of code that contains the given text.
-export type Step = { click?: string; right?: string; line?: string; into?: string; type?: string; key?: string; wait?: number }
+// `code` types text into the code editor where its caret is.
+export type Step = { click?: string; right?: string; line?: string; code?: string; into?: string; type?: string; key?: string; wait?: number }
 const middle = (el: HTMLElement) => {
   const r = el.getBoundingClientRect()
   return { clientX: Math.round(r.left + Math.min(r.width / 2, 120)), clientY: Math.round(r.top + r.height / 2) }
@@ -149,6 +150,15 @@ export const act =
           el.dispatchEvent(new PointerEvent('pointerup', { ...at, buttons: 0, pointerId: 1, pointerType: 'mouse' }))
           el.dispatchEvent(new MouseEvent('mouseup', { ...at, buttons: 0 }))
         }
+      }
+      // Typing in the code goes through the editor itself: made-up key presses do not reach it.
+      if (s.code) {
+        type Editors = { editor: { getEditors: () => { getPosition: () => { lineNumber: number; column: number } | null; executeEdits: (by: string, edits: unknown[]) => void }[] } }
+        const monaco = (doc.defaultView as (Window & { monaco?: Editors }) | null)?.monaco
+        const ed = monaco?.editor.getEditors()[0]
+        const at = ed?.getPosition()
+        if (ed && at) ed.executeEdits('story', [{ range: { startLineNumber: at.lineNumber, startColumn: at.column, endLineNumber: at.lineNumber, endColumn: at.column }, text: s.code }])
+        else ((doc.defaultView as (Window & { __missing?: string[] }) | null)!.__missing ??= []).push('code editor')
       }
       if (s.into) {
         const el = await find(s.into)
