@@ -159,7 +159,7 @@ From the 20 November review, points 4 and 5: Ivy was too big and the candidate t
 - **Her voice as sound** (`VoiceBars`): five bars that move while she speaks and lie flat when she does not.
 - **On the call** her words are the biggest thing on the screen: large type on the left, typed as she says them, under her mark, her name and "AI agent", on a soft field in her colours that stirs while she speaks. The candidate's own picture is on the right, about a third of the stage wide (it was a small tile over the corner of her video). While she listens her question stays up to be read again.
 - On the call the live line is typed on the stage only; it reaches the thread once she has said it. Beside the workspace it is typed in the thread, as before.
-- **Beside the workspace** her box holds the mark on the same soft field (`IvyPresence`), with the blue speech border while she speaks. It is not a camera-off tile with a small picture in it.
+- **Beside the workspace** she is not in a tile at all (v85): her mark, her name and the bars of her voice stand free next to the candidate's own picture (`IvyPresence`), as they do on the call. In v81 she had a box with the mark in the middle and a name tag on it, and that still read as someone whose camera is off.
 - The loops (rings, bars, the drifting field) stand still for anyone who has asked their system for less motion.
 - **She stays put (v84).** On the call her mark hangs at a fixed height, a third of the way down the stage, and her line grows down from it; in the set-up the column hangs from a fixed height too. She does not move as words are typed, when a line is longer than the last, or from one set-up step to the next.
 

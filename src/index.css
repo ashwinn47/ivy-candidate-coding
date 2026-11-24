@@ -72,7 +72,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .voice span { width: 3px; height: 16px; border-radius: 2px; background: var(--tsr-ai-purple); transform: scaleY(0.15); transform-origin: bottom; transition: transform 200ms ease-out; }
 .voice.is-on span { animation: level 0.9s ease-in-out infinite; }
 .voice.is-on span:nth-child(2) { animation-delay: 0.15s; } .voice.is-on span:nth-child(3) { animation-delay: 0.3s; } .voice.is-on span:nth-child(4) { animation-delay: 0.45s; } .voice.is-on span:nth-child(5) { animation-delay: 0.2s; }
-.ivy-field { background: radial-gradient(120% 90% at 30% 20%, var(--tsr-bg-accent), transparent 60%), radial-gradient(110% 90% at 80% 90%, var(--tsr-purple-surface), transparent 62%), var(--tsr-bg-surface); }
 @keyframes ivy-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(3%, -4%) scale(1.08); } }
 .ivy-ambient { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; animation: ivy-drift 14s ease-in-out infinite; transition: opacity 300ms ease-out; pointer-events: none; }
 .ivy-ambient.is-speaking { opacity: 0.85; }

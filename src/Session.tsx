@@ -1363,11 +1363,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               <div data-spot="call" className={`min-h-0 overflow-hidden ${fr('call')}`}>
               <div className="p-3">
                 <div className="flex gap-2">
-                  {/* Two boxes. Ivy's is not a camera: it holds her mark on a soft field, with rings going out from
-                      it while she speaks and one steady ring while she listens. The blue speech border shows too. */}
-                  <VideoTile on speaking={ivy === 'speaking' && !paused} name="Ivy" className="aspect-[284/172] min-w-0 flex-1" data-ivy-state={paused ? 'paused' : ivy}>
-                    <IvyPresence state={paused ? 'quiet' : ivy} />
-                  </VideoTile>
+                  {/* Ivy, then the candidate's own picture. Ivy is not in a tile: her mark, her name and the bars of
+                      her voice stand free, as on the call, so she never reads as someone whose camera is off. Rings
+                      go out from the mark while she speaks; one steady ring shows while she listens. */}
+                  <div className="flex aspect-[284/172] min-w-0 flex-1 items-center" data-ivy-state={paused ? 'paused' : ivy}>
+                    <IvyPresence state={paused ? 'quiet' : ivy} className="pl-2" />
+                  </div>
                   <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>

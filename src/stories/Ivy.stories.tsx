@@ -52,18 +52,18 @@ export const MarkSizes: Story = {
   ),
 }
 
-// Her box beside the workspace: the mark on a soft field. Never an empty tile with a small picture in it.
+// Beside the workspace she is not in a tile: her mark, name and voice stand free next to the candidate's picture.
 export const Box: Story = {
-  name: "Ivy's box beside the workspace",
+  name: 'Ivy beside the workspace',
   render: () => {
     const [st, setSt] = useState<IvyState>('speaking')
     return (
       <div className="flex flex-col items-start gap-4">
         <TsrPillTabs label="State" tabs={STATES.map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1) }))} value={st} onChange={setSt} />
-        <div className="flex gap-2">
-          <VideoTile on speaking={st === 'speaking'} name="Ivy" style={{ width: 148, height: 89 }}>
-            <IvyPresence state={st} />
-          </VideoTile>
+        <div className="flex w-[304px] items-center gap-2">
+          <span className="flex h-[89px] w-[148px] items-center">
+            <IvyPresence state={st} className="pl-2" data-demo="" />
+          </span>
           <VideoTile on={false} name="Ashwin Nair" mic="on" initials="AN" avatarPx={40} style={{ width: 148, height: 89 }} />
         </div>
       </div>

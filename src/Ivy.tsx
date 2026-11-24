@@ -28,12 +28,17 @@ export function VoiceBars({ on, className = '' }: { on: boolean; className?: str
   )
 }
 
-// What goes in Ivy's box beside the workspace: a soft field in her colours with the mark in the middle. The box
-// is hers and is never an empty tile with a small picture in it, which would read as a camera turned off.
-export function IvyPresence({ state, mark = 36, className = '' }: { state: IvyState; mark?: number; className?: string }) {
+// Ivy beside the workspace. She is not in a tile: a box with a round sign in the middle and a name on it reads as
+// a person whose camera is off, which she is not. She is the same thing she is on the call and in the set-up: her
+// mark, her name, and the bars of her voice, standing free beside the candidate's own picture.
+export function IvyPresence({ state, mark = 36, className = '', ...rest }: { state: IvyState; mark?: number; className?: string } & Record<`data-${string}`, string | undefined>) {
   return (
-    <div data-ivy-presence={state} className={`ivy-field absolute inset-0 flex items-center justify-center overflow-hidden ${state === 'speaking' ? 'is-speaking' : ''} ${className}`}>
+    <div data-ivy-presence={state} className={`flex min-w-0 items-center gap-3 ${className}`} {...rest}>
       <IvyMark size={mark} state={state} />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
+        <VoiceBars on={state === 'speaking'} />
+      </span>
     </div>
   )
 }
