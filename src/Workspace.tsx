@@ -70,8 +70,8 @@ type Props = {
   author?: 'ivy' | 'you'
   // The candidate did something that is not the next thing on the path; the session decides what to show and say.
   onOffPath?: (slip: Slip) => void
-  // What the session shows for it: a notice at the bottom right of the editor. `guardBell` is its place in the
-  // status row, for bringing a closed notice back.
+  // What the session shows for it: a strip across the top of the open pane. `guardBell` is its place in the
+  // status row, for bringing a closed strip back.
   guard?: ReactNode
   guardBell?: ReactNode
   // The walkthrough of the brief: the README sections in focus, and how the candidate says they have read them.
@@ -1223,10 +1223,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
           <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
         )}
         {/* Editor group */}
-        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="relative flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
-          {/* Off the path: the session's notice, as editors show theirs, at the bottom right of the editor, over
-              the pane and clear of the status row. */}
-          {guard && <div className="pointer-events-none absolute bottom-11 right-4 z-20 flex justify-end">{guard}</div>}
+        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+
           {/* Tab strip */}
           <div className={`flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
             {/* The tabs scroll sideways when they do not fit. An arrow shows at each end that has more: it fades the
@@ -1282,6 +1280,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             </div>
           </div>
 
+          {/* Off the path: the session's strip, between the tabs and the open pane. */}
+          {guard}
           {/* Panes: the active tab, and the side editor when split. */}
           <div className={`flex min-h-0 flex-1 ${rv('editor')}`}>
             <div className="flex min-w-0 flex-1 flex-col">{renderPane(active, false)}</div>

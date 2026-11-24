@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
+import { Fa, TsrBanner, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
@@ -1377,32 +1377,35 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
             guard={
-              // The notice, bottom right of the editor like an editor's own: what is missing, the one way back, and
-              // a close. Closing it does not lose it: the step stays lit in Progress, the bell in the status row
-              // brings the notice back, and so does trying the same thing again.
+              // The strip across the top of the open pane: what is missing, the one way back, and a close. Closing
+              // it does not lose it: the step stays lit in Progress, the bell in the status row brings the strip
+              // back, and so does trying the same thing again.
               guard &&
               !guardShut && (
-                <div data-guard={guard.kind} data-level={guard.level} role="status" className="fade-in pointer-events-auto flex w-[360px] max-w-full flex-col gap-3 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-3 shadow-lg">
-                  <div className="flex items-start gap-2">
-                    <Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={16} className="mt-0.5 shrink-0 text-[var(--tsr-warning-strong)]" />
-                    <span className="t-l1 min-w-0 flex-1 text-[var(--tsr-text-primary)]">{guard.title}</span>
-                    <button type="button" title="Close" aria-label="Close" data-act="guard-close" onClick={() => setGuardShut(true)} className="t-focus-gray -mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]">
-                      <Fa name="o-x-mark" size={14} />
-                    </button>
-                  </div>
-                  {guard.action && (
-                    <div className="flex justify-end">
-                      <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
-                        {guard.action.label}
-                      </TsrButton>
-                    </div>
-                  )}
+                <div data-guard={guard.kind} data-level={guard.level}>
+                  <TsrBanner
+                    flush
+                    title={guard.title}
+                    icon={<Fa name={guard.level === 'blocked' ? 'o-lock-closed' : 'o-exclamation-triangle'} size={20} className="text-[var(--tsr-warning-strong)]" />}
+                    action={
+                      <>
+                        {guard.action && (
+                          <TsrButton data-act="back-on-path" onClick={() => backOnPath(guard)}>
+                            {guard.action.label}
+                          </TsrButton>
+                        )}
+                        <span data-act="guard-close" className="flex">
+                          <TsrIconButton icon="o-x-mark" title="Close" onClick={() => setGuardShut(true)} />
+                        </span>
+                      </>
+                    }
+                  />
                 </div>
               )
             }
             guardBell={
               guard && (
-                <button type="button" data-guard-bell={guardShut ? 'waiting' : 'open'} title={guardShut ? `Show the notice: ${guard.title}` : 'A notice is open'} onClick={() => setGuardShut(false)} className={`relative flex items-center gap-1 ${guardShut ? 'text-[var(--tsr-warning-strong)]' : ''}`}>
+                <button type="button" data-guard-bell={guardShut ? 'waiting' : 'open'} title={guardShut ? `Show the notice: ${guard.title}` : 'A notice is showing'} onClick={() => setGuardShut(false)} className={`relative flex items-center gap-1 ${guardShut ? 'text-[var(--tsr-warning-strong)]' : ''}`}>
                   <Fa name="o-bell" size={12} /> 1
                 </button>
               )
