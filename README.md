@@ -144,6 +144,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
 - Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
 
+## The picture and the controls, in the corner (v112)
+
+During the camera check the candidate's picture is large, under Ivy's line, so they can see themselves. As soon as that check is done (Continue), it travels to the bottom left corner (300 ms) and the call's controls come up under it: microphone, camera, raise hand, settings. It stays there through "You are all set" and the whole opening call.
+
+- **Built as it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide, 12 from the edges) over the same row of controls, at the same height on the screen. Beside the workspace that block is at the foot of the chat on the right; here it is its mirror on the left.
+- **Left, because that was asked for.** It means the block changes sides when the workspace comes up. Putting it on the right here would make it land exactly where it already is in the chat; it is one class in `src/Setup.tsx` (`data-setup-dock`).
+- The controls work before the call starts: the camera button turns the set-up's own camera off. Raise hand waits for the call.
+- With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
+- Not on a window under 820 wide (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
+
 ## Steps that fade, not cut (v110)
 
 Between the steps of the set-up, and between the two beats of the welcome, what is on screen fades out, the change is made, and what comes next fades in (200 ms each way; `go` in `src/Setup.tsx`). Changes inside a step, a device answering or a setting opening, are still at once. In the layout with a thread each new line fades in. Back at the welcome from the presenter's bar, she waits for Next and does not move on by herself.

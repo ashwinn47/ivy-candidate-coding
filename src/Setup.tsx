@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { PageHeader, VideoTile } from './RealTime'
@@ -105,8 +105,12 @@ export type SetupCall = {
   leave: ReactNode
   controls: ReactNode
 }
+// Once the camera check is done the candidate's picture leaves the middle of the screen for the corner, with the
+// call's controls under it, built as it is beside the workspace: the same tile, the same row of controls.
+// `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
+export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; hand: boolean }
 // `variant` fixes the layout (for the stories); left out, it is the one last picked with the S switch.
-export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep, call }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; call?: SetupCall; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
+export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [picked, setPicked] = useState<SetupVariant>(firstVariant)
   const variant = fixed ?? picked
   // The S switch: S shows and hides it, Escape hides it. Not while typing in a field.
@@ -255,15 +259,21 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   const video = useRef<HTMLVideoElement>(null)
   // On the call the picture is the session's, so its camera button really turns the camera off. The set-up's own
   // picture stands in until the session's arrives, and is let go then: the picture never blinks.
-  const pic = call ? (call.camOn ? (call.stream ?? stream) : null) : stream
+  const tools = call ?? dock ?? null
+  const camOff = tools ? !tools.camOn : false
+  const pic = camOff ? null : (call?.stream ?? stream)
+  // The camera button turns the set-up's own camera off as well, while it is still the one in use.
+  useEffect(() => {
+    stream?.getVideoTracks().forEach((t) => (t.enabled = !camOff))
+  }, [stream, camOff])
   const theirs = call?.stream ?? null
   useEffect(() => {
     if (theirs) setStream((old) => (old?.getTracks().forEach((t) => t.stop()), null))
   }, [theirs])
   // The picture is put on whichever video element is on screen: a new one after each change of step or layout.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (video.current && pic) video.current.srcObject = pic
-  }, [pic, at.step, variant, calling])
+  })
 
   // The welcome needs nothing from the candidate. Ivy welcomes them, says who she is and what comes next, and
   // goes on to the first check by herself.
@@ -325,6 +335,33 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   const split = variant === 'split'
   const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'heard')
   const camUp = (at.step === 'camera' || at.step === 'ready') && at.cam === 'on'
+  // In the corner: from the end of the camera check on, through the call. Not on a narrow window (a phone has no
+  // room for it), and not in the layout that keeps the picture in its own half.
+  const [wide, setWide] = useState(() => window.innerWidth >= 820)
+  useEffect(() => {
+    const on = () => setWide(window.innerWidth >= 820)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const docked = !split && wide && camUp && at.step === 'ready'
+  // The picture travels there: it is drawn in its new place and played from where it was (300 ms).
+  const tile = useRef<HTMLDivElement>(null)
+  const was = useRef<{ docked: boolean; box: DOMRect | null }>({ docked, box: null })
+  useLayoutEffect(() => {
+    const el = tile.current
+    const now = el?.getBoundingClientRect() ?? null
+    const prev = was.current
+    if (el && now && prev.box && prev.docked !== docked && now.width > 0) {
+      el.animate(
+        [
+          { transformOrigin: 'top left', transform: `translate(${prev.box.left - now.left}px, ${prev.box.top - now.top}px) scale(${prev.box.width / now.width}, ${prev.box.height / now.height})` },
+          { transformOrigin: 'top left', transform: 'none' },
+        ],
+        { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      )
+    }
+    was.current = { docked, box: now }
+  })
   const threadEnd = useRef<HTMLDivElement>(null)
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: 'end' })
@@ -365,9 +402,11 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
     </div>
   )
   const picture = (
-    <VideoTile on={!!pic} name={CANDIDATE.name} {...(call ? { mic: call.micOn ? ('on' as const) : ('off' as const), hand: call.hand } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`aspect-[16/10] w-full ${split ? '' : 'max-w-[min(360px,38vh)]'}`} data-setup-picture="">
-      <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
-    </VideoTile>
+    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} className={docked ? 'w-full' : `w-full ${split ? '' : 'max-w-[min(360px,38vh)]'}`}>
+      <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const), hand: tools.hand } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
+        <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
+      </VideoTile>
+    </div>
   )
   const speakerField = <DeviceSelect kind="audiooutput" icon={DEVICE_ICON.audiooutput} devices={devices} value={speakerId} onChange={setSpeakerId} />
   const micField = <DeviceSelect kind="audioinput" icon={DEVICE_ICON.audioinput} devices={devices} value={micId} onChange={setMicId} />
@@ -453,9 +492,9 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
       {call.state === 'camera' ? 'Turn your camera on to continue' : call.state === 'muted' ? 'You are muted' : 'Ivy is listening'}
     </p>
   )
-  const controls = call && (
+  const controls = tools && (
     <div data-call-controls className="flex h-13 items-center justify-between">
-      {call.controls}
+      {tools.controls}
     </div>
   )
 
@@ -606,10 +645,10 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
             </>
           )}
           {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}
-          {camUp && picture}
+          {camUp && !docked && picture}
           {camUp && at.step === 'camera' && pickCam && camField}
           {call ? (
-            // Two lines of room, always: a long answer shows its newest words, and the controls under it stay put.
+            // Two lines of room, always: a long answer shows its newest words.
             <div className="flex h-12 flex-col justify-end overflow-hidden">
               {call.voice ? (
                 <p data-call-voice className="t-p1 text-[var(--tsr-text-body)]">
@@ -624,8 +663,17 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
           )}
         </div>
 
-        <div className={call ? 'mt-4' : 'mt-8'}>{call ? <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
+        {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
+        <div className={call ? 'mt-4' : 'mt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
+      {/* The corner: the candidate's tile over the call's controls, as wide and as far from the edges as they are
+          at the foot of the chat beside the workspace (328 wide, 12 around the tile, 8 around the controls). */}
+      {docked && (
+        <div data-setup-dock className="absolute bottom-0 left-0 z-10 w-[328px]">
+          <div className="p-3">{picture}</div>
+          {tools && <div className="px-2">{controls}</div>}
+        </div>
+      )}
       {theSwitch}
     </div>
   )

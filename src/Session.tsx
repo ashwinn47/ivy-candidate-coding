@@ -1312,7 +1312,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
       </span>
       <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-      <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={ivy === 'listening' && !raised} onClick={toggleHand} />
+      <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={(ivy === 'listening' && !raised) || !joined} onClick={toggleHand} />
     </div>
     <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
     </>
@@ -1469,6 +1469,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             // screen comes up as the set-up leaves it, all three checks done and the camera on. A link that
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
+            // Before the call starts the corner already has the controls; raise hand waits for the call.
+            dock={{ controls: callControls, camOn, micOn, hand: raised }}
             call={
               onCall
                 ? {
