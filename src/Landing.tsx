@@ -20,10 +20,11 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
     setMissed(true)
     box.current?.focus()
   }
-  const numbers: { n: string; unit: string; note: string }[] = [
-    { n: String(INVITE.minutes), unit: 'min', note: 'In one sitting' },
-    { n: '3', unit: 'tickets', note: 'One small React project' },
-    { n: String(INVITE.days), unit: 'days left', note: `Open until ${inviteDay()}` },
+  // Number and unit only, nothing under them. The day the link closes shows when the pointer rests on the last one.
+  const numbers: { n: string; unit: string; tip?: string }[] = [
+    { n: String(INVITE.minutes), unit: 'min' },
+    { n: '3', unit: 'tickets' },
+    { n: String(INVITE.days), unit: 'days left', tip: `Open until ${inviteDay()}` },
   ]
   const needs: [FaName, string][] = [
     ['o-computer-desktop', 'Laptop with Chrome or Edge'],
@@ -51,12 +52,9 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
               {/* The three numbers of the invitation. */}
               <dl data-landing-numbers className="mt-8 grid grid-cols-3 border-y border-[var(--tsr-border-subtle)]">
                 {numbers.map((x, i) => (
-                  <div key={x.unit} data-number={x.unit} className={`flex flex-col gap-0.5 py-4 ${i ? 'border-l border-[var(--tsr-border-subtle)] pl-4' : ''} ${i < 2 ? 'pr-4' : ''}`}>
-                    <dd className="flex items-baseline gap-1.5 text-[var(--tsr-text-primary)]">
-                      <span className="t-n2 font-medium">{x.n}</span>
-                      <span className="t-l1">{x.unit}</span>
-                    </dd>
-                    <dt className="t-p3 text-[var(--tsr-text-body)]">{x.note}</dt>
+                  <div key={x.unit} data-number={x.unit} title={x.tip} className={`flex items-baseline gap-1.5 py-4 text-[var(--tsr-text-primary)] ${i ? 'border-l border-[var(--tsr-border-subtle)] pl-4' : ''} ${i < 2 ? 'pr-4' : ''}`}>
+                    <dd className="t-n2 font-medium">{x.n}</dd>
+                    <dt className="t-l1">{x.unit}</dt>
                   </div>
                 ))}
               </dl>
