@@ -11,7 +11,6 @@ const at = (name: string, from: number, ...steps: Step[]): Story => ({ name, ren
 
 export const Listening = at('Ivy is listening', 2, { wait: 9000 })
 export const Muted = at('The candidate is muted', 2, { click: '[title="Mute"]' })
-export const HandRaised = at('Hand raised', 5, { click: '[title="Raise your hand"]' })
 export const CameraOff = at('Camera off, Ivy asks for it', 5, { click: '[title="Turn the camera off"]' }, { wait: 7000 })
 export const Settings = at('Settings: devices', 5, { click: '[title="Settings"]' })
 export const ChatHidden = at('Chat hidden', 5, { click: '[title="Show or hide the chat with Ivy"]' })

@@ -74,7 +74,6 @@ export const IconButtons: Story = {
         <TsrIconButton icon="o-microphone-slash" title="Unmute" selected />
         <TsrIconButton icon="o-video-camera" title="Turn the camera off" />
         <TsrIconButton icon="o-video-camera-slash" title="Turn the camera on" selected />
-        <TsrIconButton icon="o-hand-raised" title="Raise your hand" />
         <TsrIconButton icon="o-cog-6-tooth" title="Settings" />
         <TsrIconButton icon="o-cog-6-tooth" title="Disabled" disabled />
       </Row>

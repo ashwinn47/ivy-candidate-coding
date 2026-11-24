@@ -99,8 +99,7 @@ export type SetupCall = {
   stream: MediaStream | null
   camOn: boolean
   micOn: boolean
-  hand: boolean
-  // The recording timer, Leave, and the call's controls (microphone, camera, hand, settings).
+  // The recording timer, Leave, and the call's controls (microphone, camera, settings).
   timer: ReactNode
   leave: ReactNode
   controls: ReactNode
@@ -108,7 +107,7 @@ export type SetupCall = {
 // Once the camera check is done the candidate's picture leaves the middle of the screen for the corner, with the
 // call's controls under it, built as it is beside the workspace: the same tile, the same row of controls.
 // `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
-export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; hand: boolean }
+export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean }
 // `variant` fixes the layout (for the stories); left out, it is the one last picked with the S switch.
 export function Setup({ onDone, auto = false, start, browser, variant: fixed, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [picked, setPicked] = useState<SetupVariant>(firstVariant)
@@ -403,7 +402,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   )
   const picture = (
     <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} className={docked ? 'w-full' : `w-full ${split ? '' : 'max-w-[min(360px,38vh)]'}`}>
-      <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const), hand: tools.hand } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
+      <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
       </VideoTile>
     </div>

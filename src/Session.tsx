@@ -11,7 +11,7 @@ import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
-import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
+import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
@@ -35,9 +35,7 @@ const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
 // What the candidate would say about themselves; the demo and the flow control use it.
 const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
-// What Ivy says off script: when the candidate raises a hand, and when their camera has been off for a while.
-const HAND_YES = `Yes, ${CANDIDATE.first}, go ahead.`
-const HAND_NOTED = 'Thanks. I have noted that.'
+// What Ivy says off script: when the candidate's camera has been off for a while.
 const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
 const CAMERA_THANKS = 'Thank you. Let us continue.'
 // The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
@@ -46,7 +44,7 @@ const CAMERA_THANKS = 'Thank you. Let us continue.'
 const BRIEF: { sections: string[]; say: string; group?: string }[] = [
   { sections: ['top'], say: 'This is the brief: a small React app that lists books, and a few tickets to work on.' },
   { sections: ['getting-started'], say: 'First you get it running: install, start the app, then run the tests. Some tests fail on purpose.', group: 'setup' },
-  { sections: ['ground-rules'], say: 'A few ground rules. Think out loud, ask me anything, and take the tickets in order.' },
+  { sections: ['ground-rules'], say: 'A few ground rules. Think out loud, and take the tickets in order.' },
   { sections: ['ticket-1'], say: 'Ticket one is a bug. Searching for dune in lower case finds nothing.', group: 't1' },
   { sections: ['ticket-2'], say: 'Ticket two is a bug as well. The star does nothing, and the count never changes.', group: 't2' },
   { sections: ['ticket-3'], say: 'Ticket three is a feature: a dropdown that sorts the list.', group: 't3' },
@@ -59,8 +57,6 @@ const LINES = [
   ...BRIEF.map((b) => b.say),
   BRIEF_MAP,
   ...Object.values(PATH_SAY),
-  HAND_YES,
-  HAND_NOTED,
   CAMERA_ASK,
   CAMERA_THANKS,
   GREET,
@@ -70,10 +66,10 @@ const LINES = [
   TO_CODING,
   'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
   'It opens in your workspace now, as the first file.',
-  'I am on the line the whole session. Raise your hand when you want to ask me something.',
+  'I am on the line the whole session, and I check in after each step.',
   'On the left are the project files. The README is the brief; everything you need is in it.',
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
-  'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.',
+  'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.',
   'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
   'The workspace is yours. I will check in after each step.',
   'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
@@ -302,7 +298,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (!skip.current) add('ivy', text)
     setCaption('')
   }, [])
-  // Between two of her lines Ivy deals with what the candidate has signalled (a raised hand, a camera left off):
+  // Between two of her lines Ivy deals with what the candidate has signalled (a camera left off):
   // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
   const runAsides = useRef<() => Promise<void>>(async () => {})
   const say = useCallback(
@@ -799,14 +795,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setBrief(null)
       setMapShown(null)
       setMapFresh(null)
-      await show('call', 'I am on the line the whole session. Raise your hand when you want to ask me something.')
+      await show('call', 'I am on the line the whole session, and I check in after each step.')
       bring('files')
       // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
       // It opens again when the workspace is handed over.
       setMapFolded(true)
       await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
       await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
-      await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Ask me, or press Command K, and I open the right one.')
+      await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.')
       bring('actions')
       bring('tabs')
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
@@ -921,12 +917,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     add('event', 'Submitted your work · the code is read only now', 'ok')
     setPhase('wrap')
   }
-  // Raise hand: the candidate's way to ask for the floor. Ivy answers it at once if she is not speaking, else
-  // right after the line she is on: she says so and listens; a how-to question during the task opens the matching
-  // help page. Lowering the hand while she listens withdraws it. A camera left off for more than five seconds
-  // gets the same treatment: she asks for it to be turned on.
-  const [raised, setRaised] = useState(false)
-  const raisedRef = useRef(false)
+  // A camera left off for more than five seconds: Ivy asks for it to be turned on, at once if she is not
+  // speaking, else right after the line she is on.
   const camAsk = useRef(false)
   const camThanks = useRef(false)
   const camHoldRef = useRef(camHold)
@@ -960,23 +952,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       camThanks.current = false
       await sayNow(CAMERA_THANKS)
     }
-    if (raisedRef.current && !wasListening && camOnRef.current) {
-      await sayNow(HAND_YES)
-      const said = await listen('How do I run the tests?', 2600)
-      raisedRef.current = false
-      setRaised(false)
-      const hit = said && where.current.phase === 'coding' && where.current.started ? HELP_TOPICS.find((h) => h.match.test(said)) : undefined
-      if (hit) {
-        setActive(hit.file)
-        await sayNow(`I opened the help page on ${hit.topic}. It is in the help folder if you need it again.`)
-      } else if (said) await sayNow(HAND_NOTED)
-    }
-    // Off the path: she says what is missing, after anything the candidate asked for.
+    // Off the path: she says what is missing.
     while (pathSay.current.length && alive.current) await sayNow(pathSay.current.shift()!)
     if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
   }
   runAsides.current = () => {
-    const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || (raisedRef.current && camOnRef.current) || pathSay.current.length > 0
+    const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || pathSay.current.length > 0
     if (!pending && !asideRun.current) return Promise.resolve()
     return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
   }
@@ -1031,13 +1012,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guard, installed, devRunning, run, submitted])
   useEffect(() => {
-    raisedRef.current = raised
-    if (raised) nudge()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [raised])
-  useEffect(() => {
-    // When Ivy turns to listen to a scripted answer the candidate has the floor: the hand comes down.
-    if (ivy === 'listening' && !asideRun.current && raisedRef.current) ((raisedRef.current = false), setRaised(false))
     if (ivy !== 'speaking') nudge()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ivy])
@@ -1056,11 +1030,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camOn, joined, phase])
-  const toggleHand = () => {
-    if (raised && asideRun.current && ivy === 'listening') listenResolve.current?.()
-    setRaised((v) => !v)
-  }
-
   const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
 
   // The presenter's way through the whole session, in the bar that opens on v: one Next button that does the
@@ -1295,7 +1264,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
-  // Leave, and the call's controls: microphone, camera and raise hand, with settings at the far end. They sit in
+  // Leave, and the call's controls: microphone and camera, with settings at the far end. They sit in
   // the chat beside the workspace, and on Ivy's screen during the opening call.
   const leaveButton = (
     <span data-leave className="flex">
@@ -1312,7 +1281,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
       </span>
       <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-      <TsrIconButton icon="o-hand-raised" title={raised ? 'Lower your hand' : 'Raise your hand'} selected={raised} disabled={(ivy === 'listening' && !raised) || !joined} onClick={toggleHand} />
     </div>
     <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
     </>
@@ -1442,7 +1410,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                   {/* The candidate's own picture, alone, as wide as the chat and in the tile's own shape (284 by 172).
                       Ivy has no place here: she is in the thread, where her mark sends out rings and her voice
                       shows as bars on the line she is saying. */}
-                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
+                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>
                 </div>
@@ -1451,7 +1419,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               </div>
 
               {/* The call's controls, in place of a message box. Tessera Icon Buttons in a row shaped like the Real-Time
-                  Dock (52 high, 8 around, 12 apart): mic, camera and raise hand on the left, settings at the far right. */}
+                  Dock (52 high, 8 around, 12 apart): mic and camera on the left, settings at the far right. */}
               <div data-spot="controls" className="flex h-13 shrink-0 items-center justify-between border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2">
                 {callControls}
               </div>
@@ -1469,8 +1437,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             // screen comes up as the set-up leaves it, all three checks done and the camera on. A link that
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
-            // Before the call starts the corner already has the controls; raise hand waits for the call.
-            dock={{ controls: callControls, camOn, micOn, hand: raised }}
+            // Before the call starts the corner already has the controls.
+            dock={{ controls: callControls, camOn, micOn }}
             call={
               onCall
                 ? {
@@ -1483,7 +1451,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     stream: selfStream,
                     camOn,
                     micOn,
-                    hand: raised,
                     timer: (
                       <span data-recording className="flex">
                         <LiveTimer time={mmss(elapsed)} label="Recording" />

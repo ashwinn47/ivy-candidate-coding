@@ -144,12 +144,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
 - Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
 
+## No raise hand (v114)
+
+The raise hand button is gone from the call's controls, everywhere: on Ivy's screen and at the foot of the chat. The controls are microphone, camera and settings. What went with it: the hand on the candidate's name tag, Ivy's "Yes, go ahead" and her listening for a question, the help page she opened from a spoken how-to question, and her lines that pointed at it ("Raise your hand when you want to ask me something", "ask me anything", "Ask me, or press Command K"). Older sections of this file that describe raise hand are how it was before v114.
+
+Left as it is: the Tessera Real-Time Video Tile and Name Tag still have their hand variant in Storybook, since that is the design system's component; and the project's own README (the brief) still tells the candidate to ask questions at any time, though there is now no control for asking Ivy outside the moments she listens.
+
 ## The picture and the controls, in the corner (v112, right in v113)
 
-During the camera check the candidate's picture is large, under Ivy's line, so they can see themselves. As soon as that check is done (Continue), it travels to the bottom right corner (300 ms) and the call's controls come up under it: microphone, camera, raise hand, settings. It stays there through "You are all set" and the whole opening call.
+During the camera check the candidate's picture is large, under Ivy's line, so they can see themselves. As soon as that check is done (Continue), it travels to the bottom right corner (300 ms) and the call's controls come up under it: microphone, camera, settings. It stays there through "You are all set" and the whole opening call.
 
 - **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
-- The controls work before the call starts: the camera button turns the set-up's own camera off. Raise hand waits for the call.
+- The controls work before the call starts: the camera button turns the set-up's own camera off.
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
 - Not on a window under 820 wide (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
 
