@@ -175,7 +175,7 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, li
       <PageHeader
         className={`absolute inset-x-0 top-0 z-10 transition-opacity duration-200 ${mode === 'call' && !leaving ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         timer={clock ? <span data-recording className="flex"><LiveTimer time={clock} label="Recording" /></span> : undefined}
-        title={`${ROLE} interview · ${COMPANY}`}
+        title={`${ROLE} assessment · ${COMPANY}`}
       />
       {/* Ivy on the call. She is an agent, so there is no face and no video: a soft field in her colours that
           stirs while she speaks, her mark with the bars of her voice, and her words in large type, typed as she

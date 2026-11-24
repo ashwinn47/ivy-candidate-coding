@@ -77,6 +77,9 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .ivy-ambient { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; animation: ivy-drift 14s ease-in-out infinite; transition: opacity 300ms ease-out; pointer-events: none; }
 .ivy-ambient.is-speaking { opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .ivy-mark::before, .ivy-mark::after, .voice.is-on span, .ivy-ambient { animation: none; } .ivy-mark.is-speaking::before { opacity: 0.55; transform: scale(1.22); } .voice.is-on span { transform: scaleY(0.7); } }
+/* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
+.setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+@media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }
 .ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }

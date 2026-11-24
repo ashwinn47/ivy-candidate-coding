@@ -12,7 +12,7 @@ type Story = StoryObj
 const at = (from: number, name: string): Story => ({ name, render: () => <Screen from={from} /> })
 const press = (selector: string) => act({ click: selector })
 
-export const Lobby = at(0, 'Lobby')
+export const SetUp = at(0, 'Set-up, guided by Ivy')
 export const CallGreeting = at(1, 'Call: Ivy greets')
 export const CallQuestion = at(2, 'Call: the first question')
 export const ReadmeWalkthrough = at(3, 'README walkthrough')

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Session } from './Session'
 import { Phone } from './Phone'
+import { Setup } from './Setup'
 import { Preview } from './Preview'
 import { STARTER, type File } from './task'
 
@@ -23,6 +24,17 @@ function PreviewWindow() {
   return <Preview files={files} />
 }
 
+function PhoneFlow() {
+  const [checked, setChecked] = useState(false)
+  return checked ? (
+    <Phone checked />
+  ) : (
+    <div className="relative h-full min-h-screen">
+      <Setup onDone={() => setChecked(true)} />
+    </div>
+  )
+}
+
 export default function App() {
   const params = new URLSearchParams(window.location.search)
   if (params.has('preview')) return <PreviewWindow />
@@ -35,6 +47,7 @@ export default function App() {
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  if (narrow) return <Phone />
+  // On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so.
+  if (narrow) return <PhoneFlow />
   return <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />
 }

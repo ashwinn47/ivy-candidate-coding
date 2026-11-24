@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { DeviceSettings } from '../Lobby'
+import { DeviceSettings } from '../Devices'
 import { TsrIconButton } from '../tessera'
 
 // Parts made for the candidate app from Tessera pieces: the call's controls row and the device settings.

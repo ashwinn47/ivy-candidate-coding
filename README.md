@@ -29,6 +29,8 @@ Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set, else
 
 ## The lobby (v50, v51)
 
+The lobby was removed in v82: Ivy guides the set-up in conversation (see "Set-up, guided by Ivy (v82)"). This section is kept as the record of what it was.
+
 Before the call there is a lobby, built from the Interview Rooms lobby in Figma (file `lQ1tIyNmElefY5jsAK3sNt`, page Lobby, frame Pre-Joining with the Recording consent card state). It replaces the old "Ivy is ready" Join card. `src/Lobby.tsx` holds it; the icons are the Figma assets in `src/assets/lobby/`.
 
 - Left, device settings: Video, Microphone and Speaker fields list the real devices from the browser. Picking a camera restarts the stream on that camera. Under the microphone a row of bars shows the live input level. Play sound plays a short chime on the chosen speaker.
@@ -127,6 +129,26 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## Set-up, guided by Ivy (v82)
+
+From the 20 November review, points 1 to 3: this is an assessment, not an interview, and saying otherwise misleads people; the Interview Rooms lobby makes the candidate work out their devices alone, which Ivy does not have to do; she can take them through it in conversation, and that part should work on a phone.
+
+- **No lobby.** The lobby page, "Join Interview" and the device card are gone (`Lobby` is removed; `src/Lobby.tsx` is now `src/Devices.tsx` and keeps only the device pieces). The word "interview" is out of everything the candidate sees: the header reads "Front-end developer assessment · Northwind", Ivy's opening lines and the project's README say assessment and Ivy.
+- **Ivy runs the set-up** (`src/Setup.tsx`), one thing at a time, her line typed large as she says it, with one or two buttons under it:
+  1. Welcome: who she is (an AI agent) and what is about to happen. The candidate agrees to the recording and presses Let's start, which is also the press browsers need before sound.
+  2. Sound: she plays two notes and asks "Can you hear me?". Yes goes on. No brings up the speaker setting and Play the notes.
+  3. Microphone: she says the browser will ask and to choose Allow, and the candidate presses Allow microphone. Then "Say a few words": a level shows and she goes on once she has heard a voice for a moment. Nothing heard in eight seconds: "I cannot hear you yet. Let us pull up your settings", and the microphone setting comes up while she keeps listening.
+  4. Camera: the same ask. Then the candidate's picture and "I can see you clearly", with Continue, and Use another camera when there is more than one.
+  5. All set: the session is recorded from here; Begin opens the call.
+- **When the browser says no** she says what happened and what to do: blocked ("open the site settings beside the address, allow it, then try again") or no device found ("connect one, then try again"), each with Try again.
+- A row of three (Sound, Microphone, Camera) shows which are done, which is in hand and which are to come.
+- A setting is only ever on screen when it is needed. The full device settings are still in the session, behind the Settings control.
+- The camera is asked for in the set-up, with the candidate's say; it used to be taken as the page loaded.
+- **On a phone** the same set-up runs in its one column (Ivy's line drops from H1 to H2). After it the candidate gets the page that sends the coding part to a laptop, which now says their devices work on the phone.
+- With `?demo` the played candidate goes through the set-up on their own.
+
+My choices, not from the review: the two notes as the sound check (Ivy's own voice is off unless the presenter's bar turns it on, so "can you hear me" needs a sound of its own); a voice counts as heard after about 0.4 seconds of level, and only once she has finished asking; "I can see you clearly" is said as soon as the camera gives a picture, without looking at it; consent is asked on the first screen; on a phone the candidate is sent to a laptop after the set-up, which means doing the set-up again there.
+
 ## Ivy as an agent (v81)
 
 From the 20 November review, points 4 and 5: Ivy was too big and the candidate too small; a talking face will always be out of step with the voice; she should look and act like an agent, not pass for a person, and must never read as someone whose camera is off.
@@ -202,7 +224,7 @@ My choices, not from the review: running the tests is blocked until the app has 
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
-The whole candidate UI is in a Storybook, 147 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
+The whole candidate UI is in a Storybook, 159 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -221,7 +243,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Candidate app, Off the path (v78), 10 stories: one for each case in the table above.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
-  - Candidate app, Lobby (v77), 6 stories: before and after consent, camera off, microphone off, both off, a device list open.
+  - Candidate app, Set-up (v82), 18 stories: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
   - Candidate app, Ivy and the end page (v77, Ivy as an agent in v81), 6 stories: her mark in its three states and four sizes, her box beside the workspace, and the end page with every test passing, some passing, and never run.
   - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
@@ -232,7 +254,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
 - `src/Stage.tsx`: the central stage, its slides and the README renderer with section focus.
 - `src/Session.tsx`: the script (brief, seven-stop tour, task, four explain questions), the rail, the `ws/ivy-task` channel (call row, thread, pinned tasks, composer), submit dialog, done page.
 - `src/RealTime.tsx`: Tessera Real-Time Video Tile, Name Tag and live Timer.
-- `src/Lobby.tsx`: the lobby before the call (devices, preview, consent, Join Interview).
+- `src/Setup.tsx`: Ivy's set-up before the call (consent, sound, microphone, camera). `src/Devices.tsx`: the device fields, the microphone level and the test notes.
 - `src/Workspace.tsx`: the sandbox, working end to end. Tabs with a split view and a Replit-style new tab launcher (Terminal, Preview, Changes, Problems, Search, Outline, Find a file, New file, New folder, recent files). Files pane with folders, create, rename and delete (inline, context menu, starter files protected), search across files, outline, quick open (⌘P). Git: staging, commits, history, side by side diffs, and `git status | diff | add | commit | log` in the terminal. Numbered terminals with history, `ls`, `cat`, `touch`, `mkdir`, `rm`, `npm test`, `npm run dev`. Preview with reload, phone width and a window of its own. Problems from parse errors and failing tests. Status row with Ln/Col, autosave time, problem and change counts, word wrap.
 - `src/git.ts`: snapshots, change detection, LCS line diff, unified diff output.
 - `src/Preview.tsx`, `src/task.ts`, `src/speech.ts`: unchanged from the Replit variant.

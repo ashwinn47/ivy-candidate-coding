@@ -6,7 +6,8 @@ import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
 import { IvyMark, IvyPresence } from './Ivy'
 import { ProjectMap } from './ProjectMap'
-import { DeviceSettings, Lobby } from './Lobby'
+import { DeviceSettings } from './Devices'
+import { Setup } from './Setup'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, HELP_TOPICS, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
@@ -23,10 +24,10 @@ type Spot = 'self' | 'call' | 'controls' | 'files' | 'tasks' | 'run' | 'console'
 // The project task is independent work: Ivy does not hint or comment until the candidate submits.
 const SILENT = true
 // Every fixed line Ivy says, fetched from ElevenLabs ahead of time so nothing waits on the network.
-// The opening: Ivy greets the candidate, says what she is and what kind of interview this is, asks one
+// The opening: Ivy has met the candidate in the set-up; she says what this assessment is and what she is, asks one
 // general question, and only then moves to the coding part.
-const GREET = `Hi ${CANDIDATE.first}, I'm Ivy. Welcome to your interview with ${COMPANY} for the ${ROLE.toLowerCase()} role.`
-const AI_NOTE = 'I am an AI agent, and I run this interview. It is a coding interview: you work in a real workspace, and I ask you a few questions along the way.'
+const GREET = `Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
+const AI_NOTE = 'I am an AI agent, and I run it. You work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
@@ -221,11 +222,13 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     const t = window.setTimeout(() => setHandoff(false), 600)
     return () => window.clearTimeout(t)
   }, [handoff])
-  // The candidate's own camera: on from the lobby, so the preview there and the tile in the call are the same stream.
+  // The candidate's own camera for the session. It is asked for in Ivy's set-up, with the candidate's say; the
+  // session takes it from the moment they are in, with the camera they chose there.
   const [selfStream, setSelfStream] = useState<MediaStream | null>(null)
   const [camId, setCamId] = useState('')
   const [camOn, setCamOn] = useState(true)
   useEffect(() => {
+    if (!joined) return
     let st: MediaStream | undefined
     let dead = false
     navigator.mediaDevices
@@ -233,7 +236,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       .then((m) => (dead ? m.getTracks().forEach((t) => t.stop()) : ((st = m), setSelfStream(m))))
       .catch(() => {})
     return () => ((dead = true), st?.getTracks().forEach((t) => t.stop()))
-  }, [camId])
+  }, [camId, joined])
   useEffect(() => {
     selfStream?.getVideoTracks().forEach((t) => (t.enabled = camOn))
   }, [selfStream, camOn])
@@ -694,7 +697,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // where it is open in the editor.
       const go = (c: Cue) => setCue(c)
       go({ section: 'intro' })
-      // First the people part: who Ivy is, what this interview is, and one general question. The code comes after.
+      // First the people part: what this assessment is, who Ivy is, and one general question. The code comes after.
       if (start <= 1) {
         setHelloAt('greet')
         await say(GREET)
@@ -764,7 +767,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     await wait(500)
   }
   useEffect(() => {
-    if (phase !== 'coding' || start >= 5) return
+    // Not before the candidate is in: with a shortcut into this step the set-up still comes first.
+    if (phase !== 'coding' || start >= 5 || !joined) return
     if (skip.current === 'intro') skip.current = null
     let on = true
     setActive('README.md')
@@ -862,7 +866,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       on = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, demo, say, show, typeTicket, doRun, askSubmit])
+  }, [phase, demo, say, show, typeTicket, doRun, askSubmit, joined])
 
   useEffect(() => {
     if (phase !== 'wrap' || !joined) return
@@ -1394,8 +1398,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             </div>
           )}
         </div>
-        {/* The lobby: devices, consent, then Join. Browsers only allow sound after a gesture, and Join is that gesture. */}
-        {!joined && <Lobby stream={selfStream} camOn={camOn} micOn={micOn} camId={camId} onCam={setCamOn} onMic={setMicOn} onCamId={setCamId} onJoin={() => ((startedAt.current = Date.now()), setJoined(true))} />}
+        {/* Set-up, guided by Ivy: consent, then sound, microphone and camera, one at a time. Her first button is the
+            gesture browsers need before sound. */}
+        {!joined && <Setup auto={demo} onDone={(id) => (id && setCamId(id), (startedAt.current = Date.now()), setJoined(true))} />}
       </div>
 
       <Spotlight id={spot} />
