@@ -7,7 +7,7 @@ const preview: Preview = {
   parameters: {
     layout: 'centered',
     controls: { expanded: true },
-    options: { storySort: { order: ['Tessera Console', 'Tessera Chat', 'Tessera Real-Time', 'Candidate app'] } },
+    options: { storySort: { order: ['Candidate app', ['Screens', 'Lobby', 'Chat and call', 'Workspace', 'Tests, README and Preview', 'Ivy and the end page', 'Call controls'], 'Tessera Console', 'Tessera Chat', 'Tessera Real-Time'] } },
   },
   globalTypes: {
     theme: {

@@ -3,24 +3,17 @@ import { useEffect, useState } from 'react'
 import { TestsPane, type Running } from '../Tests'
 import { Preview } from '../Preview'
 import { Markdown } from '../Markdown'
-import { STARTER, TASKS, type RunResult } from '../task'
+import { STARTER, type RunResult } from '../task'
+import { runResult } from './desk'
 import { RUN_MS } from '../testrun'
 
 // The parts of the workspace that are the app's own: the Tests tab in each of its states, the README as the
 // candidate reads it, and the running app in the Preview tab.
-const meta = { title: 'Candidate app/Workspace parts', parameters: { layout: 'fullscreen' } } satisfies Meta
+const meta = { title: 'Candidate app/Tests, README and Preview', parameters: { layout: 'fullscreen' } } satisfies Meta
 export default meta
 type Story = StoryObj
 
-// A finished run with the first `fixed` tickets passing.
-const result = (fixed: number): RunResult => ({
-  tests: [
-    { name: 'shows every book on load', group: 'Baseline', pass: true },
-    ...TASKS.flatMap((t, i) => t.tests.map((name) => ({ name, group: t.group, pass: i < fixed, detail: i < fixed ? undefined : 'AssertionError: expected the list to change' }))),
-  ],
-  log: [],
-  ms: 840,
-})
+const result = runResult
 const broken: RunResult = { tests: [], log: [], ms: 120, error: "src/App.jsx (14:6): Unexpected token, expected ')'" }
 
 function Pane({ children }: { children: React.ReactNode }) {

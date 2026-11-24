@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Session } from '../Session'
+import { Screen, act } from './desk'
 import { Phone } from '../Phone'
 
 // The candidate coding session, screen by screen. Each story opens the real session at one step of its flow, so
@@ -9,23 +9,8 @@ const meta = { title: 'Candidate app/Screens', parameters: { layout: 'fullscreen
 export default meta
 type Story = StoryObj
 
-function Screen({ from }: { from: number }) {
-  return (
-    <div className="h-screen">
-      <Session key={from} demo={false} from={from} />
-    </div>
-  )
-}
 const at = (from: number, name: string): Story => ({ name, render: () => <Screen from={from} /> })
-
-// Waits for something the session puts on screen, then presses it: for the stories that open a dialog.
-const press = (selector: string) => async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-  for (let i = 0; i < 100; i++) {
-    const el = canvasElement.ownerDocument.querySelector<HTMLElement>(selector)
-    if (el && !(el as HTMLButtonElement).disabled) return el.click()
-    await new Promise((r) => setTimeout(r, 100))
-  }
-}
+const press = (selector: string) => act({ click: selector })
 
 export const Lobby = at(0, 'Lobby')
 export const CallGreeting = at(1, 'Call: Ivy greets')

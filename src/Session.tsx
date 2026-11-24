@@ -1365,7 +1365,7 @@ function Spotlight({ id }: { id: Spot }) {
   )
 }
 
-function Done({ run, used }: { run: RunResult | null; used: number }) {
+export function Done({ run, used }: { run: RunResult | null; used: number }) {
   const pass = run && !run.error ? run.tests.filter((t) => t.pass).length : 0
   return (
     <div className="flex min-h-full items-center justify-center bg-[var(--tsr-bg-muted)] p-8">

@@ -125,9 +125,9 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
-## Storybook (v74, screens in v76)
+## Storybook (v74, screens in v76, the whole UI in v77)
 
-The components the app is built from, and the app's screens, have a Storybook, so they can be looked at and tried one by one, in light and dark.
+The whole candidate UI is in a Storybook, 116 stories: every screen, every pane and state of the workspace, the chat and call states, the lobby, Ivy, and the Tessera components they are built from. Each can be looked at and tried on its own, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -141,8 +141,13 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
   - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
-  - Candidate app, Workspace parts (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
-- Not in it: the workspace's editor chrome on its own (tab strip, files pane, bottom bar), which shows only inside the screens. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
+  - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
+  - Candidate app, Chat and call (v77), 9 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, Progress with the steps open and with a ticket open, the Settings dialog, the chat hidden, the presenter's bar.
+  - Candidate app, Lobby (v77), 6 stories: before and after consent, camera off, microphone off, both off, a device list open.
+  - Candidate app, Ivy and the end page (v77), 6 stories: Ivy on video (speaking and still), closed in on her face, her avatar in four sizes, and the end page with every test passing, some passing, and never run.
+  - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
+- How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
+- Not in it: the dark mode of each story was not looked at one by one, and the states that need a real fault (connection lost, a camera the browser refuses) have no story. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
 
 ## Layout
 
