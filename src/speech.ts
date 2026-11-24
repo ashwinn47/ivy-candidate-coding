@@ -56,7 +56,8 @@ export async function elevenReady(): Promise<boolean> {
 }
 
 // Mute keeps the pacing and captions but no sound: the clip plays silent, the browser voice is not started.
-let muted = false
+// Ivy starts muted on every load; only the mute control in the presenter's bar (the v bar) turns her sound on.
+let muted = true
 export function setMuted(v: boolean) {
   muted = v
   if (audio) audio.volume = v ? 0 : 1

@@ -109,6 +109,10 @@ Ivy's walkthrough line about the call now says to raise a hand instead of typing
 - In the editor's breadcrumb the symbol name has its chevron 4 px after it and opens a menu of the file's symbols. It was a native select as wide as its longest entry, which left a gap.
 - Blame: beside the line the cursor is on, the editor shows who wrote it and when, as an IDE does ("Ivy, 12 min ago", "Ashwin Nair, just now"). Lines that came with the project are Ivy's, timed from the setup; the candidate's lines take the time of the edit in the History that wrote them.
 
+## Ivy's sound (v72)
+
+Ivy is muted by default on every load: her lines still run at speaking pace and show in the chat, and her tile still shows the speech border, but there is no sound. The only way to turn the sound on is the mute control in the presenter's bar (press v). The choice holds until the page is reloaded.
+
 ## Layout
 
 - `src/Stage.tsx`: the central stage, its slides and the README renderer with section focus.
