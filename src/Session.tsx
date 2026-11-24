@@ -1622,9 +1622,19 @@ function Spotlight({ id }: { id: Spot }) {
     return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
   }, [id])
   if (!id || !box) return null
+  // The ring sits 4px outside the part and is itself 4px thick. A part that touches an edge of the window (the
+  // editor at the top, the files at the left) would push it off screen, so the ring stays inside the window.
+  const EDGE = 4
+  const left = Math.max(EDGE, box.left - 4)
+  const top = Math.max(EDGE, box.top - 4)
+  const right = Math.min(window.innerWidth - EDGE, box.right + 4)
+  const bottom = Math.min(window.innerHeight - EDGE, box.bottom + 4)
+  // Her name sits across the top edge of the ring. With no room above it goes across the bottom edge, and with
+  // none there either, just inside the top.
+  const tag = top >= 14 ? '' : window.innerHeight - bottom >= 14 ? 'is-under' : 'is-inside'
   return (
-    <div className="spot-ring" style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8 }}>
-      <span className="spot-tag">Ivy</span>
+    <div className="spot-ring" data-spot-ring={id} style={{ left, top, width: right - left, height: bottom - top }}>
+      <span className={`spot-tag ${tag}`}>Ivy</span>
     </div>
   )
 }

@@ -13,6 +13,8 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* The part of the screen Ivy is talking about: the Tessera focus ring, held, with a small "Ivy" tag. */
 .spot-ring { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--tsr-radius-lg, 8px); box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); transition: left var(--tsr-dur-base, 200ms), top var(--tsr-dur-base, 200ms), width var(--tsr-dur-base, 200ms), height var(--tsr-dur-base, 200ms); animation: fade-in 200ms ease-out both; }
 .spot-tag { position: absolute; top: -12px; left: 12px; background: var(--tsr-interactive-primary); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.125rem var(--tsr-font); padding: 0 8px; border-radius: 999px; }
+.spot-tag.is-under { top: auto; bottom: -12px; }
+.spot-tag.is-inside { top: 6px; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade-in 200ms ease-out both; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
