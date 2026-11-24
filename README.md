@@ -302,6 +302,17 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
 - Not in it: the dark mode of each story was not looked at one by one, and the states that need a real fault (connection lost, a camera the browser refuses) have no story. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
 
+## Feedback, at the end (v109)
+
+Once the session is over (the closing questions answered, or Leave), the candidate is asked for feedback once, before the closing page (`src/Feedback.tsx`). It follows the feedback page of Talview's test taker app, from two screenshots.
+
+- **One question:** "How would you rate your experience with us?", answered with one of five faces: Very bad, Bad, Average, Good, Very good.
+- **Once a face is picked:** for Average or lower, "Did you face any issues of the following?" with five to tick (Internet connectivity, Unclear instructions, Accessibility issues, UI issues, Audio/Video responses); and for any rating, "Additional feedback", a box for a few words. The screenshots showed this for Very bad only; showing the issues for Average and lower and the box for all five is my reading.
+- **Skip and Submit** sit under the panel, at the right. Submit waits for a face. Either one goes on to the closing page, "Task complete".
+- **The picture** is Tessera's: the artwork of the feedback screen in the Illustrations file (node 308:17604), with its two people taken out so the star, the thumbs and the speech bubbles are left, as in the screenshots. Saved as `public/illustrations/feedback.svg`. It is hidden under 1024 wide.
+- Nothing is sent anywhere; the prototype keeps no answers.
+- Storybook: Candidate app, Feedback, 4 stories; and Screens has "Feedback, at the end" before "Submitted".
+
 ## Layout
 
 - `src/SelfVideo.tsx`: the candidate's own camera picture. (`src/Stage.tsx`, the central stage, was removed in v108.)

@@ -25,7 +25,9 @@ export const TicketOne = at(9, 'Task: ticket 1 fixed')
 export const TicketTwo = at(10, 'Task: ticket 2 fixed')
 export const TicketThree = at(11, 'Task: all tickets fixed')
 export const Wrap = at(12, 'Closing questions')
-export const Done = at(13, 'Submitted')
+// The session is over: feedback is asked for first (v109), then the closing page.
+export const FeedbackAsked = at(13, 'Feedback, at the end')
+export const Done: Story = { ...at(13, 'Submitted'), play: press('[data-act="feedback-skip"]') }
 
 export const LeaveDialog: Story = { name: 'Leave dialog', render: () => <Screen from={5} />, play: press('[data-leave] button') }
 export const SubmitDialog: Story = { name: 'Submit dialog', render: () => <Screen from={11} />, play: press('[data-act="submit"]') }

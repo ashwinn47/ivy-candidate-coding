@@ -4,6 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
+import { Feedback } from './Feedback'
 import { IvyMark, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
@@ -140,6 +141,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [caption, setCaption] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [spot, setSpot] = useState<Spot>(null)
+  // At the end, feedback is asked for once, before the closing page: given or skipped.
+  const [fed, setFed] = useState(false)
   const [submitted, setSubmitted] = useState(start >= 12)
   const [confirm, setConfirm] = useState(false)
   // For the project map: the candidate has had the running app in front of them, and the tickets a test run was made on.
@@ -1279,7 +1282,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         </div>
       )
   // After every hook: the end screen replaces the workspace.
-  if (phase === 'done') return <><Done run={run} used={elapsed} />{barEl}</>
+  if (phase === 'done') return <>{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={() => setFed(true)} />}{barEl}</>
   // Tickets that do not pass in the last run: Submit is allowed with some open, and says which.
   const openTickets = last ? TASKS.filter((_t, i) => !taskPass(last.result, i)) : []
   // Progress: the project map, as one piece that goes wherever it is shown. During the walkthrough of the brief
