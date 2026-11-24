@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { ProjectMap } from '../ProjectMap'
 import { PROJECT_MAP } from '../task'
 import { Screen, act } from './desk'
@@ -30,6 +31,19 @@ export const MoveOn = map('Ticket 1 passes: move on', upTo(8))
 export const TicketThree = map('Ticket 3 in progress', upTo(16))
 export const HandIn = map('Hand in', upTo(19))
 export const Everything = map('Everything done', upTo(ALL.length))
+// Folded (v93): a click on the grey line folds the map down to that line; another opens it. Try it.
+export const Folding: Story = {
+  name: 'Folded to its grey line (click it)',
+  render: () => {
+    const [folded, setFolded] = useState(true)
+    return (
+      <div className="flex h-[360px] w-[264px] flex-col justify-end border border-[var(--tsr-border-subtle)]">
+        <ProjectMap map={PROJECT_MAP} done={upTo(5)} folded={folded} onFold={setFolded} />
+      </div>
+    )
+  },
+}
+
 // Off the path (v78): the item the candidate is sent back to, or the group's item in progress.
 export const SentBack = map('Off the path: sent back to an item', upTo(1), 'dev')
 export const SentBackGroup = map('Off the path: sent back to a ticket', upTo(5), 't1')

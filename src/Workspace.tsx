@@ -77,6 +77,8 @@ type Props = {
   // Progress: the project map. It takes the bottom half of the files pane, under whichever of its views is open.
   // `onFilesPane` says whether that pane is on screen, so the session can show the map elsewhere when it is not.
   progress?: ReactNode
+  // Progress folded down to its one grey line: the files then take the rest of the pane.
+  progressFolded?: boolean
   onFilesPane?: (open: boolean) => void
 }
 
@@ -204,7 +206,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief, progress, onFilesPane }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, brief, progress, progressFolded = false, onFilesPane }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -1212,7 +1214,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             )}
             </div>
             {/* Progress, in the bottom half. It keeps out of the files' blur during the walkthrough: it has its own. */}
-            {progress && <div data-files-progress className="part-keep flex min-h-0 flex-1 basis-0 flex-col border-t border-[var(--tsr-border-subtle)]">{progress}</div>}
+            {progress && <div data-files-progress className={`part-keep flex min-h-0 flex-col border-t border-[var(--tsr-border-subtle)] ${progressFolded ? 'shrink-0' : 'flex-1 basis-0'}`}>{progress}</div>}
           </aside>
         )}
         {showFiles && !sidebar && (

@@ -217,6 +217,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Sound check', prev: null })
   // Whether the files pane is on screen: Progress sits in its bottom half, and comes to the chat pane when it is not.
   const [filesOpen, setFilesOpen] = useState(window.innerWidth >= 1100)
+  // Progress folded down to its grey line, by a click on that line. It opens by itself when there is something
+  // in it the candidate has to see: an off-path notice pointing at a step, or a group landing from the brief.
+  const [mapFolded, setMapFolded] = useState(false)
   // fr keeps the part's frame at full strength and dims what is inside it.
   const fr = (part: string) => (reveal ? `part ${reveal.has(part) ? '' : 'part-off'}` : '')
   const [cue, setCue] = useState<Cue | null>(null)
@@ -941,6 +944,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const asideRun = useRef<Promise<void> | null>(null)
   // Off the path: what is on screen for it, the lines Ivy still has to say, and which kinds she has said already.
   const [guard, setGuard] = useState<Guard | null>(null)
+  useEffect(() => {
+    if (guard || mapFresh) setMapFolded(false)
+  }, [guard, mapFresh])
   const pathSay = useRef<string[]>([])
   const pathSaid = useRef<Set<string>>(new Set())
   const misses = useRef(0)
@@ -1225,8 +1231,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   // Progress: the project map, as one piece that goes wherever it is shown. During the walkthrough of the brief
   // it starts empty and fills a group at a time.
   const progress = (
-    <div data-spot="tasks" className={`flex min-h-0 flex-1 flex-col ${fr('steps')}`}>
-      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} />
+    <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
+      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
     </div>
   )
   const locked = phase !== 'coding' || submitted || !started
@@ -1283,6 +1289,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             reveal={reveal}
             brief={brief && { sections: brief.sections, onConfirm: brief.ask ? () => briefGo.current?.() : undefined }}
             progress={progress}
+            progressFolded={mapFolded}
             onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
             guard={

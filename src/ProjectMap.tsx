@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import type { MapGroup } from './task'
 
@@ -9,7 +9,9 @@ import type { MapGroup } from './task'
 // `wanted` is where an off-path notice sends the candidate back to: an item, or a group (its item in progress).
 // While Ivy walks through the brief the map fills a group at a time: `fresh` is the group that has just landed,
 // which comes in with a short fade and is the one open.
-export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; wanted?: string | null; fresh?: string | null; className?: string } & Record<`data-${string}`, string | undefined>) {
+// `folded` leaves only the grey line at the top (the whole task in one line); a click on that line folds the map
+// down to it or opens it again (`onFold`). Without `onFold` the line is not a control.
+export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; wanted?: string | null; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
   const groupDone = (g: MapGroup) => g.items.every((it) => done[it.id])
@@ -24,9 +26,10 @@ export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }
   const isOpen = (g: MapGroup) => picked[g.id] ?? (fresh ? g.id === fresh : g.id === current?.id || g.id === wantedGroup?.id)
 
   return (
-    <div data-map className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
-      {/* The whole task in one line: a piece per group, filled as far as that group has got. */}
-      <div className="flex h-9 shrink-0 items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 t-p3">
+    <div data-map {...(folded ? { 'data-folded': '' } : {})} className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
+      {/* The whole task in one line: a piece per group, filled as far as that group has got. The line is also the
+          handle: a click folds the map down to it, another opens the map again. */}
+      <Bar onFold={onFold} folded={folded}>
         <span className="font-medium">Progress</span>
         <span className="flex min-w-0 flex-1 items-center gap-0.5" aria-hidden>
           {map.map((g) => {
@@ -41,7 +44,8 @@ export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }
         <span data-map-count className="shrink-0 tabular text-[var(--tsr-text-body)]">
           {all.length > 0 && `${count} of ${all.length}`}
         </span>
-      </div>
+      </Bar>
+      {!folded && (
       <ol className="min-h-0 flex-1 overflow-auto">
         {map.map((g, gi) => {
           const finished = groupDone(g)
@@ -91,6 +95,18 @@ export function ProjectMap({ map, done, wanted, fresh, className = '', ...rest }
           )
         })}
       </ol>
+      )}
     </div>
+  )
+}
+
+// The grey line at the top of the map. With `onFold` it is a button that folds the map and opens it.
+function Bar({ onFold, folded, children }: { onFold?: (folded: boolean) => void; folded: boolean; children: ReactNode }) {
+  const cls = 'flex h-9 w-full shrink-0 items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 text-left t-p3'
+  if (!onFold) return <div className={cls}>{children}</div>
+  return (
+    <button type="button" data-map-bar aria-expanded={!folded} title={folded ? 'Show progress' : 'Hide progress'} onClick={() => onFold(!folded)} className={`${cls} t-focus transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]`}>
+      {children}
+    </button>
   )
 }
