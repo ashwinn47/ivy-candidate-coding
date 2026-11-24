@@ -1,52 +1,74 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { IvyFace, IvyVideo } from '../IvyVideo'
+import { IvyMark, IvyPresence, VoiceBars, type IvyState } from '../Ivy'
+import { VideoTile } from '../RealTime'
 import { Done } from '../Session'
-import { TsrButton } from '../tessera'
+import { TsrPillTabs } from '../tessera'
 import { Row, Sheet } from './kit'
 import { runResult } from './desk'
 
-// Ivy as the candidate sees her, and the page the session ends on.
+// Ivy as the candidate sees her (v81), and the page the session ends on. Ivy is an agent, not a person: a mark
+// in the AI colours and a signal of her voice. There is no face, no video and nothing to lip sync.
 const meta = { title: 'Candidate app/Ivy and the end page' } satisfies Meta
 export default meta
 type Story = StoryObj
 
-// On the call Ivy is on video: a still frame that breathes, and the talking clip while she speaks.
-export const OnVideo: Story = {
-  name: 'Ivy on video',
-  render: () => {
-    const [speaking, setSpeaking] = useState(true)
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <IvyVideo speaking={speaking} className="relative h-[360px] w-[600px] rounded-lg" />
-        <TsrButton onClick={() => setSpeaking((v) => !v)}>{speaking ? 'Stop speaking' : 'Speak'}</TsrButton>
-      </div>
-    )
-  },
-}
+const STATES: IvyState[] = ['quiet', 'speaking', 'listening']
 
-// Beside the workspace she is voice only; this is the tile's close crop on her face, on the way to the avatar.
-export const FaceCrop: Story = {
-  name: 'Ivy, closed in on her face',
-  render: () => <IvyVideo speaking={false} face className="relative h-[172px] w-[284px] rounded-lg" />,
-}
-
-export const Avatar: Story = {
-  name: "Ivy's avatar",
+// The mark in its three states: still, rings going out while she speaks, one steady ring while she listens.
+export const Mark: Story = {
+  name: "Ivy's mark: states",
   render: () => (
     <Sheet>
+      {STATES.map((st) => (
+        <Row key={st} label={st[0].toUpperCase() + st.slice(1)}>
+          <span className="flex h-20 w-20 items-center justify-center">
+            <IvyMark size={44} state={st} />
+          </span>
+          <VoiceBars on={st === 'speaking'} />
+        </Row>
+      ))}
+    </Sheet>
+  ),
+}
+
+export const MarkSizes: Story = {
+  name: "Ivy's mark: sizes",
+  render: () => (
+    <Sheet>
+      <Row label="History, 24">
+        <IvyMark size={24} />
+      </Row>
       <Row label="In the thread, 32">
-        <IvyFace size={32} />
+        <IvyMark size={32} />
       </Row>
-      <Row label="On her tile, 40">
-        <IvyFace size={40} />
+      <Row label="In her box, 36">
+        <IvyMark size={36} />
       </Row>
-      <Row label="Large, 64 and 96">
-        <IvyFace size={64} />
-        <IvyFace size={96} />
+      <Row label="On the call, 44">
+        <IvyMark size={44} />
       </Row>
     </Sheet>
   ),
+}
+
+// Her box beside the workspace: the mark on a soft field. Never an empty tile with a small picture in it.
+export const Box: Story = {
+  name: "Ivy's box beside the workspace",
+  render: () => {
+    const [st, setSt] = useState<IvyState>('speaking')
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <TsrPillTabs label="State" tabs={STATES.map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1) }))} value={st} onChange={setSt} />
+        <div className="flex gap-2">
+          <VideoTile on speaking={st === 'speaking'} name="Ivy" style={{ width: 148, height: 89 }}>
+            <IvyPresence state={st} />
+          </VideoTile>
+          <VideoTile on={false} name="Ashwin Nair" mic="on" initials="AN" avatarPx={40} style={{ width: 148, height: 89 }} />
+        </div>
+      </div>
+    )
+  },
 }
 
 const page = (name: string, run: Parameters<typeof Done>[0]['run'], used: number): Story => ({

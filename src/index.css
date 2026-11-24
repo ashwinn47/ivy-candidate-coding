@@ -60,6 +60,23 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .ivy-tile { transition: left 300ms cubic-bezier(0.2, 0.8, 0.3, 1), top 300ms cubic-bezier(0.2, 0.8, 0.3, 1), width 300ms cubic-bezier(0.2, 0.8, 0.3, 1), height 300ms cubic-bezier(0.2, 0.8, 0.3, 1), border-radius 300ms cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 200ms ease-out; }
 
 /* Ivy's avatar: the Tessera AI gradient, round. */
+/* Ivy as an agent (v81): the mark, the rings that go out from it while she speaks, the steady ring while she
+   listens, the bars of her voice, and the soft field behind her. These loop while the state lasts; they are
+   signals, not transitions, and they stand still for anyone who asks for less motion. */
+.ivy-mark { background: linear-gradient(135deg, var(--tsr-interactive-primary), var(--tsr-ai-purple)); }
+.ivy-mark::before, .ivy-mark::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple-border); opacity: 0; pointer-events: none; }
+@keyframes ivy-ring { from { transform: scale(1); opacity: 0.55; } to { transform: scale(1.7); opacity: 0; } }
+.ivy-mark.is-speaking::before { animation: ivy-ring 1.6s ease-out infinite; }
+.ivy-mark.is-speaking::after { animation: ivy-ring 1.6s ease-out 0.8s infinite; }
+.ivy-mark.is-listening::before { opacity: 0.55; transform: scale(1.22); transition: opacity 300ms ease-out, transform 300ms ease-out; }
+.voice span { width: 3px; height: 16px; border-radius: 2px; background: var(--tsr-ai-purple); transform: scaleY(0.15); transform-origin: bottom; transition: transform 200ms ease-out; }
+.voice.is-on span { animation: level 0.9s ease-in-out infinite; }
+.voice.is-on span:nth-child(2) { animation-delay: 0.15s; } .voice.is-on span:nth-child(3) { animation-delay: 0.3s; } .voice.is-on span:nth-child(4) { animation-delay: 0.45s; } .voice.is-on span:nth-child(5) { animation-delay: 0.2s; }
+.ivy-field { background: radial-gradient(120% 90% at 30% 20%, var(--tsr-bg-accent), transparent 60%), radial-gradient(110% 90% at 80% 90%, var(--tsr-purple-surface), transparent 62%), var(--tsr-bg-surface); }
+@keyframes ivy-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(3%, -4%) scale(1.08); } }
+.ivy-ambient { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; animation: ivy-drift 14s ease-in-out infinite; transition: opacity 300ms ease-out; pointer-events: none; }
+.ivy-ambient.is-speaking { opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) { .ivy-mark::before, .ivy-mark::after, .voice.is-on span, .ivy-ambient { animation: none; } .ivy-mark.is-speaking::before { opacity: 0.55; transform: scale(1.22); } .voice.is-on span { transform: scaleY(0.7); } }
 .ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }

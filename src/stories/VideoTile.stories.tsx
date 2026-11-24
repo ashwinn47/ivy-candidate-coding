@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { NameTag, VideoTile, avatarSize } from '../RealTime'
-import { IvyFace } from '../IvyVideo'
+import { IvyPresence } from '../Ivy'
 import { Row, Sheet } from './kit'
 
 // Tessera Real-Time, Video Tile: radius 8, 1 px border-subtle, a 2 px interactive-link border while the person
 // speaks. Camera off shows bg-muted with the avatar. The Name Tag sits 8 from the bottom left corner.
-const Picture = () => <img src="/avatars/ivy-idle.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+// A stand-in for a camera picture: the stories have no camera, and no person's photograph is used.
+const Picture = () => <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--tsr-bg-accent-elevated),var(--tsr-bg-elevated))]" />
 
 const meta = {
   title: 'Tessera Real-Time/Video Tile',
@@ -47,9 +48,13 @@ export const States: Story = {
           <Picture />
         </VideoTile>
       </Row>
-      <Row label="Ivy, voice only">
-        <VideoTile on={false} name="Ivy" avatar={<IvyFace size={64} />} style={S} />
-        <VideoTile on={false} speaking name="Ivy" avatar={<IvyFace size={64} />} style={S} />
+      <Row label="Ivy's box: quiet, speaking">
+        <VideoTile on name="Ivy" style={S}>
+          <IvyPresence state="quiet" mark={56} />
+        </VideoTile>
+        <VideoTile on speaking name="Ivy" style={S}>
+          <IvyPresence state="speaking" mark={56} />
+        </VideoTile>
       </Row>
     </Sheet>
   ),
@@ -59,7 +64,9 @@ export const Sizes: Story = {
   render: () => (
     <Sheet>
       <Row label="Channel tile, 148 x 89">
-        <VideoTile on={false} name="Ivy" avatar={<IvyFace size={40} />} style={{ width: 148, height: 89 }} />
+        <VideoTile on name="Ivy" style={{ width: 148, height: 89 }}>
+          <IvyPresence state="quiet" />
+        </VideoTile>
         <VideoTile on={false} name="Ashwin Nair" mic="on" initials="AN" avatarPx={avatarSize(89)} style={{ width: 148, height: 89 }} />
       </Row>
       <Row label="S, 284 x 172">

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { IvyVideo } from './IvyVideo'
+import { IvyMark, VoiceBars } from './Ivy'
 import { LiveTimer, PAGE_HEADER, PageHeader, VideoTile, avatarSize } from './RealTime'
 import { Body, Heading, sections } from './Markdown'
 import { CANDIDATE, COMPANY, ROLE, STARTER } from './task'
@@ -59,25 +59,22 @@ function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: T
     const d = avatarSize(h)
     return { ivy: { left: left + (w - d) / 2, top: top + (h - d) / 2, width: d, height: d, radius: d / 2 }, self: { left: left + w + 8, top, width: w, height: h, radius: 8 } }
   }
-  // The call fills the stage: the Tessera Page Header across the top (60), and under it Ivy's tile across the
-  // whole width, 8 from every edge. Her words and the candidate's answer are in the chat beside the stage, so
-  // nothing sits under her. The candidate's own picture sits over the bottom right corner of Ivy's tile, in the
-  // shape of their camera's picture (`cam`, height over width), as in any one-to-one call. Ivy's picture is never
-  // stretched past about 2.4 to 1 or squeezed under 1.45 to 1; past those her tile is centred instead.
-  const pad = 8
-  const inset = 16
-  const availH = Math.max(200, R.height - HEADER - pad * 2)
-  let w = R.width - pad * 2
-  const h = Math.min(availH, w / 1.45)
-  w = Math.min(w, h * 2.4)
-  const left = R.left + (R.width - w) / 2
-  const top = R.top + HEADER + pad + (availH - h) / 2
-  const sw = Math.max(160, Math.min(240, R.width * 0.16))
-  const sh = Math.min(h - inset * 2, sw * cam)
-  return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left: left + w - inset - sw, top: top + h - inset - sh, width: sw, height: sh, radius: 8 } }
+  // The call: the Tessera Page Header across the top (60). Under it there is no picture of Ivy. Her words stand
+  // in large type on the left with her mark over them, and the candidate's own picture is on the right at a size
+  // they can see themselves in, in the shape of their camera's picture (`cam`, height over width). Ivy is the
+  // smaller of the two; what she says is the biggest thing on the screen.
+  const gutter = 48
+  const sw = Math.max(240, Math.min(420, R.width * 0.3))
+  const sh = Math.min(R.height - HEADER - gutter * 2, sw * cam)
+  const top = R.top + HEADER + (R.height - HEADER - sh) / 2
+  const self = { left: R.left + R.width - gutter - sw, top, width: sw, height: sh, radius: 8 }
+  return { ivy: self, self }
 }
+// The room the candidate's picture takes on the right of the call, for the words to keep clear of.
+const selfRoom = (width: number) => Math.max(240, Math.min(420, width * 0.3)) + 48 + 40
 
-export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean }) {
+// `line` is what Ivy is saying, as far as she has got, or the last thing she said.
+export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand, line = '' }: { cue: Cue | null; ivy: IvyState; stream: MediaStream | null; handoff?: boolean; clock?: string; micOn?: boolean; hand?: boolean; line?: string }) {
   // What is on screen lags the cue by one fade when the title gives way to the README: the title fades out,
   // then the file fades in. Changes inside the README apply at once. The move into the workspace keeps the
   // README as it is and only changes where it sits.
@@ -133,7 +130,6 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: 
     else if (st?.aspectRatio) setCam(1 / st.aspectRatio)
   }, [stream])
   const boxes = R ? callBoxes(mode, R, cam) : null
-  const tile = boxes?.ivy ?? null
   const [cardH, setCardH] = useState<number | null>(null)
   const viewKey = JSON.stringify(view)
   const zoomOut = view?.readme === 'all'
@@ -181,24 +177,26 @@ export function Stage({ cue, ivy, stream, handoff, clock, micOn = true, hand }: 
         timer={clock ? <span data-recording className="flex"><LiveTimer time={clock} label="Recording" /></span> : undefined}
         title={`${ROLE} interview · ${COMPANY}`}
       />
-      {/* Ivy, on video, for the call: a Tessera Video Tile, camera on, with the blue speech border while she speaks.
-          Into the workspace she is voice only: the tile closes in on her face and shrinks to the round avatar on
-          her tile at the foot of the channel, where it gives way to the real one. */}
-      {tile && (
-        <VideoTile
-          on
-          data-ivy-tile={mode}
-          speaking={ivy === 'speaking'}
-          name="Ivy · AI interviewer"
-          bare={mode === 'dock'}
-          className={`ivy-tile fixed z-30 bg-[var(--tsr-bg-elevated)]! ${handoff ? 'card-out' : ''}`}
-          style={{ left: tile.left, top: tile.top, width: tile.width, height: tile.height, borderRadius: tile.radius }}
-        >
-          <IvyVideo speaking={ivy === 'speaking'} face={mode === 'dock'} className="absolute inset-0" />
-        </VideoTile>
-      )}
-      {/* The candidate's own Video Tile: over the corner of Ivy's tile on the call, then in its own place beside her
-          at the foot of the channel. Camera off shows the avatar with their initials. */}
+      {/* Ivy on the call. She is an agent, so there is no face and no video: a soft field in her colours that
+          stirs while she speaks, her mark with the bars of her voice, and her words in large type, typed as she
+          says them. It goes when the workspace comes; beside the workspace she has a box of her own. */}
+      <div data-ivy-call={ivy} className={`absolute inset-0 overflow-hidden transition-opacity duration-300 ${mode === 'call' && !leaving ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+        <span className={`ivy-ambient left-[4%] top-[18%] h-[46%] w-[38%] bg-[var(--tsr-bg-accent-elevated)] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
+        <span className={`ivy-ambient bottom-[6%] left-[30%] h-[40%] w-[34%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${ivy === 'speaking' ? 'is-speaking' : ''}`} />
+        <div className="relative flex h-full flex-col justify-center pl-12" style={{ paddingTop: HEADER, paddingRight: R ? selfRoom(R.width) : 0 }}>
+          <div className="mb-5 flex items-center gap-3">
+            <IvyMark size={44} state={ivy} />
+            <span className="flex flex-col">
+              <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
+              <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
+            </span>
+            <VoiceBars on={ivy === 'speaking'} className="ml-2" />
+          </div>
+          <p data-ivy-line className={`t-h1 max-w-[720px] text-[var(--tsr-text-primary)] ${ivy === 'speaking' ? 'caret' : ''}`}>{line}</p>
+        </div>
+      </div>
+      {/* The candidate's own Video Tile: on the right of the call, then in its own place beside Ivy's box at the
+          foot of the channel. Camera off shows the avatar with their initials. */}
       {boxes && (
         <VideoTile
           on={!!stream}

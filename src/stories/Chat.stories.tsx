@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
 import { TsrBubble, TsrButton } from '../tessera'
 import { speak, stopSpeaking } from '../speech'
-import { IvyFace } from '../IvyVideo'
+import { IvyMark } from '../Ivy'
 
 // Tessera Chat, bubbles: radius 12, padding 10, P2. Recipient on Zinc 200 with a display picture and a header;
 // Sender on Blue 100 at the right. The candidate app's thread is built from these.
@@ -22,7 +22,7 @@ export const Thread: Story = {
   render: () => (
     <div className="flex flex-col">
       <div className="mb-3 flex items-start gap-2">
-        <IvyFace size={32} />
+        <IvyMark size={32} />
         <span className="flex min-w-0 flex-1 flex-col items-start">
           <span className="mb-1 flex items-baseline gap-2 t-p3">
             <span className="font-medium">Ivy</span>
@@ -39,7 +39,7 @@ export const Thread: Story = {
         <TsrBubble from="sender">I am a front-end developer with four years in React.</TsrBubble>
       </div>
       <div className="mb-3 flex items-start gap-2">
-        <IvyFace size={32} />
+        <IvyMark size={32} />
         <span className="flex min-w-0 flex-1 flex-col items-start">
           <span className="mb-1 flex items-baseline gap-2 t-p3">
             <span className="font-medium">Ivy</span>
@@ -74,7 +74,7 @@ export const TypedAsSpoken: Story = {
       <div className="flex min-h-[180px] flex-col">
         {shown && (
           <div className="mb-3 flex items-start gap-2">
-            <IvyFace size={32} />
+            <IvyMark size={32} />
             <span className="flex min-w-0 flex-1 flex-col items-start">
               <span className="mb-1 flex items-baseline gap-2 t-p3">
                 <span className="font-medium">Ivy</span>

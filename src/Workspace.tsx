@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import { Fa, TsrButton, TsrPillTabs, type FaName } from './tessera'
-import { IvyFace } from './IvyVideo'
+import { IvyMark } from './Ivy'
 import { LiveTimer } from './RealTime'
 import { Preview, rememberIfItBuilds } from './Preview'
 import { CANDIDATE, STARTER, langOf, type File, type RunResult } from './task'
@@ -1135,7 +1135,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 const exists = files.some((f) => f.name === file)
                 return (
                   <div key={e.id} data-hist={e.kind} className="flex items-start gap-2 border-b border-[var(--tsr-border-subtle)] py-2">
-                    {e.who === 'ivy' ? <IvyFace size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
+                    {e.who === 'ivy' ? <IvyMark size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         <span className="font-medium">{e.who === 'ivy' ? 'Ivy' : 'You'}</span>{' '}

@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Wor
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
-import { IvyFace } from './IvyVideo'
+import { IvyMark, IvyPresence } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { DeviceSettings, Lobby } from './Lobby'
 import { PAGE_HEADER, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
@@ -1329,8 +1329,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     </Msg>
                   ),
                 )}
-                {/* Ivy's line as she says it: it opens with her first word and grows a word at a time with her voice. */}
-                {caption && (
+                {/* Ivy's line as she says it: it opens with her first word and grows a word at a time with her voice.
+                    On the call her words are typed on the stage, in large type, and reach the thread when said. */}
+                {caption && phase !== 'hello' && (
                   <Msg who="ivy" t={clock()}>
                     <span className="caret">{caption}</span>
                   </Msg>
@@ -1358,16 +1359,11 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               <div data-spot="call" className={`min-h-0 overflow-hidden ${fr('call')}`}>
               <div className="p-3">
                 <div className="flex gap-2">
-                  {/* Two Tessera Video Tiles. Ivy is voice only here, so hers is the camera-off tile with her picture as
-                      the avatar; the blue speech border shows while she speaks. */}
-                  <VideoTile
-                    on={false}
-                    speaking={ivy === 'speaking' && !paused}
-                    name="Ivy"
-                    avatar={<IvyFace size={40} />}
-                    className="aspect-[284/172] min-w-0 flex-1"
-                    data-ivy-state={paused ? 'paused' : ivy}
-                  />
+                  {/* Two boxes. Ivy's is not a camera: it holds her mark on a soft field, with rings going out from
+                      it while she speaks and one steady ring while she listens. The blue speech border shows too. */}
+                  <VideoTile on speaking={ivy === 'speaking' && !paused} name="Ivy" className="aspect-[284/172] min-w-0 flex-1" data-ivy-state={paused ? 'paused' : ivy}>
+                    <IvyPresence state={paused ? 'quiet' : ivy} />
+                  </VideoTile>
                   <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>
@@ -1394,7 +1390,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           {/* The stage: beside the channel on the call, over the whole row for the moment the tiles travel to it. */}
           {(phase === 'hello' || handoff) && (
             <div className={`absolute inset-y-0 left-0 z-20 flex ${phase === 'hello' ? 'right-[328px] max-[1000px]:right-[300px]' : 'pointer-events-none right-0'}`}>
-              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
+              <Stage cue={cue} ivy={paused ? 'quiet' : ivy} line={caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''} stream={selfView} micOn={micOn} hand={raised} clock={joined ? mmss(elapsed) : undefined} handoff={handoff && phase !== 'hello'} />
             </div>
           )}
         </div>
@@ -1513,7 +1509,7 @@ function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: Re
     )
   return (
     <div className="mb-3 flex items-start gap-2">
-      <IvyFace size={32} />
+      <IvyMark size={32} />
       <span className="flex min-w-0 flex-1 flex-col items-start">
         <span className="mb-1 flex items-baseline gap-2 t-p3">
           <span className="font-medium">Ivy</span>

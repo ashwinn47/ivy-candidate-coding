@@ -6,6 +6,8 @@ The task runs from scratch as seven steps Ivy can see finish: `npm install`, `np
 
 ## The opening call and the way into the workspace (v38 to v49)
 
+This section describes the call as it was up to v80, with Ivy on video. From v81 she is an agent with no face: see "Ivy as an agent (v81)" below.
+
 The session opens as a call, not on the code. After Join, Ivy is on video (the same talking clip and still frame the plan builder's preview uses, `public/avatars/ivy-talk.mp4` and `ivy-idle.jpg`) filling the stage from edge to edge, with the candidate's own picture over the bottom right corner of her tile, in the shape of their camera's picture; a red dot, the word Recording and the running time sit at the right end of the line above her; her words run as captions under her, and the candidate answers in one row under her question (mic, the words as they are spoken or typed, Send).
 
 When she turns to the code, the call goes straight into the workspace. Ivy becomes voice only: her video closes in on her face and shrinks into the round avatar on her tile at the head of the channel, and the candidate's tile takes its place beside it. Neither floats over anything. The workspace comes up with the README open in the editor and everything else blurred. Ivy explains the README first; then each part clears as she names it and stays clear: the thread and the message box, the files, then the steps, the other tabs and the bar at the bottom.
@@ -125,6 +127,20 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
+## Ivy as an agent (v81)
+
+From the 20 November review, points 4 and 5: Ivy was too big and the candidate too small; a talking face will always be out of step with the voice; she should look and act like an agent, not pass for a person, and must never read as someone whose camera is off.
+
+- **No face, no video.** The talking clip and the still picture are out of the project (`src/IvyVideo.tsx`, `public/avatars/`). Nothing is left to lip sync.
+- **Her mark** (`IvyMark` in `src/Ivy.tsx`): a round sign in the AI colours with the spark on it. Three states: quiet (still), speaking (rings go out from it), listening (one steady ring). It stands in the thread where a person's picture would, and it is her on the call and in her box.
+- **Her voice as sound** (`VoiceBars`): five bars that move while she speaks and lie flat when she does not.
+- **On the call** her words are the biggest thing on the screen: large type on the left, typed as she says them, under her mark, her name and "AI agent", on a soft field in her colours that stirs while she speaks. The candidate's own picture is on the right, about a third of the stage wide (it was a small tile over the corner of her video). While she listens her question stays up to be read again.
+- On the call the live line is typed on the stage only; it reaches the thread once she has said it. Beside the workspace it is typed in the thread, as before.
+- **Beside the workspace** her box holds the mark on the same soft field (`IvyPresence`), with the blue speech border while she speaks. It is not a camera-off tile with a small picture in it.
+- The loops (rings, bars, the drifting field) stand still for anyone who has asked their system for less motion.
+
+My choices, not from the review: the spark as her mark; her words in large type as what fills the call; rings and bars as the two signs of speaking; the candidate's picture at about 30% of the stage. The word "interview" in the header and in her lines is unchanged: that belongs to points 1 to 3 (the lobby and the set-up).
+
 ## The walkthrough of the brief (v80)
 
 From the 20 November review, points 6 and 7: the README cannot be one step. Make the candidate read it a part at a time, with the part scrolled to and lit, and a confirmation before moving on; then what was read in the middle moves to the right as checklist items.
@@ -206,7 +222,7 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
   - Candidate app, Lobby (v77), 6 stories: before and after consent, camera off, microphone off, both off, a device list open.
-  - Candidate app, Ivy and the end page (v77), 6 stories: Ivy on video (speaking and still), closed in on her face, her avatar in four sizes, and the end page with every test passing, some passing, and never run.
+  - Candidate app, Ivy and the end page (v77, Ivy as an agent in v81), 6 stories: her mark in its three states and four sizes, her box beside the workspace, and the end page with every test passing, some passing, and never run.
   - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
 - Not in it: the dark mode of each story was not looked at one by one, and the states that need a real fault (connection lost, a camera the browser refuses) have no story. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
