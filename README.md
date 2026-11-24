@@ -125,9 +125,9 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
-## Storybook (v74)
+## Storybook (v74, screens in v76)
 
-The components the app is built from have a Storybook, so they can be looked at and tried one by one, in light and dark.
+The components the app is built from, and the app's screens, have a Storybook, so they can be looked at and tried one by one, in light and dark.
 
 ```
 npm run storybook        # http://localhost:6212
@@ -137,10 +137,12 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
 - Setup: Storybook 10 with the React and Vite framework in `.storybook/`. It reuses the app's Vite config, so Tailwind and the Tessera tokens work as in the app; `public/` is served for Ivy's pictures. The toolbar has a light and dark switch. Telemetry is off.
 - Stories live in `src/stories/`, grouped by the Tessera file each component comes from:
   - Tessera Console: Button (all types, with icons, disabled, as used in the app), Icon Button, Modal (Leave, Submit), and the atoms (chips, badge, tag, checkbox, pill tabs, tabs, menu, search, progress, spinner, banner).
-  - Tessera Chat: Bubble, and a short thread.
+  - Tessera Chat: Bubble, a short thread, and Ivy's line typed as she speaks (v75).
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
-- Not in it: whole screens (lobby, call, workspace), which need the session script, and the workspace's editor chrome. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
+  - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
+  - Candidate app, Workspace parts (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
+- Not in it: the workspace's editor chrome on its own (tab strip, files pane, bottom bar), which shows only inside the screens. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
 
 ## Layout
 
