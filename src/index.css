@@ -148,10 +148,11 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 :root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }
 /* From the landing page to Ivy: slow, and a fade more than a move. The landing page fades away while it drifts a
    little to the left, its picture drifting further; Ivy's screen fades in behind it, settling from a little to
-   the right. 900 ms from the press to the end, which is slower than Tessera's 300 ms on purpose: it was asked for. */
+   the right. 900 ms from the press to the end, which is slower than Tessera's 300 ms on purpose: it was asked for.
+   --entrance-x stretches it, for looking at it in Storybook. */
 @keyframes page-out { to { opacity: 0; transform: translateX(-6%); } }
 @keyframes page-in { from { opacity: 0; transform: translateX(4%); } }
 @keyframes picture-out { to { transform: translateX(-18%); } }
-.page-out { animation: page-out 600ms cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
-.page-in { animation: page-in 650ms cubic-bezier(0.2, 0.7, 0.2, 1) 250ms both; }
-.page-out [data-landing-picture] img { animation: picture-out 600ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.page-out { animation: page-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+.page-in { animation: page-in calc(650ms * var(--entrance-x, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) calc(250ms * var(--entrance-x, 1)) both; }
+.page-out [data-landing-picture] img { animation: picture-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; }

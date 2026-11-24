@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Landing } from '../Landing'
+import { ENTRANCE_MS, Entrance } from '../Entrance'
 import { Screen, act } from './desk'
 
 // The landing page (v104, picture and consent in v105): where the link in the invitation email opens. A picture,
@@ -21,18 +22,42 @@ export const Open = page('The link is open')
 export const Closed = page('The link has closed', 2)
 export const OnAPhone = page('On a phone', undefined, 390)
 
-// Start: the page gives way to Ivy's set-up, whose column stands in the same place.
-function Enter() {
-  const [entered, setEntered] = useState(false)
-  return entered ? (
-    <Screen from={0} />
-  ) : (
-    <div className="relative h-screen">
-      <Landing onStart={() => setEntered(true)} />
-    </div>
-  )
-}
 export const Agreed: Story = { ...page('Consent given'), play: act({ wait: 400 }, { click: '[data-act="landing-agree"]' }) }
 // Start without the consent: the checkbox says what is missing and takes the focus.
 export const NotAgreed: Story = { ...page('Start pressed without consent'), play: act({ wait: 400 }, { click: '[data-act="landing-start"]' }) }
-export const Start: Story = { name: 'Start: Ivy takes over', render: () => <Enter />, play: act({ wait: 800 }, { click: '[data-act="landing-agree"]' }, { click: '[data-act="landing-start"]' }) }
+// From this page to Ivy (v111, v115): the real move, the one the app makes. The page fades away slowly, drifting a
+// little to the left with its picture ahead of it, and Ivy's screen fades in behind it.
+const enter = (slow = 1) => (
+  <div className="h-screen">
+    <Entrance slow={slow}>
+      <Screen from={0} />
+    </Entrance>
+  </div>
+)
+const PRESS = [{ wait: 800 }, { click: '[data-act="landing-agree"]' }, { wait: 500 }, { click: '[data-act="landing-start"]' }]
+export const Start: Story = { name: 'Start: the page fades away and Ivy fades in', render: () => enter(), play: act(...PRESS) }
+// The same move four times slower, to see what each page does on the way.
+export const StartSlow: Story = { name: 'Start, four times slower', render: () => enter(4), play: act(...PRESS) }
+
+// Again and again: it plays, rests on Ivy's welcome, and starts over, so it can be watched without pressing anything.
+function Loop({ slow = 1 }: { slow?: number }) {
+  const [n, setN] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const find = (sel: string) => box.current?.querySelector<HTMLElement>(sel)
+    const t = [
+      window.setTimeout(() => find('[data-act="landing-agree"]')?.click(), 1200),
+      window.setTimeout(() => find('[data-act="landing-start"]')?.click(), 1900),
+      window.setTimeout(() => setN((x) => x + 1), 1900 + ENTRANCE_MS * slow + 2600),
+    ]
+    return () => t.forEach((x) => window.clearTimeout(x))
+  }, [n, slow])
+  return (
+    <div ref={box} className="h-screen">
+      <Entrance key={n} slow={slow}>
+        <Screen from={0} />
+      </Entrance>
+    </div>
+  )
+}
+export const StartLoop: Story = { name: 'Start, on a loop', render: () => <Loop /> }

@@ -142,7 +142,7 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **The link has closed:** `?invite=closed` shows the picture greyed, the day it closed and who to write to. No numbers, no consent, no Start.
 - **Going past it:** `?demo` and `?at=...` open the session directly, as before. Previous in the presenter's bar goes back through the session, not to this page.
 - **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
-- Storybook: Candidate app, Landing, 6 stories (open, consent given, Start without consent, closed, on a phone, Start).
+- Storybook: Candidate app, Landing, 8 stories: open, consent given, Start without consent, closed, on a phone, and the move to Ivy three ways (v116): at its real pace, four times slower, and on a loop that plays, rests on Ivy's welcome and starts over. They use the app's own `Entrance` (`src/Entrance.tsx`), which holds the move; `slow` stretches it.
 
 ## No raise hand (v114)
 
@@ -158,6 +158,13 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 - The controls work before the call starts: the camera button turns the set-up's own camera off.
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
 - Not on a window under 820 wide (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
+
+## In Storybook since v116
+
+- **Landing:** the move from the landing page to Ivy, three ways (see the landing page section).
+- **Set-up, the corner:** "All set: the picture and the controls in the corner", "Camera check done: the picture travels to the corner" (it presses Continue), "In the corner: camera turned off".
+- **Set-up, the call on this screen:** Ivy speaking, Ivy listening, the answer as it is heard, the candidate muted; and in the "Visuals and conversation" layout, speaking, listening and heard. The session's part is stood in for with fixed lines, so each moment holds still. The real call is under Screens ("Call: Ivy greets", "Call: the first question").
+- Set-up has 39 stories now; the whole Storybook 214.
 
 ## Steps that fade, not cut (v110)
 

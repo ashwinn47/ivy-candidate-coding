@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
+import { LiveTimer } from '../RealTime'
+import { TsrButton, TsrIconButton } from '../tessera'
 import { Setup, type SetupAt, type SetupVariant } from '../Setup'
 import { Phone } from '../Phone'
 import { PermissionHelp, type Browser } from '../PermissionHelp'
 import { Row, Sheet } from './kit'
-import { act, type Step } from './desk'
+import { act, useCamera, type Step } from './desk'
 
 // Set-up, guided by Ivy (v82). There is no lobby: Ivy takes the candidate through sound, microphone and camera
 // one at a time and brings up a setting only when it is needed. Each story opens the set-up at one point of it.
@@ -38,6 +41,88 @@ export const CamAsk = at('Camera: Ivy says what to press', { step: 'camera', mic
 export const CamBlocked = at('Camera: blocked, with how to turn it on', { step: 'camera', mic: 'heard', cam: 'blocked' })
 export const CamOn = at('Camera: I can see you', { step: 'camera', mic: 'heard', cam: 'on' })
 export const Ready = at('All set', { step: 'ready', mic: 'heard', cam: 'on' })
+
+// The call's controls as the session hands them over: microphone and camera on the left, settings at the far end.
+function useControls() {
+  const [micOn, setMic] = useState(true)
+  const [camOn, setCam] = useState(true)
+  const controls = (
+    <>
+      <div className="flex items-center gap-3">
+        <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMic((v) => !v)} />
+        <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCam((v) => !v)} />
+      </div>
+      <TsrIconButton icon="o-cog-6-tooth" title="Settings" />
+    </>
+  )
+  return { micOn, camOn, controls }
+}
+
+// The corner (v112, v113): once the camera check is done the picture leaves the middle of the screen for the
+// bottom right corner, with the call's controls under it, in the place they have at the foot of the chat.
+function Docked({ start }: { start: Partial<SetupAt> }) {
+  const tools = useControls()
+  return (
+    <div className="relative h-screen">
+      <Setup start={start} variant="column" browser="chromium" onDone={() => {}} dock={tools} />
+    </div>
+  )
+}
+export const Corner: Story = { name: 'All set: the picture and the controls in the corner', render: () => <Docked start={{ step: 'ready', mic: 'heard', cam: 'on' }} /> }
+export const ToCorner: Story = { name: 'Camera check done: the picture travels to the corner', render: () => <Docked start={{ step: 'camera', mic: 'heard', cam: 'on' }} />, play: act({ wait: 1800 }, { click: '[data-act="setup-next"]' }) }
+export const CornerCameraOff: Story = { name: 'In the corner: camera turned off', render: () => <Docked start={{ step: 'ready', mic: 'heard', cam: 'on' }} />, play: act({ wait: 1500 }, { click: '[title="Turn the camera off"]' }) }
+
+// The opening call, on this same screen (v108). The session does the talking; here its part is stood in for, so
+// each moment of the call can be looked at in either layout.
+const TALK = [
+  { who: 'ivy' as const, text: 'You are all set, Ashwin. From here on the session is recorded.', t: '10:02' },
+  { who: 'ivy' as const, text: 'Good, Ashwin. This is your coding assessment with Northwind, for the front-end developer role.', t: '10:02' },
+  { who: 'ivy' as const, text: 'I am an AI agent, and I run it. You work in a real workspace, and I ask you a few questions along the way.', t: '10:02' },
+]
+const QUESTION = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
+type Moment = 'speaking' | 'listening' | 'heard' | 'muted'
+function OnCall({ variant, moment }: { variant: SetupVariant; moment: Moment }) {
+  const tools = useControls()
+  const stream = useCamera()
+  const micOn = moment === 'muted' ? false : tools.micOn
+  const line = moment === 'speaking' ? 'Before we get to the code, tell me a little' : QUESTION
+  return (
+    <div className="relative h-screen">
+      <Setup
+        start={{ step: 'ready', mic: 'heard', cam: 'on' }}
+        variant={variant}
+        browser="chromium"
+        onDone={() => {}}
+        call={{
+          line,
+          live: moment === 'speaking' ? line : '',
+          ivy: moment === 'speaking' ? 'speaking' : moment === 'heard' ? 'quiet' : 'listening',
+          voice: moment === 'heard' ? "I'm Ashwin, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product." : '',
+          state: moment === 'listening' ? 'listening' : moment === 'muted' ? 'muted' : null,
+          talk: moment === 'speaking' ? TALK : [...TALK, { who: 'ivy' as const, text: QUESTION, t: '10:03' }],
+          stream,
+          camOn: tools.camOn,
+          micOn,
+          timer: <LiveTimer time="00:24" label="Recording" />,
+          leave: (
+            <TsrButton type="tertiary-destructive" icon="o-phone-down">
+              Leave
+            </TsrButton>
+          ),
+          controls: tools.controls,
+        }}
+      />
+    </div>
+  )
+}
+const call = (name: string, variant: SetupVariant, moment: Moment): Story => ({ name, render: () => <OnCall variant={variant} moment={moment} /> })
+export const CallSpeaking = call('Call: Ivy is speaking', 'column', 'speaking')
+export const CallListening = call('Call: Ivy is listening', 'column', 'listening')
+export const CallHeard = call('Call: the answer, as it is heard', 'column', 'heard')
+export const CallMuted = call('Call: the candidate is muted', 'column', 'muted')
+export const SplitCallSpeaking = call('Split: on the call, Ivy is speaking', 'split', 'speaking')
+export const SplitCallListening = call('Split: on the call, Ivy is listening', 'split', 'listening')
+export const SplitCallHeard = call('Split: on the call, the answer as it is heard', 'split', 'heard')
 
 // The second layout (v86): one half of the screen for what there is to see and set, the other for the conversation.
 // In the app the S key shows a switch between the two layouts.
