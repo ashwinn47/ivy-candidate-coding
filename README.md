@@ -147,6 +147,7 @@ From the 20 November review, points 1 to 3: this is an assessment, not an interv
 - The camera is asked for in the set-up, with the candidate's say; it used to be taken as the page loaded.
 - **On a phone** the same set-up runs in its one column (Ivy's line drops from H1 to H2). After it the candidate gets the page that sends the coding part to a laptop, which now says their devices work on the phone.
 - With `?demo` the played candidate goes through the set-up on their own.
+- **The conversation carries on (v90).** When the set-up is done, what was said in it (Ivy's lines and the candidate's answers, with their times) is at the head of the session's chat, in either layout, so the chat beside the call and the workspace starts from the first hello.
 
 - **Two layouts, switched with S (v86).** Press S during the set-up for a floating switch (S or Escape hides it); the choice is remembered, and `?setup=split` or `?setup=column` in the address picks one.
   - **Conversation only** (`column`): the one column described above.

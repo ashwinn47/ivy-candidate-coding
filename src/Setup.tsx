@@ -53,6 +53,9 @@ const refused = (e: unknown): 'blocked' | 'none' => ((e as DOMException)?.name =
 // there is to see and set (the three checks, the level, the picture, the device fields) and the other half to
 // the conversation with Ivy, as a thread with the candidate's replies at its foot.
 export type SetupVariant = 'column' | 'split'
+// What was said in the set-up, in order, with the time of each line.
+export type SetupTalk = { who: 'ivy' | 'you'; text: string; t: string }[]
+const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 const VARIANTS: { key: SetupVariant; label: string }[] = [
   { key: 'column', label: 'Conversation only' },
   { key: 'split', label: 'Visuals and conversation' },
@@ -69,10 +72,10 @@ const firstVariant = (): SetupVariant => {
 }
 
 // `auto` plays the candidate's part (the recorded demo); `start` opens the set-up at a given point (for the stories);
-// `onDone` hands over the camera the candidate chose.
+// `onDone` hands over the camera the candidate chose and the conversation they had with Ivy, for the session's chat.
 // `browser` picks whose pictures show when a device is blocked (read from the page when left out).
 // `variant` fixes the layout (for the stories); left out, it is the one last picked with the S switch.
-export function Setup({ onDone, auto = false, start, browser, variant: fixed }: { onDone: (camId: string) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant }) {
+export function Setup({ onDone, auto = false, start, browser, variant: fixed }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; variant?: SetupVariant }) {
   const [picked, setPicked] = useState<SetupVariant>(firstVariant)
   const variant = fixed ?? picked
   // The S switch: S shows and hides it, Escape hides it. Not while typing in a field.
@@ -113,11 +116,12 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
   const [said, setSaid] = useState(false)
   // The conversation so far: Ivy's lines as she starts them, and what the candidate answered. The split layout
   // shows it as a thread; the last of Ivy's lines is the one being typed.
-  const [log, setLog] = useState<{ who: 'ivy' | 'you'; text: string }[]>([])
-  const reply = (text: string) => setLog((l) => [...l, { who: 'you', text }])
+  // It is kept in both layouts, since it goes on into the session's chat when the set-up is done.
+  const [log, setLog] = useState<SetupTalk>([])
+  const reply = (text: string) => setLog((l) => [...l, { who: 'you', text, t: now() }])
   useEffect(() => {
     let on = true
-    setLog((l) => (l[l.length - 1]?.who === 'ivy' && l[l.length - 1].text === line ? l : [...l, { who: 'ivy', text: line }]))
+    setLog((l) => (l[l.length - 1]?.who === 'ivy' && l[l.length - 1].text === line ? l : [...l, { who: 'ivy', text: line, t: now() }]))
     setShown('')
     setSaid(false)
     setSpeaking(true)
@@ -205,7 +209,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
       if (at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'blocked' || at.mic === 'none')) return go({ mic: 'heard' })
       if (at.step === 'camera' && at.cam === 'idle') return void askCam()
       if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
-      if (at.step === 'ready') return onDone(camId)
+      if (at.step === 'ready') return onDone(camId, log)
     }
     const t = window.setTimeout(next, 1200)
     return () => window.clearTimeout(t)
@@ -343,7 +347,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
       )}
       {at.step === 'ready' && (
         <Actions>
-          <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId)}>
+          <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
             Begin
           </TsrButton>
         </Actions>

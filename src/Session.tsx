@@ -1405,7 +1405,18 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
         </div>
         {/* Set-up, guided by Ivy: consent, then sound, microphone and camera, one at a time. Her first button is the
             gesture browsers need before sound. */}
-        {!joined && <Setup auto={demo} onDone={(id) => (id && setCamId(id), (startedAt.current = Date.now()), setJoined(true))} />}
+        {!joined && (
+          <Setup
+            auto={demo}
+            onDone={(id, talk) => {
+              if (id) setCamId(id)
+              // The conversation of the set-up goes on in the session's chat: the same lines, at the head of the thread.
+              setLines((l) => [...talk, ...l])
+              startedAt.current = Date.now()
+              setJoined(true)
+            }}
+          />
+        )}
       </div>
 
       <Spotlight id={spot} />
