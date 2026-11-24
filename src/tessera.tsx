@@ -513,8 +513,10 @@ const BANNER = {
 export function TsrBanner({ title, tone = 'warning', icon, action, flush, children }: { title?: ReactNode; tone?: keyof typeof BANNER; icon?: ReactNode; action?: ReactNode; flush?: boolean; children?: ReactNode }) {
   const t = BANNER[tone]
   return (
-    <div role="status" className={`flex items-start gap-3 px-4 py-3 ${flush ? 'shrink-0 border-b' : 'rounded-lg border'} ${t.box}`}>
-      {icon ?? <Fa name={t.icon} size={20} className={t.glyph} />}
+    // A banner with a title and nothing under it is one row: the icon, the title and the actions share one centre
+    // line. With text under the title the icon and title stay at the top and the actions sit beside the block.
+    <div role="status" className={`flex gap-3 px-4 ${children ? 'items-start py-3' : 'items-center py-1.5'} ${flush ? 'shrink-0 border-b' : 'rounded-lg border'} ${t.box}`}>
+      <span className="flex shrink-0">{icon ?? <Fa name={t.icon} size={20} className={t.glyph} />}</span>
       <div className="min-w-0 flex-1">
         {title && <div className={`t-l1 ${t.title}`}>{title}</div>}
         {children && <div className="t-p2 text-[var(--tsr-text-body)]">{children}</div>}
