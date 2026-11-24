@@ -52,13 +52,13 @@ export default function App() {
   }, [])
   // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
   const [entered, setEntered] = useState(demo || params.has('at'))
-  // Start: the landing page slides away to the left, its picture going first, and Ivy's screen comes in from
-  // the right behind it. Both are on screen for that moment; then the landing page is taken away.
+  // Start: the landing page fades away slowly, drifting a little to the left with its picture ahead of it, and
+  // Ivy's screen fades in behind it. Both are on screen for that moment; then the landing page is taken away.
   const [sliding, setSliding] = useState(false)
   const start = () => {
     setEntered(true)
     setSliding(true)
-    window.setTimeout(() => setSliding(false), 340)
+    window.setTimeout(() => setSliding(false), 940)
   }
   if (params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
   return (
