@@ -429,7 +429,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
                 if (live && !shown) return null
                 return m.who === 'ivy' ? (
                   <div key={i} className="flex items-start gap-2">
-                    <IvyMark size={32} />
+                    <IvyMark size={32} state={live && speaking ? 'speaking' : 'quiet'} />
                     <TsrBubble from="recipient">
                       <span {...(live ? { 'data-setup-line': '' } : {})} className={live ? 'caret' : ''}>
                         {live ? shown : m.text}

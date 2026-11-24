@@ -54,10 +54,8 @@ function callBoxes(mode: IvyMode, R: Rect, cam: number): { ivy: TileBox; self: T
     // The tiles sit at the foot of the channel, 12 over its controls row (52 high).
     const h = w * TILE
     const top = R.top + R.height - CONTROLS - 12 - h
-    // Ivy is voice only in the workspace: her video closes in on her face and lands as the round avatar in the
-    // middle of her Video Tile there (camera off; the avatar is 40 on a tile this small).
-    const d = avatarSize(h)
-    return { ivy: { left: left + (w - d) / 2, top: top + (h - d) / 2, width: d, height: d, radius: d / 2 }, self: { left: left + w + 8, top, width: w, height: h, radius: 8 } }
+    // Beside the workspace the candidate's picture is the only tile there, at the left of the row.
+    return { ivy: { left, top, width: w, height: h, radius: 8 }, self: { left, top, width: w, height: h, radius: 8 } }
   }
   // The call: the Tessera Page Header across the top (60). Under it there is no picture of Ivy. Her words stand
   // in large type on the left with her mark over them, and the candidate's own picture is on the right at a size

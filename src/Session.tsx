@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand, type Slip } from './Wor
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { Stage, SelfVideo, type Cue } from './Stage'
-import { IvyMark, IvyPresence } from './Ivy'
+import { IvyMark, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { DeviceSettings } from './Devices'
 import { Setup } from './Setup'
@@ -1336,7 +1336,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                 {/* Ivy's line as she says it: it opens with her first word and grows a word at a time with her voice.
                     On the call her words are typed on the stage, in large type, and reach the thread when said. */}
                 {caption && phase !== 'hello' && (
-                  <Msg who="ivy" t={clock()}>
+                  <Msg who="ivy" t={clock()} speaking={ivy === 'speaking' && !paused}>
                     <span className="caret">{caption}</span>
                   </Msg>
                 )}
@@ -1360,16 +1360,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                   from the opening call arrive at exactly these two places. Ivy speaking shows as the blue speech
                   border on her tile; there is no status line under the tiles. */}
               <div className={`grid shrink-0 transition-[grid-template-rows] duration-300 ease-out ${phase === 'hello' ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'}`}>
-              <div data-spot="call" className={`min-h-0 overflow-hidden ${fr('call')}`}>
+              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`min-h-0 overflow-hidden ${fr('call')}`}>
               <div className="p-3">
                 <div className="flex gap-2">
-                  {/* Ivy, then the candidate's own picture. Ivy is not in a tile: her mark, her name and the bars of
-                      her voice stand free, as on the call, so she never reads as someone whose camera is off. Rings
-                      go out from the mark while she speaks; one steady ring shows while she listens. */}
-                  <div className="flex aspect-[284/172] min-w-0 flex-1 items-center" data-ivy-state={paused ? 'paused' : ivy}>
-                    <IvyPresence state={paused ? 'quiet' : ivy} className="pl-2" />
-                  </div>
-                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] min-w-0 flex-1 ${fr('self')}`}>
+                  {/* The candidate's own picture, alone. Ivy has no place here: she is in the thread, where her mark
+                      sends out rings and her voice shows as bars on the line she is saying. */}
+                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} hand={raised} initials={CANDIDATE.initials} avatarPx={40} data-spot="self" className={`aspect-[284/172] w-[calc(50%-4px)] min-w-0 ${fr('self')}`}>
                     <SelfVideo stream={selfView} />
                   </VideoTile>
                 </div>
@@ -1502,7 +1498,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
 
 // One message in the channel, as Tessera Chat bubbles. Recipient (Ivy): display picture, a header with the name
 // and the time, the bubble on the left. Sender (the candidate): header and bubble on the right.
-function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: ReactNode }) {
+// `speaking`: the line Ivy is saying now. Her mark sends out rings and the bars of her voice move beside her name.
+function Msg({ who, t, children, speaking = false }: { who: 'ivy' | 'you'; t: string; children: ReactNode; speaking?: boolean }) {
   if (who === 'you')
     return (
       <div className="mb-3 flex flex-col items-end">
@@ -1515,11 +1512,12 @@ function Msg({ who, t, children }: { who: 'ivy' | 'you'; t: string; children: Re
     )
   return (
     <div className="mb-3 flex items-start gap-2">
-      <IvyMark size={32} />
+      <IvyMark size={32} state={speaking ? 'speaking' : 'quiet'} />
       <span className="flex min-w-0 flex-1 flex-col items-start">
         <span className="mb-1 flex items-baseline gap-2 t-p3">
           <span className="font-medium">Ivy</span>
           <span className="text-[var(--tsr-text-subtle)]">{t}</span>
+          {speaking && <VoiceBars on className="h-3! self-center" />}
         </span>
         <TsrBubble from="recipient">{children}</TsrBubble>
       </span>

@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
-import { IvyMark, IvyPresence, VoiceBars, type IvyState } from '../Ivy'
-import { VideoTile } from '../RealTime'
+import { IvyMark, VoiceBars, type IvyState } from '../Ivy'
 import { Done } from '../Session'
-import { TsrPillTabs } from '../tessera'
+import { TsrBubble } from '../tessera'
 import { Row, Sheet } from './kit'
 import { runResult } from './desk'
 
@@ -52,23 +50,29 @@ export const MarkSizes: Story = {
   ),
 }
 
-// Beside the workspace she is not in a tile: her mark, name and voice stand free next to the candidate's picture.
-export const Box: Story = {
-  name: 'Ivy beside the workspace',
-  render: () => {
-    const [st, setSt] = useState<IvyState>('speaking')
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <TsrPillTabs label="State" tabs={STATES.map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1) }))} value={st} onChange={setSt} />
-        <div className="flex w-[304px] items-center gap-2">
-          <span className="flex h-[89px] w-[148px] items-center">
-            <IvyPresence state={st} className="pl-2" data-demo="" />
+// In the thread: the line she is saying has her mark sending out rings and the bars of her voice beside her name;
+// the lines she has said are still. She has no avatar or box of her own beside the workspace.
+export const InThread: Story = {
+  name: 'Ivy in the thread, speaking',
+  render: () => (
+    <div className="flex w-[328px] flex-col gap-3">
+      {[false, true].map((speaking) => (
+        <div key={String(speaking)} className="flex items-start gap-2">
+          <IvyMark size={32} state={speaking ? 'speaking' : 'quiet'} />
+          <span className="flex min-w-0 flex-1 flex-col items-start">
+            <span className="mb-1 flex items-baseline gap-2 t-p3">
+              <span className="font-medium">Ivy</span>
+              <span className="text-[var(--tsr-text-subtle)]">10:20</span>
+              {speaking && <VoiceBars on className="h-3! self-center" />}
+            </span>
+            <TsrBubble from="recipient">
+              <span className={speaking ? 'caret' : ''}>{speaking ? 'Search works; ticket one' : 'Some tests fail on purpose; they describe the tickets.'}</span>
+            </TsrBubble>
           </span>
-          <VideoTile on={false} name="Ashwin Nair" mic="on" initials="AN" avatarPx={40} style={{ width: 148, height: 89 }} />
         </div>
-      </div>
-    )
-  },
+      ))}
+    </div>
+  ),
 }
 
 const page = (name: string, run: Parameters<typeof Done>[0]['run'], used: number): Story => ({
