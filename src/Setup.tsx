@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { VideoTile } from './RealTime'
-import { Fa, TsrBubble, TsrButton, TsrCheckbox, TsrPillTabs, type FaName } from './tessera'
+import { Fa, TsrBubble, TsrButton, TsrCheckbox, TsrPillTabs } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
+import { CameraVisual, ComingVisual, MicVisual, SoundVisual } from './SetupVisual'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -150,6 +151,15 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
   }
   const listening = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet')
   const lit = useMicLevel(listening, micId, () => setTick((n) => n + 1))
+  // The last few seconds of the level, sampled as time goes by, for the waveform the split layout draws.
+  const litRef = useRef(0)
+  litRef.current = lit
+  const [wave, setWave] = useState<number[]>([])
+  useEffect(() => {
+    if (!listening) return
+    const id = window.setInterval(() => setWave((w) => [...w.slice(-47), litRef.current / BARS]), 70)
+    return () => window.clearInterval(id)
+  }, [listening])
   // A voice is a level that stays up for a moment; a click or a bump does not count.
   const loud = useRef(0)
   // She listens once she has finished asking, so her own line and the room's noise under it are not taken for them.
@@ -374,25 +384,14 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
         <PermissionHelp device="camera" browser={browser} />
       ) : camUp ? (
         picture
+      ) : at.step === 'sound' ? (
+        <SoundVisual playing={playing} />
+      ) : at.step === 'mic' ? (
+        <MicVisual state={at.mic === 'none' ? 'none' : at.mic === 'heard' ? 'heard' : micUp ? 'listen' : 'ask'} level={lit / BARS} wave={wave} />
+      ) : at.step === 'camera' ? (
+        <CameraVisual state={at.cam === 'none' ? 'none' : 'ask'} />
       ) : (
-        <div data-setup-frame className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-5 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-          {at.step === 'welcome' || at.step === 'ready' ? (
-            <div data-setup-coming className="flex gap-8">
-              <Sign icon="o-speaker-wave" label="Sound" />
-              <Sign icon="o-microphone" label="Microphone" />
-              <Sign icon="o-video-camera" label="Camera" />
-            </div>
-          ) : at.step === 'sound' ? (
-            <Sign icon="o-speaker-wave" on={playing} big />
-          ) : at.step === 'mic' ? (
-            <>
-              <Sign icon={at.mic === 'none' ? 'o-microphone-slash' : 'o-microphone'} on={listening && lit > 0} big />
-              {micUp && level}
-            </>
-          ) : (
-            <Sign icon={at.cam === 'none' ? 'o-video-camera-slash' : 'o-video-camera'} big />
-          )}
-        </div>
+        <ComingVisual done={at.step === 'ready' ? 3 : 0} now={-1} />
       )
     // The device field for the step, once the browser has handed the device over; the sound step has its own.
     const field = at.step === 'sound' ? speakerField : micUp ? micField : camUp && at.step === 'camera' ? camField : null
@@ -503,15 +502,3 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
 }
 
 const Actions = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3">{children}</div>
-
-// A device as a sign, inside the frame of the split layout. `on` lights it while there is sound or a voice.
-function Sign({ icon, label, on = false, big = false }: { icon: FaName; label?: string; on?: boolean; big?: boolean }) {
-  return (
-    <span className={`flex flex-col items-center gap-2 transition-colors duration-200 ${on ? 'text-[var(--tsr-interactive-link)]' : 'text-[var(--tsr-text-body)]'}`}>
-      <span className={`flex items-center justify-center rounded-full transition-colors duration-200 ${big ? 'h-20 w-20' : 'h-12 w-12'} ${on ? 'bg-[var(--tsr-bg-accent)]' : 'bg-[var(--tsr-bg-muted)]'}`}>
-        <Fa name={icon} size={big ? 32 : 20} />
-      </span>
-      {label && <span className="t-p3">{label}</span>}
-    </span>
-  )
-}
