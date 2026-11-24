@@ -235,8 +235,9 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
       <VoiceBars on={speaking} className="ml-2" />
     </div>
   )
-  // The three checks: done, in hand, to come. Not shown before the candidate has agreed and started.
-  const checks = idx >= 0 && (
+  // The three checks: done, in hand, to come. In one column they are not shown before the candidate has agreed
+  // and started; in the split layout they are there from the first screen, all still to come.
+  const checks = (idx >= 0 || split) && (
     <ol data-setup-steps className="flex flex-wrap items-center gap-x-5 gap-y-2 t-p3">
       {(['Sound', 'Microphone', 'Camera'] as const).map((name, i) => (
         <li key={name} data-state={i < idx ? 'done' : i === idx ? 'now' : 'todo'} className={`flex items-center gap-1.5 ${i === idx ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`}>
@@ -254,7 +255,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
     </div>
   )
   const picture = (
-    <VideoTile on={!!stream} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} className={`aspect-[16/10] w-full ${split ? 'max-w-[460px]' : 'max-w-[360px]'}`} data-setup-picture="">
+    <VideoTile on={!!stream} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} className={`aspect-[16/10] w-full ${split ? '' : 'max-w-[360px]'}`} data-setup-picture="">
       <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
     </VideoTile>
   )
@@ -358,77 +359,79 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
   )
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, 'data-variant': variant }
 
-  if (split)
-    return (
-      <div {...root} className="@container absolute inset-0 z-40 bg-[var(--tsr-bg-muted)]">
-        {/* Side by side from 768 wide; under that the halves stack, what there is to see on top. It follows the
-            width of the set-up itself, not of the window. */}
-        <div className="flex h-full flex-col @3xl:flex-row">
-        {/* One half: what there is to see and to set. The three checks along the top, then the one in hand: its
-            picture or level and its device field, or how to turn it on when it is blocked. */}
-        <section data-setup-visual className="relative flex min-h-0 flex-1 basis-1/2 flex-col overflow-hidden">
-          <span className={`ivy-ambient left-[4%] top-[12%] h-[46%] w-[60%] bg-[var(--tsr-bg-accent-elevated)] ${speaking ? 'is-speaking' : ''}`} />
-          <span className={`ivy-ambient bottom-[4%] right-[4%] h-[40%] w-[52%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${speaking ? 'is-speaking' : ''}`} />
-          <div className="relative flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-5 @3xl:px-8">
-            <p className="t-p3 text-[var(--tsr-text-body)]">
-              {ROLE} assessment · {COMPANY}
-            </p>
-            {checks}
-          </div>
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-auto px-6 py-5 @3xl:px-8">
-            <div className="flex w-full max-w-[460px] flex-col gap-4">
-              {at.step === 'welcome' && (
-                <div data-setup-coming className="flex justify-center gap-4">
-                  <Glyph icon="o-speaker-wave" label="Sound" />
-                  <Glyph icon="o-microphone" label="Microphone" />
-                  <Glyph icon="o-video-camera" label="Camera" />
-                </div>
-              )}
-              {at.step === 'sound' && (
-                <>
-                  <div className="flex justify-center">
-                    <Glyph icon="o-speaker-wave" label="Sound" on={playing} big />
-                  </div>
-                  {speakerField}
-                  <Actions>{playNotes}</Actions>
-                </>
-              )}
-              {at.step === 'mic' && at.mic === 'blocked' && <PermissionHelp device="microphone" browser={browser} />}
-              {at.step === 'mic' && at.mic !== 'blocked' && (
-                <>
-                  <div className="flex justify-center">
-                    <Glyph icon={at.mic === 'none' ? 'o-microphone-slash' : 'o-microphone'} label="Microphone" on={listening && lit > 0} big />
-                  </div>
-                  {micUp && (
-                    <>
-                      {level}
-                      {micField}
-                    </>
-                  )}
-                </>
-              )}
-              {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}
-              {(at.step === 'camera' || at.step === 'ready') && at.cam !== 'blocked' && (
-                <>
-                  {camUp ? picture : <div className="flex justify-center"><Glyph icon={at.cam === 'none' ? 'o-video-camera-slash' : 'o-video-camera'} label="Camera" big /></div>}
-                  {camUp && at.step === 'camera' && cams.length > 1 && camField}
-                </>
-              )}
+  if (split) {
+    // What the frame shows for the step in hand. The frame is the same size at every step, so nothing jumps: a
+    // sign of the device while it is being asked for, the level under the microphone while Ivy listens, the
+    // candidate's picture once the camera is on, and the two pictures of how to unblock a device.
+    const frame =
+      at.step === 'mic' && at.mic === 'blocked' ? (
+        <PermissionHelp device="microphone" browser={browser} />
+      ) : at.step === 'camera' && at.cam === 'blocked' ? (
+        <PermissionHelp device="camera" browser={browser} />
+      ) : camUp ? (
+        picture
+      ) : (
+        <div data-setup-frame className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-5 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
+          {at.step === 'welcome' || at.step === 'ready' ? (
+            <div data-setup-coming className="flex gap-8">
+              <Sign icon="o-speaker-wave" label="Sound" />
+              <Sign icon="o-microphone" label="Microphone" />
+              <Sign icon="o-video-camera" label="Camera" />
             </div>
-          </div>
-        </section>
+          ) : at.step === 'sound' ? (
+            <Sign icon="o-speaker-wave" on={playing} big />
+          ) : at.step === 'mic' ? (
+            <>
+              <Sign icon={at.mic === 'none' ? 'o-microphone-slash' : 'o-microphone'} on={listening && lit > 0} big />
+              {micUp && level}
+            </>
+          ) : (
+            <Sign icon={at.cam === 'none' ? 'o-video-camera-slash' : 'o-video-camera'} big />
+          )}
+        </div>
+      )
+    // The device field for the step, once the browser has handed the device over; the sound step has its own.
+    const field = at.step === 'sound' ? speakerField : micUp ? micField : camUp && at.step === 'camera' ? camField : null
+    return (
+      <div {...root} className="@container absolute inset-0 z-40 bg-[var(--tsr-bg-surface)]">
+        {/* Side by side from 768 wide; under that the halves stack, what there is to see on top. It follows the
+            width of the set-up itself, not of the window. Both halves are built on the same lines: a header row
+            of the same height with one hairline running across both, the same 32 at the sides, and one left
+            edge for everything in each half. */}
+        <div className="flex h-full flex-col @3xl:flex-row">
+          {/* One half: what there is to see and to set. The three checks, the frame, the device field and its
+              action, in one column of one width, each in a place that does not move from step to step. */}
+          <section data-setup-visual className="flex min-h-0 flex-1 basis-1/2 flex-col bg-[var(--tsr-bg-muted)]">
+            <header className="flex h-15 shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-6 @3xl:px-8">
+              <p className="t-l1 text-[var(--tsr-text-primary)]">
+                {ROLE} assessment <span className="font-normal text-[var(--tsr-text-body)]">· {COMPANY}</span>
+              </p>
+            </header>
+            <div className="flex min-h-0 flex-1 overflow-auto px-6 py-6 @3xl:px-8">
+              <div className="m-auto flex w-full max-w-[460px] flex-col gap-4">
+                {checks}
+                <div className="flex min-h-[200px] items-center">{frame}</div>
+                <div className="min-h-[62px]">{field}</div>
+                <div className="flex min-h-9 items-center">{at.step === 'sound' && playNotes}</div>
+              </div>
+            </div>
+          </section>
 
-        {/* The other half: the conversation. Ivy's lines and the candidate's answers as a thread, the line being
-            said typed at its end, and what can be answered now at the foot. */}
-        <section data-setup-talk className="relative flex min-h-0 flex-1 basis-1/2 flex-col border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] @3xl:border-l @3xl:border-t-0">
-          <div className="flex h-15 shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-6">{head}</div>
-          <div data-setup-thread className="min-h-0 flex-1 overflow-auto px-6 py-5">
-            <div className="mx-auto flex max-w-[520px] flex-col gap-3">
+          {/* The other half: the conversation. Ivy in the header; her lines and the candidate's answers as a
+              thread, the line being said typed at its end; and what can be answered now at the foot. Her name,
+              her lines and the replies all start on the same line, 40 in from her mark. */}
+          <section data-setup-talk className="flex min-h-0 flex-1 basis-1/2 flex-col border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] @3xl:border-l @3xl:border-t-0">
+            <header className="flex h-15 shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-6 @3xl:px-8">
+              <IvyMark size={32} state={listening ? 'listening' : 'quiet'} />
+              <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
+              <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
+            </header>
+            <div data-setup-thread className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 py-6 @3xl:px-8">
               {log.map((m, i) => {
                 const live = i === log.length - 1 && m.who === 'ivy' && !said
                 if (live && !shown) return null
                 return m.who === 'ivy' ? (
-                  <div key={i} className="flex items-start gap-2">
+                  <div key={i} className="flex items-start gap-2 pr-10">
                     <IvyMark size={32} state={live && speaking ? 'speaking' : 'quiet'} />
                     <TsrBubble from="recipient">
                       <span {...(live ? { 'data-setup-line': '' } : {})} className={live ? 'caret' : ''}>
@@ -437,22 +440,20 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
                     </TsrBubble>
                   </div>
                 ) : (
-                  <div key={i} className="flex justify-end">
+                  <div key={i} className="flex justify-end pl-10">
                     <TsrBubble from="sender">{m.text}</TsrBubble>
                   </div>
                 )
               })}
               <div ref={threadEnd} />
             </div>
-          </div>
-          <div className="shrink-0 border-t border-[var(--tsr-border-subtle)] px-6 py-4">
-            <div className="mx-auto flex min-h-[44px] max-w-[520px] flex-col justify-center gap-3">{replies}</div>
-          </div>
-        </section>
+            <footer className="flex min-h-[76px] shrink-0 flex-col justify-center gap-3 border-t border-[var(--tsr-border-subtle)] px-6 py-4 pl-16 @3xl:px-8 @3xl:pl-[72px]">{replies}</footer>
+          </section>
         </div>
         {theSwitch}
       </div>
     )
+  }
 
   return (
     <div {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
@@ -499,15 +500,14 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed }: 
 
 const Actions = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap items-center gap-3">{children}</div>
 
-// A device as a sign: for the half of the split layout that shows what is being checked. `on` lights it while
-// there is sound or a voice.
-function Glyph({ icon, label, on = false, big = false }: { icon: FaName; label: string; on?: boolean; big?: boolean }) {
+// A device as a sign, inside the frame of the split layout. `on` lights it while there is sound or a voice.
+function Sign({ icon, label, on = false, big = false }: { icon: FaName; label?: string; on?: boolean; big?: boolean }) {
   return (
-    <span className="flex flex-col items-center gap-2">
-      <span className={`flex items-center justify-center rounded-2xl border transition-colors duration-200 ${big ? 'h-24 w-24' : 'h-16 w-16'} ${on ? 'border-[var(--tsr-border-accent-subtle)] bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-body)]'}`}>
-        <Fa name={icon} size={big ? 36 : 24} />
+    <span className={`flex flex-col items-center gap-2 transition-colors duration-200 ${on ? 'text-[var(--tsr-interactive-link)]' : 'text-[var(--tsr-text-body)]'}`}>
+      <span className={`flex items-center justify-center rounded-full transition-colors duration-200 ${big ? 'h-20 w-20' : 'h-12 w-12'} ${on ? 'bg-[var(--tsr-bg-accent)]' : 'bg-[var(--tsr-bg-muted)]'}`}>
+        <Fa name={icon} size={big ? 32 : 20} />
       </span>
-      {!big && <span className="t-p3 text-[var(--tsr-text-body)]">{label}</span>}
+      {label && <span className="t-p3">{label}</span>}
     </span>
   )
 }
