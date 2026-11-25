@@ -213,8 +213,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (theirs) setStream((old) => (old?.getTracks().forEach((t) => t.stop()), null))
   }, [theirs])
   // The picture is put on whichever video element is on screen: a new one after each change of step or layout.
+  // Only when it is not already on it: giving a video its own stream again makes it load afresh, and this runs
+  // on every word Ivy types, which made the picture flicker.
   useLayoutEffect(() => {
-    if (video.current && pic) video.current.srcObject = pic
+    if (video.current && pic && video.current.srcObject !== pic) video.current.srcObject = pic
   })
 
   // The welcome needs nothing from the candidate. Ivy welcomes them, says who she is and what comes next, and

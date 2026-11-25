@@ -157,6 +157,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 
 - **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
 - The controls work before the call starts: the camera button turns the set-up's own camera off.
+- **No flicker (v122):** from v112 to v121 the picture on Ivy's screen was given its camera stream again on every word she typed, and a video that is handed its stream again loads afresh, so the tile flickered (22 reloads in 6 seconds on the call). It is now handed the stream only when it does not already have it: none.
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
 - Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call).
 
