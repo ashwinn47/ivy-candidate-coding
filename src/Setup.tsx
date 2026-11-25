@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IvyMark, Spoken, VoiceBars } from './Ivy'
+import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { CallOut, PageHeader, VideoTile } from './RealTime'
 import { Fa, TsrButton } from './tessera'
@@ -389,13 +389,12 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    <div className="flex items-center gap-3">
-      <IvyMark size={44} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
-      <span className="flex flex-col">
-        <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
-        <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
-      </span>
-      <VoiceBars on={call ? call.ivy === 'speaking' : speaking} className="ml-2" />
+    // Who is speaking, as the Livy pane names Livy: the spark, her name, and what she is. One row, nothing
+    // moving: her line under it shows when she speaks.
+    <div data-ivy-head className="flex items-center gap-2">
+      <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
+      <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
+      <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
     </div>
   )
   // The three checks: done, in hand, to come. They are not shown before the first check starts.
@@ -531,8 +530,6 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   return (
     <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
-      <span className={`ivy-ambient left-[2%] top-[10%] h-[44%] w-[46%] bg-[var(--tsr-bg-accent-elevated)] ${speaking ? 'is-speaking' : ''}`} />
-      <span className={`ivy-ambient bottom-[4%] right-[4%] h-[40%] w-[40%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${speaking ? 'is-speaking' : ''}`} />
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
       {/* On the call: the recording timer and Leave, across the top. No bar under them; the page stays as it was. */}

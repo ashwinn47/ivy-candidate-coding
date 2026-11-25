@@ -149,11 +149,22 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's mark (v133)
+
+Ivy's head on her own screen was a round disc in a blue to purple gradient with a spark on it, rings going out from it while she spoke, and five bars of sound standing off to the right, over a page with two blurred fields of colour behind it. It read as decoration, not as part of the product.
+
+Now it is one row, the way the Livy pane names Livy: Tessera's AI spark drawn in the AI gradient, her name, and "AI agent". Nothing round it and nothing moving.
+
+- `IvyMark` in `src/Ivy.tsx` is the spark by itself (an svg with a gradient stroke). No disc, no rings, no states to look at. `size` is the glyph's size: 24 beside her name (her screen, the chat header, the landing page), 32 beside her subtitle.
+- The bars of sound (`VoiceBars`) are gone everywhere, from her screen and from the line she is saying in the chat. That she is speaking shows in the line itself: the word she is on is marked. That she is listening is said in words.
+- The two blurred fields behind the set-up and the call are gone. The page is one flat surface, like the landing page.
+- Ivy's pointer and its name tag are one flat colour (the AI purple), not a gradient.
+
 ## The workspace after the 25 November review (v132, points 16 to 24)
 
 Nine points from the review, on the workspace.
 
-- **The chat is Ivy's (16).** The right pane's header said "Project task". Progress is on the left now, so the pane is the chat and nothing else: the header is Ivy's mark and her name, as the Livy pane has it. Her mark there shows when she speaks and when she listens.
+- **The chat is Ivy's (16).** The right pane's header said "Project task". Progress is on the left now, so the pane is the chat and nothing else: the header is Ivy's mark and her name, as the Livy pane has it. Her mark there is still (v133).
 - **Leave, once (17).** Leave is at the top right of the window for the whole session: in the page header on the opening call, in the chat's header beside the workspace (it stays there while the rest of the pane is not in yet), and at the right end of the tab strip while the chat is hidden. It is no longer in the bar at the bottom.
 - **The presenter's strip (17).** The bar that opens on `v` was laid over the app. It is now a dark strip of its own under the app, marked "Presenter", and the app is 44 shorter while it is up, so it covers nothing. The same on the feedback and closing pages.
 - **What to press (18).** The one thing the candidate has to press next has a ring that goes out from it (`data-attend`): Got it in the walkthrough, the main button of each set-up step, and Proceed in the Tests tab. It stands still under reduced motion and is off while the button is disabled.

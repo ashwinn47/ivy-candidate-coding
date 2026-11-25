@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
-import { VoiceBars } from './Ivy'
 import { HELP_TOPICS, INVITE } from './task'
 
 // The chat with Ivy, on Tessera Chat as Livy uses it (Chat file, V3 Agentic): her lines are plain text across the
@@ -8,7 +7,7 @@ import { HELP_TOPICS, INVITE } from './task'
 // the foot is the Livy input, a bordered box with the text on top and its actions in a row under it. What is added
 // here is the stream: Ivy's line is on screen whole from her first word and fills as she says it.
 
-// One line of the conversation. `speaking`: the one Ivy is on; the bars of her voice move over it.
+// One line of the conversation. `speaking`: the one Ivy is on (the word she is on is marked inside it).
 export function ChatLine({ who, speaking = false, children }: { who: 'ivy' | 'you'; speaking?: boolean; children: ReactNode }) {
   if (who === 'you')
     return (
@@ -18,7 +17,6 @@ export function ChatLine({ who, speaking = false, children }: { who: 'ivy' | 'yo
     )
   return (
     <div data-msg="ivy" {...(speaking ? { 'data-speaking': '' } : {})} className="mb-4 t-p2 text-[var(--tsr-text-primary)]">
-      {speaking && <VoiceBars on className="mb-1 h-3!" />}
       {children}
     </div>
   )

@@ -1585,7 +1585,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // tests and Submit), so it never covers what she is pointing at.
             <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 right-[328px] z-[45] max-[1000px]:right-[300px] ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
               <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
-                <IvyMark size={40} state={paused ? 'quiet' : ivy} className="mt-0.5" />
+                <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">
                     {saying ? <Spoken text={saying} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text}
@@ -1811,13 +1811,7 @@ function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
     <div className="ivy-ptr" data-ivy-ptr={at.sel} style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, ['--ptr-ms' as string]: `${at.ms}ms` }} aria-hidden>
       {click > 0 && <span key={click} data-ivy-click className="ivy-ptr-click" />}
       <svg width="26" height="32" viewBox="0 0 18 22" className="drop-shadow-md">
-        <defs>
-          <linearGradient id="ivy-ptr-fill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--tsr-ai-blue)" />
-            <stop offset="1" stopColor="var(--tsr-ai-purple)" />
-          </linearGradient>
-        </defs>
-        <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="url(#ivy-ptr-fill)" stroke="var(--tsr-bg-surface)" strokeWidth="1.25" strokeLinejoin="round" />
+        <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-ai-purple)" stroke="var(--tsr-bg-surface)" strokeWidth="1.25" strokeLinejoin="round" />
       </svg>
       <span className="ivy-ptr-tag">Ivy</span>
     </div>

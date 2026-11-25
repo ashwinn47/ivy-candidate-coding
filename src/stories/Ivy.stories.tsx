@@ -1,31 +1,28 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { IvyMark, VoiceBars, type IvyState } from '../Ivy'
+import { IvyMark, Spoken } from '../Ivy'
+import { ChatLine } from '../Chat'
 import { Done } from '../Session'
-import { TsrBubble } from '../tessera'
 import { Row, Sheet } from './kit'
 import { runResult } from './desk'
 
-// Ivy as the candidate sees her (v81), and the page the session ends on. Ivy is an agent, not a person: a mark
-// in the AI colours and a signal of her voice. There is no face, no video and nothing to lip sync.
+// Ivy as the candidate sees her, and the page the session ends on. Ivy is an agent, not a person: her mark is
+// Tessera's AI spark in the AI gradient, by itself (v133: no disc, no rings, no bars of sound). That she is
+// speaking shows in her line.
 const meta = { title: 'Candidate app/Ivy and the end page' } satisfies Meta
 export default meta
 type Story = StoryObj
 
-const STATES: IvyState[] = ['quiet', 'speaking', 'listening']
-
-// The mark in its three states: still, rings going out while she speaks, one steady ring while she listens.
 export const Mark: Story = {
-  name: "Ivy's mark: states",
+  name: "Ivy's mark, with her name",
   render: () => (
     <Sheet>
-      {STATES.map((st) => (
-        <Row key={st} label={st[0].toUpperCase() + st.slice(1)}>
-          <span className="flex h-20 w-20 items-center justify-center">
-            <IvyMark size={44} state={st} />
-          </span>
-          <VoiceBars on={st === 'speaking'} />
-        </Row>
-      ))}
+      <Row label="On her screen and in the chat header">
+        <span className="flex items-center gap-2">
+          <IvyMark size={24} />
+          <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
+          <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
+        </span>
+      </Row>
     </Sheet>
   ),
 }
@@ -34,43 +31,29 @@ export const MarkSizes: Story = {
   name: "Ivy's mark: sizes",
   render: () => (
     <Sheet>
-      <Row label="History, 24">
+      <Row label="16">
+        <IvyMark size={16} />
+      </Row>
+      <Row label="Beside her name, 24">
         <IvyMark size={24} />
       </Row>
-      <Row label="In the thread, 32">
+      <Row label="Beside her subtitle, 32">
         <IvyMark size={32} />
-      </Row>
-      <Row label="In her box, 36">
-        <IvyMark size={36} />
-      </Row>
-      <Row label="On the call, 44">
-        <IvyMark size={44} />
       </Row>
     </Sheet>
   ),
 }
 
-// In the thread: the line she is saying has her mark sending out rings and the bars of her voice beside her name;
-// the lines she has said are still. She has no avatar or box of her own beside the workspace.
+// In the thread: the line she is saying is whole from her first word, and the word she is on is marked.
+const SAID = 'Search works; task one passes. Next is task two.'
 export const InThread: Story = {
   name: 'Ivy in the thread, speaking',
   render: () => (
-    <div className="flex w-[328px] flex-col gap-3">
-      {[false, true].map((speaking) => (
-        <div key={String(speaking)} className="flex items-start gap-2">
-          <IvyMark size={32} state={speaking ? 'speaking' : 'quiet'} />
-          <span className="flex min-w-0 flex-1 flex-col items-start">
-            <span className="mb-1 flex items-baseline gap-2 t-p3">
-              <span className="font-medium">Ivy</span>
-              <span className="text-[var(--tsr-text-subtle)]">10:20</span>
-              {speaking && <VoiceBars on className="h-3! self-center" />}
-            </span>
-            <TsrBubble from="recipient">
-              <span className={speaking ? 'caret' : ''}>{speaking ? 'Search works; task one' : 'Some tests fail on purpose; they describe the tasks.'}</span>
-            </TsrBubble>
-          </span>
-        </div>
-      ))}
+    <div className="w-[328px]">
+      <ChatLine who="ivy">Some tests fail on purpose; they describe the tasks.</ChatLine>
+      <ChatLine who="ivy" speaking>
+        <Spoken text={SAID} upto={22} />
+      </ChatLine>
     </div>
   ),
 }

@@ -1,31 +1,25 @@
-import { Fa } from './tessera'
+import { useId } from 'react'
+import { SPARK } from './tessera'
 
 // Ivy as the candidate sees her: an agent, not a person. There is no face, no video and nothing to lip sync.
-// She is a mark (a round sign in the AI colours with the spark on it) and a signal of her voice. Beside the
-// workspace she has no place of her own at all: she is in the thread, on the line she is saying.
-// The states are hers: speaking (the rings go out from the mark, the bars move), listening (one steady ring,
-// she is waiting for the candidate), quiet (still).
+// Her mark is Tessera's AI spark drawn in the AI gradient (blue to purple), the way the Livy pane marks Livy:
+// the glyph by itself, with no disc behind it, no glow and no rings. It does not move.
+// That she is speaking shows in her line (the word she is on is marked); that she is listening is said in words.
+// So the mark carries no state of its own to look at; `state` stays on it as data, for checks.
 export type IvyState = 'speaking' | 'listening' | 'quiet'
 
-// The mark. In the thread it stands where a person's picture would; on the call and on her tile it is her.
-export function IvyMark({ size = 32, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
+export function IvyMark({ size = 24, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
+  const id = useId()
   return (
-    <span aria-hidden data-ivy-mark={state} className={`ivy-mark relative flex shrink-0 items-center justify-center rounded-full text-[var(--tsr-text-on-primary)] ${state === 'speaking' ? 'is-speaking' : state === 'listening' ? 'is-listening' : ''} ${className}`} style={{ width: size, height: size }}>
-      <Fa name="o-sparkles" size={Math.round(size * 0.5)} />
-    </span>
-  )
-}
-
-// Her voice as sound: five bars that move while she speaks and lie flat when she does not.
-export function VoiceBars({ on, className = '' }: { on: boolean; className?: string }) {
-  return (
-    <span aria-hidden data-voice={on ? 'on' : 'off'} className={`voice flex h-4 items-end gap-[3px] ${on ? 'is-on' : ''} ${className}`}>
-      <span />
-      <span />
-      <span />
-      <span />
-      <span />
-    </span>
+    <svg aria-hidden data-ivy-mark={state} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <defs>
+        <linearGradient id={id} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="var(--tsr-ai-blue)" />
+          <stop offset="1" stopColor="var(--tsr-ai-purple)" />
+        </linearGradient>
+      </defs>
+      <path d={SPARK} />
+    </svg>
   )
 }
 

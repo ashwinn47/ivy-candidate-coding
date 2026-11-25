@@ -41,8 +41,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* The README card, once the workspace is up underneath it: it fades away over the editor. */
 /* Ivy on audio: the Tessera AI gradient (blue to purple), breathing; faster while she speaks. */
 @keyframes orb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-.ivy-orb { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); animation: orb 4s ease-in-out infinite; }
-.ivy-orb.is-speaking { animation-duration: 1.4s; }
 .focus-ring { box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); }
 .line-band { background: var(--tsr-bg-accent); box-shadow: inset 4px 0 0 var(--tsr-interactive-primary); }
 
@@ -55,23 +53,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .ivy-crop.is-face { transform: translate(-4%, 16%) scale(2.3); }
 /* The call tile: its place and size change as the session moves from the conversation to the code. */
 
-/* Ivy's avatar: the Tessera AI gradient, round. */
-/* Ivy as an agent (v81): the mark, the rings that go out from it while she speaks, the steady ring while she
-   listens, the bars of her voice, and the soft field behind her. These loop while the state lasts; they are
-   signals, not transitions, and they stand still for anyone who asks for less motion. */
-.ivy-mark { background: linear-gradient(135deg, var(--tsr-interactive-primary), var(--tsr-ai-purple)); }
-.ivy-mark::before, .ivy-mark::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple-border); opacity: 0; pointer-events: none; }
-@keyframes ivy-ring { from { transform: scale(1); opacity: 0.55; } to { transform: scale(1.7); opacity: 0; } }
-.ivy-mark.is-speaking::before { animation: ivy-ring 1.6s ease-out infinite; }
-.ivy-mark.is-speaking::after { animation: ivy-ring 1.6s ease-out 0.8s infinite; }
-.ivy-mark.is-listening::before { opacity: 0.55; transform: scale(1.22); transition: opacity 300ms ease-out, transform 300ms ease-out; }
-.voice span { width: 3px; height: 16px; border-radius: 2px; background: var(--tsr-ai-purple); transform: scaleY(0.15); transform-origin: bottom; transition: transform 200ms ease-out; }
-.voice.is-on span { animation: level 0.9s ease-in-out infinite; }
-.voice.is-on span:nth-child(2) { animation-delay: 0.15s; } .voice.is-on span:nth-child(3) { animation-delay: 0.3s; } .voice.is-on span:nth-child(4) { animation-delay: 0.45s; } .voice.is-on span:nth-child(5) { animation-delay: 0.2s; }
-@keyframes ivy-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(3%, -4%) scale(1.08); } }
-.ivy-ambient { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; animation: ivy-drift 14s ease-in-out infinite; transition: opacity 300ms ease-out; pointer-events: none; }
-.ivy-ambient.is-speaking { opacity: 0.85; }
-@media (prefers-reduced-motion: reduce) { .ivy-mark::before, .ivy-mark::after, .voice.is-on span, .ivy-ambient { animation: none; } .ivy-mark.is-speaking::before { opacity: 0.55; transform: scale(1.22); } .voice.is-on span { transform: scaleY(0.7); } }
 /* The pictures of how to turn a blocked device on: the control to press sends out a ring, and the switch turns
    itself on. Both stand still for anyone who asks for less motion. */
 .help-press::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--tsr-interactive-link); opacity: 0; animation: help-ring 1.6s ease-out infinite; pointer-events: none; }
@@ -100,7 +81,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
 .setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 @media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }
-.ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }
 
@@ -164,11 +144,11 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 [data-attend]:disabled::after { display: none; }
 @media (prefers-reduced-motion: reduce) { [data-attend]::after { animation: none; opacity: 0.6; } }
 
-/* Ivy's own pointer: bigger than the candidate's, in her colours, with her name on it. It goes where she points,
+/* Ivy's own pointer: bigger than the candidate's, in her colour, with her name on it. It goes where she points,
    and where she presses a ring goes out before the thing happens. */
 .ivy-ptr { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none; transition: transform var(--ptr-ms, 700ms) cubic-bezier(0.45, 0, 0.25, 1); will-change: transform; animation: ptr-in 200ms ease-out; }
 @keyframes ptr-in { from { opacity: 0; } }
-.ivy-ptr-tag { position: absolute; left: 20px; top: 26px; white-space: nowrap; border-radius: 6px; padding: 1px 8px; background: linear-gradient(90deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.25rem var(--tsr-font); }
+.ivy-ptr-tag { position: absolute; left: 20px; top: 26px; white-space: nowrap; border-radius: 6px; padding: 1px 8px; background: var(--tsr-ai-purple); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.25rem var(--tsr-font); }
 .ivy-ptr-click { position: absolute; left: -18px; top: -18px; height: 36px; width: 36px; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple); animation: ptr-click 500ms ease-out both; }
 
 /* The presenter's strip: under the app, never over it. Dark in both modes, so it is not taken for the product. */
