@@ -1443,11 +1443,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               onCall
                 ? {
                     line: caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
-                    live: caption,
                     ivy: paused ? 'quiet' : ivy,
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
-                    talk: lines.flatMap((l) => (l.who === 'event' ? [] : [{ who: l.who, text: l.text, t: l.t }])),
                     stream: selfStream,
                     camOn,
                     micOn,

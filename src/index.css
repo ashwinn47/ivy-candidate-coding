@@ -84,20 +84,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .help-switch { animation: help-switch 2.4s ease-in-out infinite; }
 .help-knob { animation: help-knob 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .help-press::after { animation: none; opacity: 0.7; } .help-switch { animation: none; background: var(--tsr-interactive-primary); } .help-knob { animation: none; transform: translateX(12px); } }
-/* The pictures of the split set-up: the soft field in the frame, the rings and bars of the sound check, the
-   stops that wait their turn before the start, and the figure in the camera's frame. They stand still for anyone
-   who asks for less motion. */
-.setup-stage { background: radial-gradient(120% 90% at 18% 0%, var(--tsr-bg-accent), transparent 62%), radial-gradient(110% 90% at 100% 100%, var(--tsr-purple-surface), transparent 64%), var(--tsr-bg-surface); }
-.setup-ring { opacity: 0; }
-.setup-ring.is-on { animation: setup-ring 1.4s ease-out infinite; }
-@keyframes setup-ring { from { transform: scale(1); opacity: 0.6; } to { transform: scale(2.6); opacity: 0; } }
-.setup-eq span { width: 4px; height: 40px; border-radius: 2px; background: var(--tsr-border-primary); transform: scaleY(0.12); transition: transform 200ms ease-out, background-color 200ms ease-out; }
-.setup-eq.is-on span { background: var(--tsr-interactive-link); animation: level 0.8s ease-in-out infinite; }
-.setup-stop.is-waiting { animation: setup-wait 3s ease-in-out infinite; }
-@keyframes setup-wait { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.setup-figure { animation: setup-breathe 4s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes setup-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
-@media (prefers-reduced-motion: reduce) { .setup-ring.is-on, .setup-eq.is-on span, .setup-stop.is-waiting, .setup-figure { animation: none; } .setup-ring.is-on { opacity: 0.4; transform: scale(1.6); } .setup-eq.is-on span { transform: scaleY(0.7); } }
 /* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
 .setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 @media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }

@@ -158,7 +158,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 - **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
 - The controls work before the call starts: the camera button turns the set-up's own camera off.
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
-- Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
+- Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call).
 
 ## The Storybook link (v117)
 
@@ -176,6 +176,10 @@ npx vercel deploy --prod --yes
 
 Run the deploy from `storybook-static`, never from the app folder: that folder is linked to the app's own project. On the link Ivy has no voice (there is no `/api/tts` behind a static site) and the stories that show the camera ask the browser for it.
 
+## One set-up layout (v121)
+
+The second layout of the set-up, "Visuals and conversation" (one half of the screen for pictures and settings, the other for a thread with Ivy), is dropped. There is one set-up: Ivy's line large in the middle, what it needs under it. Gone with it: the S switch between the two, `?setup=split`, the stored choice (a browser that had the second layout picked now simply gets the one layout), `src/SetupVisual.tsx` with its pictures of the sound, the microphone and the camera, the thread of the call that layout showed, and its 12 stories. Older sections of this file that describe the split layout, its harmony pass and its live pictures (v86, v88, v91) are how it was before v121.
+
 ## The working prototype, in Storybook (v120)
 
 Candidate app, Prototype is the first section of the Storybook, and it is the app itself, not pictures of it: the stories render the same code the app runs.
@@ -190,8 +194,8 @@ For this `PhoneFlow` is exported from `src/App.tsx`, and the entrance takes the 
 
 - **Landing:** the move from the landing page to Ivy, three ways (see the landing page section).
 - **Set-up, the corner:** "All set: the picture and the controls in the corner", "Camera check done: the picture travels to the corner" (it presses Continue), "In the corner: camera turned off".
-- **Set-up, the call on this screen:** Ivy speaking, Ivy listening, the answer as it is heard, the candidate muted; and in the "Visuals and conversation" layout, speaking, listening and heard. The session's part is stood in for with fixed lines, so each moment holds still. The real call is under Screens ("Call: Ivy greets", "Call: the first question").
-- Set-up has 39 stories now; the whole Storybook 217 with the Prototype section.
+- **Set-up, the call on this screen:** Ivy speaking, Ivy listening, the answer as it is heard, the candidate muted. The session's part is stood in for with fixed lines, so each moment holds still. The real call is under Screens ("Call: Ivy greets", "Call: the first question").
+- After v121 Set-up has 27 stories and the whole Storybook 205.
 
 ## Steps that fade, not cut (v110)
 
@@ -204,7 +208,6 @@ The call used to have a screen of its own: a stage with Ivy's line on the left a
 - **One screen from the first check to the first question.** When the set-up is done its screen stays up, and Ivy goes on where she is, in the same large type: what this assessment is, that she is an AI agent, and "tell me a little about yourself". The candidate's picture is already under her line from the camera check and stays there. Their answer shows under the picture as she hears it, two lines of room, newest words last.
 - **Each line once.** The chat is not on screen during the call. It opens with the workspace, already holding everything said so far.
 - **What comes up when the call starts:** the recording timer at the top left, Leave at the top right, and under the picture the call's controls (microphone, camera, raise hand, settings). The Begin button and the three checks go.
-- **Both set-up layouts** carry the call. In "Visuals and conversation" the picture stays in the left half and the conversation goes on in the thread on the right, with Leave in its header and the controls at its foot.
 - **How it is built:** the session still does the talking and the listening (`say`, `listen`, the presenter's bar). It keeps `Setup` mounted while the phase is `hello` and hands it a `call` (`SetupCall` in `src/Setup.tsx`). The picture is the session's own camera stream once it arrives, so the camera button really turns the camera off; the set-up's stream stands in until then. `src/Stage.tsx` is deleted; `SelfVideo` moved to `src/SelfVideo.tsx`.
 - **The workspace behind is inert** during the set-up and the call, so Tab no longer reaches buttons hidden behind the screen.
 - **Short windows:** the picture gives way (38% of the window's height at most), so at 1280 by 700 the controls are still on screen.

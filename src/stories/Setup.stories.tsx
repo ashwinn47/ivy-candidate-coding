@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { LiveTimer } from '../RealTime'
 import { TsrButton, TsrIconButton } from '../tessera'
-import { Setup, type SetupAt, type SetupVariant } from '../Setup'
+import { Setup, type SetupAt } from '../Setup'
 import { Phone } from '../Phone'
 import { PermissionHelp, type Browser } from '../PermissionHelp'
 import { Row, Sheet } from './kit'
@@ -15,12 +15,11 @@ const meta = { title: 'Candidate app/Set-up', parameters: { layout: 'fullscreen'
 export default meta
 type Story = StoryObj
 
-const at = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => frame(name, 'column', start, ...steps)
-const frame = (name: string, variant: SetupVariant, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => ({
+const at = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => ({
   name,
   render: () => (
     <div className="relative h-screen">
-      <Setup start={start} variant={variant} browser="chromium" onDone={() => {}} />
+      <Setup start={start} browser="chromium" onDone={() => {}} />
     </div>
   ),
   ...(steps.length ? { play: act(...steps) } : {}),
@@ -64,7 +63,7 @@ function Docked({ start }: { start: Partial<SetupAt> }) {
   const tools = useControls()
   return (
     <div className="relative h-screen">
-      <Setup start={start} variant="column" browser="chromium" onDone={() => {}} dock={tools} />
+      <Setup start={start} browser="chromium" onDone={() => {}} dock={tools} />
     </div>
   )
 }
@@ -73,15 +72,10 @@ export const ToCorner: Story = { name: 'Camera check done: the picture travels t
 export const CornerCameraOff: Story = { name: 'In the corner: camera turned off', render: () => <Docked start={{ step: 'ready', mic: 'heard', cam: 'on' }} />, play: act({ wait: 1500 }, { click: '[title="Turn the camera off"]' }) }
 
 // The opening call, on this same screen (v108). The session does the talking; here its part is stood in for, so
-// each moment of the call can be looked at in either layout.
-const TALK = [
-  { who: 'ivy' as const, text: 'You are all set, Ashwin. From here on the session is recorded.', t: '10:02' },
-  { who: 'ivy' as const, text: 'Good, Ashwin. This is your coding assessment with Northwind, for the front-end developer role.', t: '10:02' },
-  { who: 'ivy' as const, text: 'I am an AI agent, and I run it. You work in a real workspace, and I ask you a few questions along the way.', t: '10:02' },
-]
+// each moment of the call can be looked at.
 const QUESTION = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 type Moment = 'speaking' | 'listening' | 'heard' | 'muted'
-function OnCall({ variant, moment }: { variant: SetupVariant; moment: Moment }) {
+function OnCall({ moment }: { moment: Moment }) {
   const tools = useControls()
   const stream = useCamera()
   const micOn = moment === 'muted' ? false : tools.micOn
@@ -90,16 +84,13 @@ function OnCall({ variant, moment }: { variant: SetupVariant; moment: Moment }) 
     <div className="relative h-screen">
       <Setup
         start={{ step: 'ready', mic: 'heard', cam: 'on' }}
-        variant={variant}
         browser="chromium"
         onDone={() => {}}
         call={{
           line,
-          live: moment === 'speaking' ? line : '',
           ivy: moment === 'speaking' ? 'speaking' : moment === 'heard' ? 'quiet' : 'listening',
           voice: moment === 'heard' ? "I'm Ashwin, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product." : '',
           state: moment === 'listening' ? 'listening' : moment === 'muted' ? 'muted' : null,
-          talk: moment === 'speaking' ? TALK : [...TALK, { who: 'ivy' as const, text: QUESTION, t: '10:03' }],
           stream,
           camOn: tools.camOn,
           micOn,
@@ -115,44 +106,11 @@ function OnCall({ variant, moment }: { variant: SetupVariant; moment: Moment }) 
     </div>
   )
 }
-const call = (name: string, variant: SetupVariant, moment: Moment): Story => ({ name, render: () => <OnCall variant={variant} moment={moment} /> })
-export const CallSpeaking = call('Call: Ivy is speaking', 'column', 'speaking')
-export const CallListening = call('Call: Ivy is listening', 'column', 'listening')
-export const CallHeard = call('Call: the answer, as it is heard', 'column', 'heard')
-export const CallMuted = call('Call: the candidate is muted', 'column', 'muted')
-export const SplitCallSpeaking = call('Split: on the call, Ivy is speaking', 'split', 'speaking')
-export const SplitCallListening = call('Split: on the call, Ivy is listening', 'split', 'listening')
-export const SplitCallHeard = call('Split: on the call, the answer as it is heard', 'split', 'heard')
-
-// The second layout (v86): one half of the screen for what there is to see and set, the other for the conversation.
-// In the app the S key shows a switch between the two layouts.
-const half = (name: string, start: Partial<SetupAt> = {}, ...steps: Step[]): Story => frame(`Split: ${name}`, 'split', start, ...steps)
-export const SplitWelcome = half('welcome')
-export const SplitSound = half('sound, with the speaker setting beside it', { step: 'sound' })
-export const SplitMicAsk = half('microphone asked', { step: 'mic' })
-export const SplitMicBlocked = half('microphone blocked', { step: 'mic', mic: 'blocked' })
-export const SplitMicListen = half('say a few words', { step: 'mic', mic: 'listen' })
-export const SplitCamOn = half('camera on', { step: 'camera', mic: 'heard', cam: 'on' })
-export const SplitReady = half('all set', { step: 'ready', mic: 'heard', cam: 'on' })
-export const SplitPhone: Story = {
-  name: 'Split: on a phone, the halves stack',
-  parameters: { layout: 'centered' },
-  render: () => (
-    <div className="split-phone relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
-      <Setup start={{ step: 'sound' }} variant="split" onDone={() => {}} />
-    </div>
-  ),
-}
-// The switch itself: the real set-up with the S key pressed.
-export const TheSwitch: Story = {
-  name: 'The S switch between the two layouts',
-  render: () => (
-    <div className="relative h-screen">
-      <Setup onDone={() => {}} />
-    </div>
-  ),
-  play: act({ wait: 800, key: 's' }),
-}
+const call = (name: string, moment: Moment): Story => ({ name, render: () => <OnCall moment={moment} /> })
+export const CallSpeaking = call('Call: Ivy is speaking', 'speaking')
+export const CallListening = call('Call: Ivy is listening', 'listening')
+export const CallHeard = call('Call: the answer, as it is heard', 'heard')
+export const CallMuted = call('Call: the candidate is muted', 'muted')
 
 // How to turn a blocked device on, in pictures (v83). The control is in a different place in each browser, so
 // there is a pair of pictures for each; the set-up shows the pair for the candidate's own browser.
@@ -188,7 +146,7 @@ export const PhoneBlocked: Story = {
   parameters: { layout: 'centered' },
   render: () => (
     <div className="relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
-      <Setup start={{ step: 'mic', mic: 'blocked' }} variant="column" browser="ios" onDone={() => {}} />
+      <Setup start={{ step: 'mic', mic: 'blocked' }} browser="ios" onDone={() => {}} />
     </div>
   ),
 }
@@ -199,7 +157,7 @@ const phone = (name: string, start: Partial<SetupAt>): Story => ({
   parameters: { layout: 'centered' },
   render: () => (
     <div className="relative h-[740px] w-[375px] overflow-hidden rounded-2xl border border-[var(--tsr-border-primary)]">
-      <Setup start={start} variant="column" onDone={() => {}} />
+      <Setup start={start} onDone={() => {}} />
     </div>
   ),
 })
