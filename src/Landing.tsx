@@ -9,7 +9,8 @@ import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 // assessment, how long it takes and when the invitation expires. To start they agree to the Privacy Policy and
 // the Terms and Conditions, which is always asked and always in these words.
 // Biometric consent is a page of its own, right after: what this assessment captures of them, which comes from
-// how the test is set up. It is asked once; a candidate who has given it before is told so and goes straight on.
+// how the test is set up. It is asked once; a candidate who has given it before goes straight on to Ivy, and the
+// page says nothing about it.
 // `closedDays`: the link closed that many days ago. There is then nothing to start, only who to write to.
 // `priorConsent`: the day biometric consent was given before, or null for never (left out, it is read from this
 // browser).
@@ -21,7 +22,6 @@ const givenBefore = (): string | null => {
     return null
   }
 }
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => void; closedDays?: number; priorConsent?: string | null }) {
   const closed = closedDays !== undefined
@@ -143,13 +143,6 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                         I agree to the {link('Privacy Policy')} and the {link('Terms and Conditions')}.
                       </>
                     ))}
-                    {/* Biometric consent given before: said here, and not asked again. */}
-                    {prior && INVITE.captures.length > 0 && (
-                      <p data-landing-prior className="mt-3 flex items-center gap-2 pl-7 t-p3 text-[var(--tsr-text-body)]">
-                        <Fa name="o-check-circle" size={14} className="shrink-0 text-[var(--tsr-success-strong)]" />
-                        Biometric consent given on {day(prior)}
-                      </p>
-                    )}
                     {!narrow && <div className="mt-6">{button}</div>}
                   </div>
                 </>

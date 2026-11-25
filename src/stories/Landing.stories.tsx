@@ -38,7 +38,8 @@ export const Policy = page('The Privacy Policy, opened', {}, { wait: 400 }, { cl
 export const Biometric = page('Biometric consent', {}, { wait: 400 }, AGREE, START)
 export const BiometricMissed = page('Biometric consent: Continue without it', {}, { wait: 400 }, AGREE, START, { wait: 500 }, { click: '[data-act="landing-continue"]' })
 export const Declined = page('Biometric consent: declined', {}, { wait: 400 }, AGREE, START, { wait: 500 }, { click: '[data-act="landing-decline"]' })
-export const PriorConsent = page('Biometric consent given before: said, not asked again', { prior: '2026-11-18T09:30:00Z' })
+// Given before: nothing is said about it, and Start goes straight on (here it has nowhere to go).
+export const PriorConsent = page('Biometric consent given before: not asked again', { prior: '2026-11-18T09:30:00Z' }, { wait: 400 }, AGREE, START)
 export const BiometricPhone = page('On a phone: biometric consent', { width: 390 }, { wait: 400 }, AGREE, START)
 
 // From this page to Ivy (v111, v115): the real move, the one the app makes. The page fades away slowly, drifting a
