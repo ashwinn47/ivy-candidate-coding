@@ -133,7 +133,7 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 /* Lobby icons are fixed dark glyphs from Figma; flip them on the dark theme. */
 :root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }
 /* From the landing page to Ivy: slow, and a fade more than a move. The landing page fades away while it drifts a
-   little to the left, the logo drifting further; Ivy's screen fades in behind it, settling from a little to
+   little to the left, its picture drifting further; Ivy's screen fades in behind it, settling from a little to
    the right. 900 ms from the press to the end, which is slower than Tessera's 300 ms on purpose: it was asked for.
    --entrance-x stretches it, for looking at it in Storybook. */
 @keyframes page-out { to { opacity: 0; transform: translateX(-6%); } }

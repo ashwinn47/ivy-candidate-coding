@@ -133,19 +133,19 @@ Not tested with a real ElevenLabs clip: the account was out of credits on 23 Nov
 
 Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it. v123 takes points 1 to 7 of Mani's review of 25 November.
 
-- **Two halves.** On the left the company's logo, large: who is inviting (`src/Brand.tsx`; Northwind is made up, so its mark is too; in the product it is the tenant's logo). The illustration that stood there is gone. On the right the invitation. Under 820 wide the logo is a band on top.
-- **"Northwind invites you"**, the name of the assessment, and "With Ivy, an AI agent".
+- **Two halves (v124).** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), `public/illustrations/working.svg`. On the right the invitation. Under 820 wide the picture is a short band on top. v123 had put the company's logo there, large, as the review asked; v124 brought the picture back.
+- **The company's logo opens the right half** (`src/Brand.tsx`; Northwind is made up, so its mark is too; in the product it is the tenant's logo). It stands where the line "Northwind invites you" stood: the logo says who is inviting. Under it the name of the assessment, and "With Ivy, an AI agent".
 - **Two figures, each saying what it is:** Duration, 60 minutes; Invitation expires, the date, with the days left beside it. "3 tickets" is gone: a candidate does not know what a ticket is and should not know the count ahead.
-- **You need, as a checklist with where each stands on this computer:** Laptop or desktop, Chrome or Edge, Microphone, Camera. A green tick is ready. A question mark is not known yet; for the microphone and the camera it has an Allow link beside it that asks the browser there and then. A red cross is blocked or not found, and says which. The computer and the browser are read at once; the microphone and the camera are known only where the browser will say (it does in Chrome, Edge and Safari).
+- **No "You need" list (v124).** v123 had a checklist of laptop, browser, microphone and camera with where each stood and an Allow link, as the review asked; v124 took it out. Ivy's set-up asks for the microphone and the camera.
 - **Privacy Policy and Terms and Conditions.** To start, the candidate ticks "I agree to the Privacy Policy and the Terms and Conditions". It is always asked and always in these words; it is the legal part and is not written per assessment. Each name opens its text (a stand-in here). Start is always pressable; pressed without the tick, the checkbox is ringed, says what is missing and takes the focus.
 - **Biometric consent is a page of its own, right after** (same shell, the logo stays): what this assessment records of the candidate, which comes from how the test is set up (`INVITE.captures` in `src/task.ts`: camera picture, voice, screen and code), a tick to consent, Continue, and "I do not consent", which leads to a page saying the assessment cannot be taken without it and that nothing was recorded, with a way back.
 - **Asked once.** Consent is remembered in the browser (`ivy-biometric-consent`). A candidate who gave it before sees "Biometric consent given on" with the date under the first tick, and Start goes straight to Ivy.
-- **From this page to Ivy:** the page fades away slowly, drifting a little to the left, the logo drifting further, as Ivy's screen fades in (about 900 ms; `src/Entrance.tsx`).
-- **On a phone:** the page answers to its own width. The one thing to press (Start, then Continue) is big and fixed at the bottom. The checklist says "This is a phone or tablet" against Laptop or desktop.
-- **The invitation has expired:** `?invite=closed` shows the logo greyed, the day it expired and who to write to.
+- **From this page to Ivy:** the page fades away slowly, drifting a little to the left, the picture drifting further, as Ivy's screen fades in (about 900 ms; `src/Entrance.tsx`).
+- **On a phone:** the page answers to its own width. The one thing to press (Start, then Continue) is big and fixed at the bottom.
+- **The invitation has expired:** `?invite=closed` shows the picture greyed, the day it expired and who to write to.
 - **Going past it:** `?demo` and `?at=...` open the session directly. Previous in the presenter's bar goes back through the session, not to this page.
 - **Made up for the prototype:** the 60 minutes, the five days, the address and the logo.
-- Storybook: Candidate app, Landing, 18 stories: the invitation ready, expired and on a phone; the four ways the requirements can stand; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
+- Storybook: Candidate app, Landing, 14 stories: the invitation, expired and on a phone; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tickets, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 

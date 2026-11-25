@@ -1,23 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { COMPANY, INVITE, ROLE, inviteDay } from './task'
 import { CompanyLogo } from './Brand'
 import { IvyMark } from './Ivy'
-import { browserKind } from './PermissionHelp'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
-// Where the link in the invitation email opens. One half is the company's logo; the other says what the candidate
-// has been invited to: who invites them, the assessment, how long it takes, when the invitation expires, and what
-// they need, each with where it stands on this computer. To start they agree to the Privacy Policy and the Terms
-// and Conditions, which is always asked and always in these words.
+// Where the link in the invitation email opens. One half is a picture (Tessera's own illustration "Working");
+// the other opens with the company's logo, who is inviting, and says what the candidate has been invited to: the
+// assessment, how long it takes and when the invitation expires. To start they agree to the Privacy Policy and
+// the Terms and Conditions, which is always asked and always in these words.
 // Biometric consent is a page of its own, right after: what this assessment captures of them, which comes from
 // how the test is set up. It is asked once; a candidate who has given it before is told so and goes straight on.
 // `closedDays`: the link closed that many days ago. There is then nothing to start, only who to write to.
 // `priorConsent`: the day biometric consent was given before, or null for never (left out, it is read from this
-// browser); `needs` fixes how the four requirements stand, for looking at each state.
-
-// How a requirement stands: met, not known yet, being asked for, refused, or not there.
-export type NeedState = 'ok' | 'unknown' | 'asking' | 'blocked' | 'missing'
-type NeedKey = 'device' | 'browser' | 'microphone' | 'camera'
+// browser).
 const CONSENT_KEY = 'ivy-biometric-consent'
 const givenBefore = (): string | null => {
   try {
@@ -28,44 +23,7 @@ const givenBefore = (): string | null => {
 }
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
-// A device the browser gives only with permission: how it stands now, and asking for it.
-function usePermission(kind: 'microphone' | 'camera', fixed?: NeedState): [NeedState, () => void] {
-  const [state, setState] = useState<NeedState>(fixed ?? 'unknown')
-  useEffect(() => {
-    if (fixed) return
-    let on = true
-    let status: PermissionStatus | null = null
-    const read = () => on && status && setState(status.state === 'granted' ? 'ok' : status.state === 'denied' ? 'blocked' : 'unknown')
-    // Not every browser answers this question; where it does not, the requirement stays "not known yet".
-    navigator.permissions
-      ?.query({ name: kind as PermissionName })
-      .then((s) => ((status = s), read(), s.addEventListener('change', read)))
-      .catch(() => {})
-    return () => ((on = false), status?.removeEventListener('change', read))
-  }, [kind, fixed])
-  const allow = async () => {
-    setState('asking')
-    try {
-      const m = await navigator.mediaDevices.getUserMedia(kind === 'microphone' ? { audio: true } : { video: true })
-      m.getTracks().forEach((t) => t.stop())
-      setState('ok')
-    } catch (e) {
-      const name = (e as DOMException)?.name
-      setState(name === 'NotFoundError' || name === 'OverconstrainedError' ? 'missing' : 'blocked')
-    }
-  }
-  return [state, () => void allow()]
-}
-
-const GLYPH: Record<NeedState, { icon: FaName; tone: string; says: string }> = {
-  ok: { icon: 'o-check-circle', tone: 'text-[var(--tsr-success-strong)]', says: 'Ready' },
-  unknown: { icon: 'o-question-mark-circle', tone: 'text-[var(--tsr-text-subtle)]', says: 'Not known yet' },
-  asking: { icon: 'o-question-mark-circle', tone: 'text-[var(--tsr-text-subtle)]', says: 'Waiting for your browser' },
-  blocked: { icon: 'o-x-circle', tone: 'text-[var(--tsr-error-strong)]', says: 'Blocked in this browser' },
-  missing: { icon: 'o-x-circle', tone: 'text-[var(--tsr-error-strong)]', says: 'Not found' },
-}
-
-export function Landing({ onStart, closedDays, priorConsent, needs }: { onStart: () => void; closedDays?: number; priorConsent?: string | null; needs?: Partial<Record<NeedKey, NeedState>> }) {
+export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => void; closedDays?: number; priorConsent?: string | null }) {
   const closed = closedDays !== undefined
   // The page under 820 wide, by its own width, is a phone: the halves stack and the one thing to press is big
   // and fixed at the bottom.
@@ -80,20 +38,6 @@ export function Landing({ onStart, closedDays, priorConsent, needs }: { onStart:
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-
-  // The requirements, each with where it stands. The computer and the browser can be told at once; the
-  // microphone and the camera are known only if the browser already allows them, and can be allowed here.
-  const browser = browserKind()
-  const device: NeedState = needs?.device ?? (browser === 'ios' || browser === 'android' ? 'missing' : 'ok')
-  const browserOk: NeedState = needs?.browser ?? (browser === 'chromium' ? 'ok' : 'unknown')
-  const [mic, allowMic] = usePermission('microphone', needs?.microphone)
-  const [cam, allowCam] = usePermission('camera', needs?.camera)
-  const list: { key: NeedKey; label: string; state: NeedState; allow?: () => void; note?: string }[] = [
-    { key: 'device', label: 'Laptop or desktop', state: device, note: device === 'missing' ? 'This is a phone or tablet' : undefined },
-    { key: 'browser', label: 'Chrome or Edge', state: browserOk, note: browserOk === 'unknown' ? 'Another browser may work' : undefined },
-    { key: 'microphone', label: 'Microphone', state: mic, allow: allowMic },
-    { key: 'camera', label: 'Camera', state: cam, allow: allowCam },
-  ]
 
   // Two things are agreed to, on two pages: the Privacy Policy and Terms and Conditions here, then the biometric
   // consent, unless it was given before.
@@ -156,17 +100,15 @@ export function Landing({ onStart, closedDays, priorConsent, needs }: { onStart:
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full @max-[819px]:flex-col">
-          {/* The company, as its logo: who is inviting. It stays where it is from one page to the next. */}
-          <section data-landing-picture className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:justify-start @max-[819px]:px-5 @max-[819px]:py-5">
-            <span className={closed ? 'opacity-50 grayscale' : ''}>
-              <CompanyLogo size={narrow ? 36 : 88} />
-            </span>
+          {/* The picture. It stays where it is from one page to the next. */}
+          <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:py-4">
+            <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
           </section>
           <section className="flex flex-1 basis-1/2 flex-col justify-center border-l border-[var(--tsr-border-subtle)] px-12 py-10 @max-[819px]:justify-start @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
             <div className={`w-full max-w-[480px] transition-opacity duration-200 ease-out ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
-                  <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{COMPANY} invited you</p>
+                  <CompanyLogo size={28} className="mb-5 opacity-60 grayscale" />
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
                   <p data-landing-closed className="mt-6 flex items-center gap-2 t-p2 text-[var(--tsr-text-body)]">
                     <Fa name="o-lock-closed" size={16} className="shrink-0 text-[var(--tsr-text-subtle)]" />
@@ -175,7 +117,8 @@ export function Landing({ onStart, closedDays, priorConsent, needs }: { onStart:
                 </>
               ) : view === 'invite' ? (
                 <>
-                  <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{COMPANY} invites you</p>
+                  {/* Who is inviting: the company, as its logo. */}
+                  <CompanyLogo size={28} className="mb-5" />
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
                     <IvyMark size={24} />
@@ -198,29 +141,6 @@ export function Landing({ onStart, closedDays, priorConsent, needs }: { onStart:
                       </dd>
                     </div>
                   </dl>
-                  {/* What is needed, as a checklist: a tick for what is there, a question mark for what is not
-                      known yet (with Allow, where the browser has to be asked), a cross for what is missing. */}
-                  <div className="mt-8 @max-[819px]:mt-6">
-                    <p className="t-p3 mb-2 text-[var(--tsr-text-body)]">You need</p>
-                    <ul data-landing-needs className="grid grid-cols-2 gap-x-6 gap-y-2 @max-[479px]:grid-cols-1">
-                      {list.map((n) => (
-                        <li key={n.key} data-need={n.key} data-state={n.state} className="flex min-h-6 items-center gap-2 t-p2">
-                          <Fa name={GLYPH[n.state].icon} size={18} className={`shrink-0 ${GLYPH[n.state].tone}`} />
-                          <span className="text-[var(--tsr-text-primary)]">{n.label}</span>
-                          {/* Said for a screen reader where the mark alone carries it. */}
-                          {(n.state === 'ok' || (n.state === 'unknown' && !n.note)) && <span className="sr-only">: {GLYPH[n.state].says}</span>}
-                          {n.allow && n.state === 'unknown' && (
-                            <button type="button" data-allow={n.key} onClick={n.allow} className="t-focus t-l1 rounded text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">
-                              Allow
-                            </button>
-                          )}
-                          {n.state === 'asking' && <span className="t-p3 text-[var(--tsr-text-body)]">Waiting for your browser</span>}
-                          {(n.state === 'blocked' || n.state === 'missing') && <span className="t-p3 text-[var(--tsr-error-strong)]">{n.note ?? GLYPH[n.state].says}</span>}
-                          {n.state === 'unknown' && !n.allow && n.note && <span className="t-p3 text-[var(--tsr-text-body)]">{n.note}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                   <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8 @max-[819px]:mt-6 @max-[819px]:pt-6">
                     {check(terms, () => setTerms((v) => !v), 'landing-agree', 'Agree to the Privacy Policy and the Terms and Conditions to start.', (
                       <>
