@@ -334,14 +334,21 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   const split = variant === 'split'
   const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'heard')
   const camUp = (at.step === 'camera' || at.step === 'ready') && at.cam === 'on'
-  // In the corner: from the end of the camera check on, through the call. Not on a narrow window (a phone has no
+  // In the corner: from the end of the camera check on, through the call. Not on a narrow screen (a phone has no
   // room for it), and not in the layout that keeps the picture in its own half.
+  // It is the screen's own width that counts, not the window's, so the set-up in a phone-sized frame behaves as
+  // it does on a phone.
+  const rootRef = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(() => window.innerWidth >= 820)
-  useEffect(() => {
-    const on = () => setWide(window.innerWidth >= 820)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const read = () => setWide(el.getBoundingClientRect().width >= 820)
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [variant])
   const docked = !split && wide && camUp && at.step === 'ready'
   // The picture travels there: it is drawn in its new place and played from where it was (300 ms).
   const tile = useRef<HTMLDivElement>(null)
@@ -537,7 +544,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
           return live && !shown ? [] : [{ who: m.who, text: live ? shown : m.text, live }]
         })
     return (
-      <div {...root} className="@container absolute inset-0 z-40 bg-[var(--tsr-bg-surface)]">
+      <div ref={rootRef} {...root} className="@container absolute inset-0 z-40 bg-[var(--tsr-bg-surface)]">
         {/* Side by side from 768 wide; under that the halves stack, what there is to see on top. It follows the
             width of the set-up itself, not of the window. Both halves are built on the same lines: a header row
             of the same height with one hairline running across both, the same 32 at the sides, and one left
@@ -604,7 +611,7 @@ export function Setup({ onDone, auto = false, start, browser, variant: fixed, co
   }
 
   return (
-    <div {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
+    <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
       <span className={`ivy-ambient left-[2%] top-[10%] h-[44%] w-[46%] bg-[var(--tsr-bg-accent-elevated)] ${speaking ? 'is-speaking' : ''}`} />
       <span className={`ivy-ambient bottom-[4%] right-[4%] h-[40%] w-[40%] bg-[var(--tsr-purple-surface)] [animation-delay:-6s] ${speaking ? 'is-speaking' : ''}`} />
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,

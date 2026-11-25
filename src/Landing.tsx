@@ -32,11 +32,14 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
     ['o-video-camera', 'Camera'],
   ]
   return (
-    <main data-landing={closed ? 'closed' : 'open'} className="absolute inset-0 z-40 flex overflow-auto bg-[var(--tsr-bg-surface)] max-[819px]:flex-col">
-      <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 max-[819px]:flex-none max-[819px]:basis-auto max-[819px]:py-6">
-        <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] max-[819px]:max-w-[220px] ${closed ? 'opacity-50 grayscale' : ''}`} />
+    // The page answers to its own width, not the window's: under 820 wide the halves stack, the picture a short
+    // band on top and everything under it closer together, so on a phone Start is on the first screen.
+    <main data-landing={closed ? 'closed' : 'open'} className="@container absolute inset-0 z-40 overflow-auto bg-[var(--tsr-bg-surface)]">
+      <div className="flex min-h-full @max-[819px]:flex-col">
+      <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:py-4">
+        <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
       </section>
-      <section className="flex flex-1 basis-1/2 flex-col justify-center border-l border-[var(--tsr-border-subtle)] px-12 py-10 max-[819px]:flex-none max-[819px]:basis-auto max-[819px]:justify-start max-[819px]:border-l-0 max-[819px]:border-t max-[819px]:px-5 max-[819px]:py-6">
+      <section className="flex flex-1 basis-1/2 flex-col justify-center border-l border-[var(--tsr-border-subtle)] px-12 py-10 @max-[819px]:justify-start @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
         <div className="w-full max-w-[480px]">
           {/* Reading order, loudest first: the name of the assessment; who it is with; the three numbers; what to
               have at hand; then, apart from all of that, the one thing to do. Each level is a step quieter in
@@ -58,7 +61,7 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
                 With Ivy, an AI agent
               </p>
               {/* The three numbers of the invitation: the figure carries the weight, its unit is quiet. */}
-              <dl data-landing-numbers className="mt-10 flex flex-wrap gap-x-10 gap-y-3">
+              <dl data-landing-numbers className="mt-10 flex flex-wrap gap-x-10 gap-y-3 @max-[819px]:mt-6 @max-[819px]:gap-x-6">
                 {numbers.map((x) => (
                   <div key={x.unit} data-number={x.unit} title={x.tip} className="flex items-baseline gap-1.5">
                     <dd className="t-n2 font-medium text-[var(--tsr-text-primary)]">{x.n}</dd>
@@ -67,7 +70,7 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
                 ))}
               </dl>
               {/* What to have at hand: the quietest of the facts. */}
-              <ul data-landing-needs className="mt-8 flex flex-wrap gap-x-5 gap-y-2">
+              <ul data-landing-needs className="mt-8 flex flex-wrap gap-x-5 gap-y-2 @max-[819px]:mt-5">
                 {needs.map(([icon, label]) => (
                   <li key={label} className="flex items-center gap-1.5 t-p2 text-[var(--tsr-text-body)]">
                     <Fa name={icon} size={16} className="shrink-0 text-[var(--tsr-text-subtle)]" />
@@ -75,7 +78,7 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
                   </li>
                 ))}
               </ul>
-              <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8">
+              <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8 @max-[819px]:mt-6 @max-[819px]:pt-6">
                 <button ref={box} type="button" role="checkbox" aria-checked={agreed} aria-invalid={missed && !agreed} aria-describedby={missed && !agreed ? 'landing-missed' : undefined} data-act="landing-agree" onClick={() => (setAgreed((v) => !v), setMissed(false))} className="t-focus flex min-h-6 items-start gap-2 rounded text-left">
                   <span className={`mt-0.5 flex rounded ${missed && !agreed ? 'ring-2 ring-[var(--tsr-error-strong)]' : ''}`}>
                     <TsrCheckbox on={agreed} />
@@ -87,7 +90,8 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
                     Agree to the recording to start.
                   </p>
                 )}
-                <div className="mt-6">
+                {/* On a phone Start is as wide as the column and 44 high, a size for a thumb. */}
+                <div className="mt-6 @max-[819px]:[&>button]:h-11 @max-[819px]:[&>button]:w-full @max-[819px]:[&>button]:justify-center">
                   <TsrButton type="primary" data-act="landing-start" onClick={start}>
                     Start
                   </TsrButton>
@@ -95,11 +99,12 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
               </div>
             </>
           )}
-          <p className="t-p3 mt-10 text-[var(--tsr-text-subtle)]">
+          <p className="t-p3 mt-10 text-[var(--tsr-text-subtle)] @max-[819px]:mt-6">
             {closed ? 'For a new link' : 'Help'}: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
           </p>
         </div>
       </section>
+      </div>
     </main>
   )
 }

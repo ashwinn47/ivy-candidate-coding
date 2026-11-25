@@ -133,6 +133,7 @@ Not tested with a real ElevenLabs clip: the account was out of credits on 23 Nov
 
 Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it.
 
+- **On a phone (v118):** the page answers to its own width, not the window's (container queries), so it is right on a phone and in Storybook's phone-sized frame alike. Under 820 wide the halves stack: the picture is a short band on top (150 across), everything under it is closer together, the three numbers stay on one line, and Start is as wide as the column and 44 high. At 390 by 844 and 375 by 667 Start is on the first screen. Before this the Storybook frame showed the two halves squeezed side by side, because the layout was asking the window how wide it was.
 - **Two halves.** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), saved as `public/illustrations/working.svg` with its frame colour taken out. On the right what the candidate has been invited to. Under 820 wide the picture goes on top, smaller.
 - **What it says, each fact once, as things to look at:** who invited whom and the name of the assessment; three numbers with their units and nothing under them (60 min, 3 tickets, days left; the closing date shows when the pointer rests on the last one, v106); Ivy's own mark with "With Ivy, an AI agent"; and the three things to have at hand with their icons (laptop with Chrome or Edge, microphone, camera). v104 had these as six rows of text.
 - **Reading order (v107), loudest first:** the name of the assessment; "With Ivy, an AI agent" as its second line, with her mark small beside it; the three numbers, where the figure carries the weight and the unit is quiet; the three things to have at hand, quietest of the facts; then one rule, and under it the one thing to do: the consent and Start. Help is the faintest line. Before this the numbers sat in a ruled grid, Ivy's mark was the strongest colour on the page and three rules cut the column into bands of equal weight. The line "She speaks, listens and asks a few questions" is gone.
@@ -157,7 +158,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 - **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
 - The controls work before the call starts: the camera button turns the set-up's own camera off.
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
-- Not on a window under 820 wide (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
+- Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
 
 ## The Storybook link (v117)
 
