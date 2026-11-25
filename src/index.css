@@ -145,3 +145,8 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 
 /* The presenter's strip: under the app, never over it. Dark in both modes, so it is not taken for the product. */
 .presenter { background: var(--tsr-zinc-950, #09090b); }
+
+/* The tooltip comes and goes in 200, ease in and out. */
+.tsr-tip { animation: tip-in 200ms ease-in-out both; }
+@keyframes tip-in { from { opacity: 0; } }
+

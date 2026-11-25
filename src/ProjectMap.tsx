@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Fa } from './tessera'
+import { Fa, TsrTooltip } from './tessera'
 import type { MapGroup } from './task'
 
 // The project map: the whole task as a checklist, always on screen at the top of the chat pane.
@@ -7,6 +7,7 @@ import type { MapGroup } from './task'
 // each, so the whole map is there without a long flat list. Any group can be opened or closed by hand.
 // In an open group the items are numbered 1.1, 1.2; the first one not done is the one in progress.
 // `wanted` is where an off-path notice sends the candidate back to: an item, or a group (its item in progress).
+// That row carries an exclamation mark at its end; `wantedTip` is what its tooltip says to do.
 // While Ivy walks through the brief the map fills a group at a time: `fresh` is the group that has just landed,
 // which comes in with a short fade and is the one open.
 // `marks` are the items that will not be done: `skipped` (the candidate went past it) and `na` (it no longer
@@ -14,7 +15,7 @@ import type { MapGroup } from './task'
 // `folded` leaves only the grey line at the top (the whole task in one line); a click on that line folds the map
 // down to it or opens it again (`onFold`). Without `onFold` the line is not a control.
 export type MapMark = 'skipped' | 'na'
-export function ProjectMap({ map, done, marks = {}, wanted, fresh, folded = false, onFold, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string } & Record<`data-${string}`, string | undefined>) {
+export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
   const settled = (id: string) => !!done[id] || !!marks[id]
@@ -71,7 +72,7 @@ export function ProjectMap({ map, done, marks = {}, wanted, fresh, folded = fals
                     const mark = isDone ? null : (marks[it.id] ?? null)
                     const doing = !isDone && !mark && it.id === now && here
                     const want = !isDone && !mark && it.id === wantedItem
-                    const state: ItemState = isDone ? 'done' : mark ? mark : want ? 'wanted' : doing ? 'now' : 'todo'
+                    const state: ItemState = isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'
                     return (
                       <li key={it.id} data-item={it.id} data-state={isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'} {...(want ? { 'data-wanted': '' } : {})} className={`flex min-h-7 items-center gap-2 py-1 pl-4 pr-3 t-p3 ${want ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
                         <span className="tabular w-6 shrink-0 text-right text-[var(--tsr-text-subtle)]">
@@ -79,7 +80,14 @@ export function ProjectMap({ map, done, marks = {}, wanted, fresh, folded = fals
                         </span>
                         <Status state={state} />
                         <span className={`min-w-0 flex-1 ${isDone || mark ? 'text-[var(--tsr-text-subtle)]' : doing || want ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'} ${mark === 'na' ? 'line-through' : ''}`}>{it.title}</span>
-                        {want && <span className="shrink-0 font-medium text-[var(--tsr-warning-emphasis)]">Do this first</span>}
+                        {/* Asked for first: a mark at the end of the row; what to do is in its tooltip. */}
+                        {want && (
+                          <TsrTooltip text={wantedTip} className="shrink-0">
+                            <span data-wanted-mark role="img" aria-label={wantedTip} className="flex h-5 w-5 items-center justify-center text-[var(--tsr-warning-strong)]">
+                              <Fa name="o-exclamation-circle" size={14} />
+                            </span>
+                          </TsrTooltip>
+                        )}
                         {mark && <span className="shrink-0 text-[var(--tsr-text-subtle)]">{mark === 'skipped' ? 'Skipped' : 'Not needed'}</span>}
                       </li>
                     )
@@ -108,10 +116,10 @@ function Bar({ onFold, folded, label, children }: { onFold?: (folded: boolean) =
 
 // An item's state as a mark, 14 across. None of them is a ring with a dot in it, which reads as a radio button.
 // Done: a green tick. In progress: a disc half filled, in the yellow of "in hand". To do: a dashed ring.
-// Asked for by an off-path notice: the same ring in the warning colour. Skipped: two arrows going past, grey.
-// Not applicable: a dash, grey.
-type ItemState = 'done' | 'now' | 'todo' | 'wanted' | MapMark
-const STATE_SAYS: Record<ItemState, string> = { done: 'Done', now: 'In progress', todo: 'To do', wanted: 'Do this first', skipped: 'Skipped', na: 'Not needed' }
+// Skipped: two arrows going past, grey. Not applicable: a dash, grey. A row an off-path notice asks for keeps
+// the mark of its own state; the exclamation mark at the end of the row is what says it is asked for.
+type ItemState = 'done' | 'now' | 'todo' | MapMark
+const STATE_SAYS: Record<ItemState, string> = { done: 'Done', now: 'In progress', todo: 'To do', skipped: 'Skipped', na: 'Not needed' }
 function Status({ state }: { state: ItemState }) {
   return (
     <svg data-status={state} role="img" aria-label={STATE_SAYS[state]} width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
@@ -122,7 +130,7 @@ function Status({ state }: { state: ItemState }) {
           <path d="M7 3.5a3.5 3.5 0 0 1 0 7z" fill="var(--tsr-yellow-text)" />
         </>
       )}
-      {(state === 'todo' || state === 'wanted') && <circle cx="7" cy="7" r="5.75" stroke={state === 'wanted' ? 'var(--tsr-warning-strong)' : 'var(--tsr-border-primary)'} strokeWidth="1.5" strokeDasharray={state === 'wanted' ? undefined : '2.4 2.1'} />}
+      {state === 'todo' && <circle cx="7" cy="7" r="5.75" stroke="var(--tsr-border-primary)" strokeWidth="1.5" strokeDasharray="2.4 2.1" />}
       {state === 'skipped' && <path d="M2.5 3.5L6 7l-3.5 3.5M7.5 3.5L11 7l-3.5 3.5" stroke="var(--tsr-text-subtle)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}
       {state === 'na' && <path d="M3.5 7h7" stroke="var(--tsr-text-subtle)" strokeWidth="1.5" strokeLinecap="round" />}
     </svg>

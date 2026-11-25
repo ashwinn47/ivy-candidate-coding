@@ -149,6 +149,13 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The step asked for first: a mark and a tooltip (v135)
+
+When an off-path notice sends the candidate back to a step, that row in Progress said "Do this first" at its end. The words are replaced by an exclamation circle; hovering it, or tabbing to it, shows a tooltip that says what to do: "Run npm install in the Terminal first", "Run npm run dev in the Terminal first", or "Press Run tests first, in the bar at the bottom" (`guardTip` in `src/OffPath.tsx`, passed to `ProjectMap` as `wantedTip`).
+
+- The tooltip is a new Tessera part, `TsrTooltip` in `src/tessera.tsx`: bg-tooltip, radius 8, L2, an arrow 16 by 6, in and out in 200. It is drawn at the top of the page, so the pane that scrolls cannot clip it. It stands over the mark with its arrow on it, keeps inside the window, goes under when there is no room above, and closes on Escape or a scroll.
+- The row keeps its tint. The mark at its start is the row's own state again (in progress or to do), not a second orange ring: the exclamation mark is the one sign that it is asked for.
+
 ## No waves round a button (v134)
 
 v132 drew a ring going out, again and again, from the one thing to press next (Got it, the main button of each set-up step, Proceed), for point 18 of the 25 November review. It is removed everywhere: the attribute, and its styles. The thing to press is the one primary button on the screen. Point 18 is open again if a quieter signal is wanted.

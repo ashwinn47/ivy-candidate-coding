@@ -35,6 +35,9 @@ export const guardFor = (kind: GuardKind, next: StepId): Guard =>
           ? { kind, level: 'warned', step: 'test', title: 'Run the tests before you change the code', note: 'code changed before the first test run', action: { label: 'Run tests' } }
           : { kind, level: 'warned', step: next, title: 'That command is not part of this project', note: 'two commands in a row the project does not have', action: STEP_CMD[next] ? { label: 'Show me', cmd: STEP_CMD[next] } : undefined }
 
+// What to do about a notice, in one line: the tooltip on the step it lights in Progress.
+export const guardTip = (g: Guard) => (g.action?.cmd ? `Run ${g.action.cmd} in the Terminal first` : g.action ? 'Press Run tests first, in the bar at the bottom' : g.title)
+
 // The line the thread keeps for a notice.
 export const guardEvent = (g: Guard) => `Off the path · ${g.level === 'blocked' ? 'Stopped' : 'Noted'}: ${g.note}`
 

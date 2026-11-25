@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { FA6 } from './fa6'
 
 // Tessera Console building blocks, coded to the measured specs of the library components.
@@ -818,3 +819,49 @@ export function TsrCellActions({ children, className = '' }: { children: ReactNo
     </td>
   )
 }
+
+/* ---------------- Tooltip: bg-tooltip, radius 8, title L2 in text-on-primary, arrow 16 by 6, 200 ease-in-out ---------------- */
+
+// A tooltip on whatever it wraps, shown on hover and on keyboard focus. It is drawn at the top of the page (a
+// portal), so a pane that scrolls or clips cannot cut it. It stands over the thing, centred on it, with its arrow
+// pointing down at it; near an edge of the window it shifts sideways and the arrow stays on the thing; with no
+// room above it goes under. The wrapped thing is given the focus stop and the description.
+export function TsrTooltip({ text, children, className = '' }: { text: string; children: ReactNode; className?: string }) {
+  const id = useId()
+  const at = useRef<HTMLSpanElement>(null)
+  const [box, setBox] = useState<DOMRect | null>(null)
+  const show = () => setBox(at.current?.getBoundingClientRect() ?? null)
+  const hide = () => setBox(null)
+  useEffect(() => {
+    if (!box) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && hide()
+    window.addEventListener('keydown', key)
+    window.addEventListener('scroll', hide, true)
+    return () => (window.removeEventListener('keydown', key), window.removeEventListener('scroll', hide, true))
+  }, [box])
+  const W = 240
+  const mid = box ? box.left + box.width / 2 : 0
+  const want = mid - W / 2
+  const left = Math.max(8, Math.min(window.innerWidth - W - 8, want))
+  // Pushed in from an edge: the bubble keeps to that side, so it is still over the arrow.
+  const side = left > want ? 'justify-start' : left < want ? 'justify-end' : 'justify-center'
+  const under = !!box && box.top < 56
+  return (
+    <span ref={at} tabIndex={0} aria-describedby={box ? id : undefined} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} className={`t-focus-gray inline-flex rounded ${className}`}>
+      {children}
+      {box &&
+        createPortal(
+          <span id={id} role="tooltip" data-tooltip className={`tsr-tip pointer-events-none fixed z-[90] flex ${side}`} style={{ left, width: W, ...(under ? { top: box.bottom + 8 } : { bottom: window.innerHeight - box.top + 8 }) }}>
+            <span className="t-l2 relative max-w-full rounded-lg bg-[var(--tsr-bg-tooltip)] px-3 py-2 text-[var(--tsr-text-on-primary)] shadow-md">
+              {text}
+            </span>
+            <svg aria-hidden width="16" height="6" viewBox="0 0 16 6" className="absolute" style={{ left: Math.max(8, Math.min(W - 24, mid - left - 8)), ...(under ? { top: -6, transform: 'rotate(180deg)' } : { bottom: -6 }) }}>
+              <path d="M0 0h16L8 6z" fill="var(--tsr-bg-tooltip)" />
+            </svg>
+          </span>,
+          document.body,
+        )}
+    </span>
+  )
+}
+

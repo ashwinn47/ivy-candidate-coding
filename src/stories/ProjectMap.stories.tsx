@@ -13,11 +13,11 @@ type Story = StoryObj
 const ALL = PROJECT_MAP.flatMap((g) => g.items.map((it) => it.id))
 // The first `n` items of the map done, in order.
 const upTo = (n: number) => Object.fromEntries(ALL.slice(0, n).map((id) => [id, true]))
-const map = (name: string, done: Record<string, boolean>, wanted?: string, marks?: Record<string, MapMark>): Story => ({
+const map = (name: string, done: Record<string, boolean>, wanted?: string, marks?: Record<string, MapMark>, wantedTip?: string): Story => ({
   name,
   render: () => (
     <div className="w-[328px] border border-[var(--tsr-border-subtle)]">
-      <ProjectMap map={PROJECT_MAP} done={done} wanted={wanted} marks={marks} />
+      <ProjectMap map={PROJECT_MAP} done={done} wanted={wanted} marks={marks} wantedTip={wantedTip} />
     </div>
   ),
 })
@@ -71,8 +71,9 @@ export const Folding: Story = {
 }
 
 // Off the path (v78): the item the candidate is sent back to, or the group's item in progress.
-export const SentBack = map('Off the path: sent back to an item', upTo(1), 'dev')
-export const SentBackGroup = map('Off the path: sent back to a task', upTo(5), 't1')
+// The row asked for first has an exclamation mark at its end; hover it (or tab to it) for what to do.
+export const SentBack = map('Off the path: sent back to an item (hover the mark)', upTo(1), 'dev', undefined, 'Run npm run dev in the Terminal first')
+export const SentBackGroup = map('Off the path: sent back to a task', upTo(5), 't1', undefined, 'Press Run tests first, in the bar at the bottom')
 
 // In the app: at the top of the chat pane, over the thread.
 export const InTheApp: Story = { name: 'In the app, at the start', parameters: { layout: 'fullscreen' }, render: () => <Screen from={5} /> }

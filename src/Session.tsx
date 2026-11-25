@@ -8,7 +8,7 @@ import { Feedback } from './Feedback'
 import { IvyMark, Spoken } from './Ivy'
 import { ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
-import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
+import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { CallOut, LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
@@ -1403,7 +1403,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // it starts empty and fills a group at a time.
   const progress = (
     <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
-      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
+      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
     </div>
   )
   const locked = phase !== 'coding' || submitted || !started

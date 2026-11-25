@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Fa, TsrBadge, TsrBanner, TsrCheckbox, TsrChip, TsrMenu, TsrMenuItem, TsrPillTabs, TsrProgress, TsrSearch, TsrSpinner, TsrTabs, TsrTag, type ChipColor } from '../tessera'
+import { Fa, TsrBadge, TsrBanner, TsrCheckbox, TsrChip, TsrMenu, TsrMenuItem, TsrPillTabs, TsrProgress, TsrSearch, TsrSpinner, TsrTabs, TsrTag, TsrTooltip, type ChipColor } from '../tessera'
 import { Row, Sheet } from './kit'
 
 // The smaller Tessera Console parts the app uses: chips, tags, checkbox, tabs, menu, search, progress, banner.
@@ -123,3 +123,25 @@ export const Banner: Story = {
     </div>
   ),
 }
+
+// Tooltip: bg-tooltip, radius 8, L2, arrow 16 by 6. Hover the marks, or tab to them. Near an edge of the window
+// it keeps to that side; with no room above it goes under.
+export const Tooltip: Story = {
+  render: () => (
+    <Sheet>
+      <Row label="On an icon">
+        <TsrTooltip text="Run npm install in the Terminal first">
+          <span className="flex h-5 w-5 items-center justify-center text-[var(--tsr-warning-strong)]">
+            <Fa name="o-exclamation-circle" size={14} />
+          </span>
+        </TsrTooltip>
+      </Row>
+      <Row label="On words">
+        <TsrTooltip text="Autosaved a moment ago">
+          <span className="t-p3 text-[var(--tsr-text-body)]">Autosave on</span>
+        </TsrTooltip>
+      </Row>
+    </Sheet>
+  ),
+}
+
