@@ -91,7 +91,7 @@ export function TestsPane({ running, last, taskAt, stale, installed, onProceed }
                 <>
                   <span><span className="font-medium">Task {taskAt + 1} passes.</span> Task {taskAt + 2} opens next: {TASKS[taskAt + 1].title}.</span>
                   <span className="ml-auto flex shrink-0">
-                    <TsrButton type="primary" data-act="proceed" data-attend="" iconRight="o-arrow-right" onClick={onProceed}>
+                    <TsrButton type="primary" data-act="proceed" iconRight="o-arrow-right" onClick={onProceed}>
                       Proceed to task {taskAt + 2}
                     </TsrButton>
                   </span>

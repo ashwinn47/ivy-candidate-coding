@@ -261,7 +261,7 @@ export function Markdown({ source, focus, onConfirm }: { source: string; focus?:
           <Body lines={s.body} />
           {onConfirm && i === last && (
             <div className="flex justify-end pb-2 pt-1">
-              <TsrButton type="primary" icon="o-check" data-act="got-it" data-attend="" onClick={onConfirm}>
+              <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={onConfirm}>
                 Got it
               </TsrButton>
             </div>

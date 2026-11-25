@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No waves round a button (v134)
+
+v132 drew a ring going out, again and again, from the one thing to press next (Got it, the main button of each set-up step, Proceed), for point 18 of the 25 November review. It is removed everywhere: the attribute, and its styles. The thing to press is the one primary button on the screen. Point 18 is open again if a quieter signal is wanted.
+
 ## Ivy's mark (v133)
 
 Ivy's head on her own screen was a round disc in a blue to purple gradient with a spark on it, rings going out from it while she spoke, and five bars of sound standing off to the right, over a page with two blurred fields of colour behind it. It read as decoration, not as part of the product.
@@ -167,7 +171,7 @@ Nine points from the review, on the workspace.
 - **The chat is Ivy's (16).** The right pane's header said "Project task". Progress is on the left now, so the pane is the chat and nothing else: the header is Ivy's mark and her name, as the Livy pane has it. Her mark there is still (v133).
 - **Leave, once (17).** Leave is at the top right of the window for the whole session: in the page header on the opening call, in the chat's header beside the workspace (it stays there while the rest of the pane is not in yet), and at the right end of the tab strip while the chat is hidden. It is no longer in the bar at the bottom.
 - **The presenter's strip (17).** The bar that opens on `v` was laid over the app. It is now a dark strip of its own under the app, marked "Presenter", and the app is 44 shorter while it is up, so it covers nothing. The same on the feedback and closing pages.
-- **What to press (18).** The one thing the candidate has to press next has a ring that goes out from it (`data-attend`): Got it in the walkthrough, the main button of each set-up step, and Proceed in the Tests tab. It stands still under reduced motion and is off while the button is disabled.
+- **What to press (18).** Built in v132 as a ring going out from the one thing to press, and taken out in v134: Aswin asked for the waves to go. The button to press is the one primary button on the screen, and nothing moves round it.
 - **Tasks, not tickets (19).** Every "ticket" is a "task": the README, the map, the Tests tab, the dialogs, Ivy's lines, the help pages. The whole thing is no longer called a "project task" anywhere.
 - **Typed chat (20).** The chat takes typed text, built in the shape of the Livy chat (Tessera Chat file, page V3 Agentic): Ivy's lines are plain text across the pane, the candidate's are bubbles on the right, and the input is a bordered box with the text on top and its actions in a row under it (`src/Chat.tsx`). Enter sends, Shift and Enter makes a new line, 500 characters at most. While Ivy waits for an answer, what is typed is the answer, unless it asks something; then she answers and goes back to waiting. Any other time she answers when she is free. A how-to question opens its help page. She does not give the fix. Her line streams: it is on screen whole from her first word and fills as she says it. While she speaks, the button in the input stops her.
 - **The call-out (21).** The candidate's tile and the call's controls are one object, a card at the foot of the chat (`CallOut` in `src/RealTime.tsx`), the same on the opening call and beside the workspace, in the same place. The tile inside it is Tessera's S tile (284 by 172). It has a place for a notice over the top of the picture: the camera is off, the session waits for the camera, muted while Ivy listens. Integrity checks would speak there. Raise hand has not come back.

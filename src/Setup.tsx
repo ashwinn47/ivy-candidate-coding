@@ -443,7 +443,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <>
       {at.step === 'sound' && at.sound === 'ask' && (
         <Actions>
-          <TsrButton type="primary" data-attend="" data-act="setup-yes" onClick={() => (reply('Yes, I can hear you'), go({ step: 'mic' }))}>
+          <TsrButton type="primary" data-act="setup-yes" onClick={() => (reply('Yes, I can hear you'), go({ step: 'mic' }))}>
             Yes, I can hear you
           </TsrButton>
           <TsrButton data-act="setup-no" onClick={() => (reply('No'), go({ sound: 'help' }))}>
@@ -461,7 +461,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'mic' && (at.mic === 'idle' || at.mic === 'asking') && (
         <Actions>
-          <TsrButton type="primary" icon="o-microphone" data-attend="" data-act="setup-mic" disabled={at.mic === 'asking'} onClick={() => void askMic()}>
+          <TsrButton type="primary" icon="o-microphone" data-act="setup-mic" disabled={at.mic === 'asking'} onClick={() => void askMic()}>
             {at.mic === 'asking' ? 'Waiting for your browser' : 'Allow microphone'}
           </TsrButton>
         </Actions>
@@ -475,7 +475,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'camera' && (at.cam === 'idle' || at.cam === 'asking') && (
         <Actions>
-          <TsrButton type="primary" icon="o-video-camera" data-attend="" data-act="setup-cam" disabled={at.cam === 'asking'} onClick={() => void askCam()}>
+          <TsrButton type="primary" icon="o-video-camera" data-act="setup-cam" disabled={at.cam === 'asking'} onClick={() => void askCam()}>
             {at.cam === 'asking' ? 'Waiting for your browser' : 'Allow camera'}
           </TsrButton>
         </Actions>
@@ -491,7 +491,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         <Actions>
           {/* Continue comes once she has seen the candidate. If she cannot, they may still go on. */}
           {at.look === 'seen' && (
-            <TsrButton type="primary" data-attend="" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
+            <TsrButton type="primary" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
               Continue
             </TsrButton>
           )}
@@ -505,7 +505,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'ready' && !call && (
         <Actions>
-          <TsrButton type="primary" data-attend="" data-act="setup-begin" onClick={() => onDone(camId, log)}>
+          <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
             Begin
           </TsrButton>
         </Actions>

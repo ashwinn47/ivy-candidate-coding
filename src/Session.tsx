@@ -1593,7 +1593,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   {/* What the candidate can answer: the part of the brief is read. Or their words, as she hears them. */}
                   {brief?.ask && (
                     <span className="pointer-events-auto flex">
-                      <TsrButton type="primary" icon="o-check" data-act="got-it" data-attend="" onClick={() => briefGo.current?.()}>
+                      <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={() => briefGo.current?.()}>
                         Got it
                       </TsrButton>
                     </span>
