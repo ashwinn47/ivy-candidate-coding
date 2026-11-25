@@ -507,9 +507,11 @@ export function TsrCard({ children, className = '' }: { children: ReactNode; cla
 const BANNER = {
   warning: { icon: 'o-exclamation-triangle', box: 'border-[var(--tsr-warning-border)] bg-[var(--tsr-warning-surface)]', glyph: 'text-[var(--tsr-warning-strong)]', title: 'text-[var(--tsr-warning-emphasis)]' },
   info: { icon: 'o-eye', box: 'border-[var(--tsr-border-accent-subtle)] bg-[var(--tsr-bg-accent)]', glyph: 'text-[var(--tsr-interactive-link)]', title: 'text-[var(--tsr-text-primary)]' },
+  success: { icon: 'o-check-circle', box: 'border-[var(--tsr-success-border)] bg-[var(--tsr-success-surface)]', glyph: 'text-[var(--tsr-success-strong)]', title: 'text-[var(--tsr-success-emphasis)]' },
+  error: { icon: 'o-x-circle', box: 'border-[var(--tsr-error-border)] bg-[var(--tsr-error-surface)]', glyph: 'text-[var(--tsr-error-strong)]', title: 'text-[var(--tsr-error-emphasis)]' },
 } as const
 
-// Banner: warning (default) or info. Inline banners keep radius 8; a page banner (flush) spans the width with a bottom border only.
+// Banner: warning (default), info, success or error. Inline banners keep radius 8; a page banner (flush) spans the width with a bottom border only.
 export function TsrBanner({ title, tone = 'warning', icon, action, flush, children }: { title?: ReactNode; tone?: keyof typeof BANNER; icon?: ReactNode; action?: ReactNode; flush?: boolean; children?: ReactNode }) {
   const t = BANNER[tone]
   return (

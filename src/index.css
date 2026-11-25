@@ -87,6 +87,9 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* The outline of where the face goes, in the camera check. It grows brighter and gains a soft ring with movement
    in the picture (--seen, 0 to 1), so the candidate can tell Ivy is watching. */
 .setup-guide { --seen: 0; border-color: rgb(255 255 255 / calc(0.55 + 0.45 * var(--seen))); box-shadow: 0 0 0 calc(6px * var(--seen)) rgb(255 255 255 / 0.28); transition: opacity 300ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out; }
+/* The readiness check's stage in hand: an arc that turns round its circle. */
+@keyframes readiness-turn { to { transform: rotate(360deg); } }
+.readiness-turn { animation: readiness-turn 900ms linear infinite; }
 /* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
 .setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 @media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }

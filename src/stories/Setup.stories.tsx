@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { LiveTimer } from '../RealTime'
 import { TsrButton, TsrIconButton } from '../tessera'
 import { Setup, type SetupAt } from '../Setup'
-import { Diagnostics, type DiagRow } from '../Diagnostics'
+import { Diagnostics, type Results } from '../Diagnostics'
 import { Phone } from '../Phone'
 import { PermissionHelp, type Browser } from '../PermissionHelp'
 import { Row, Sheet } from './kit'
@@ -50,16 +50,34 @@ export const CamReal = at('Camera: the real check', { step: 'camera', mic: 'hear
 export const Ready = at('All set', { step: 'ready', mic: 'heard', cam: 'on' })
 
 // A check that did not go through has two ways out under it: diagnostics, and who to write to.
-export const DiagnosticsOpen = at('Not heard: diagnostics opened', { step: 'mic', mic: 'quiet' }, { wait: 600 }, { click: '[data-act="setup-diagnostics"]' })
-const ROWS: DiagRow[] = [
-  { key: 'browser', label: 'Browser', mark: 'warn', detail: 'Safari 17. Chrome or Edge is recommended' },
-  { key: 'connection', label: 'Connection', mark: 'ok', detail: 'Online' },
-  { key: 'secure', label: 'Secure page', mark: 'ok', detail: 'Yes' },
-  { key: 'speaker', label: 'Speakers', mark: 'unknown', detail: 'This browser does not list them' },
-  { key: 'microphone', label: 'Microphone', mark: 'bad', detail: 'Blocked for this page in the browser' },
-  { key: 'camera', label: 'Camera', mark: 'bad', detail: 'No camera found on this computer' },
-]
-export const DiagnosticsMarks: Story = { name: 'Diagnostics: every mark', render: () => <div className="h-screen"><Diagnostics onClose={() => {}} rows={ROWS} /></div> }
+export const DiagnosticsOpen = at('Not heard: the readiness check, run for real', { step: 'mic', mic: 'quiet' }, { wait: 600 }, { click: '[data-act="setup-diagnostics"]' })
+// The readiness check, after Talview's own pre-session diagnostics (Help Center, System Readiness Check). The
+// first story above runs it for real; these hold a finished result still.
+const PASS = { status: 'passed' as const }
+const READY: Results = {
+  device: { ...PASS, title: 'Laptop or desktop', detail: 'This computer can run the assessment.' },
+  os: { ...PASS, title: 'macOS', detail: 'Supported.' },
+  browser: { ...PASS, title: 'Chrome 131', detail: 'Supported.' },
+  'cam-access': { ...PASS, title: 'Camera access allowed', detail: 'This page may use it.' },
+  'mic-access': { ...PASS, title: 'Microphone access allowed', detail: 'This page may use it.' },
+  connectivity: { ...PASS, title: 'Connected', detail: 'This site can be reached.' },
+  bandwidth: { ...PASS, title: 'About 10 Mbps', detail: 'Enough for audio and video.' },
+  latency: { ...PASS, title: '48 ms', detail: 'Low latency.' },
+  camera: { ...PASS, title: 'Camera working', detail: 'FaceTime HD Camera. Your camera is working as expected.' },
+  microphone: { ...PASS, title: 'Microphone working', detail: 'MacBook Pro Microphone. Your microphone is working as expected.' },
+  speaker: { ...PASS, title: 'Speaker found', detail: 'MacBook Pro Speakers. Play the test sound to hear it.' },
+}
+const WARNED: Results = { ...READY, latency: { status: 'warning', title: 'Moderate latency detected', detail: '212 ms. You may experience slight delays in audio or video.' } }
+const FAILED: Results = {
+  ...WARNED,
+  'cam-access': { status: 'failed', title: 'Camera access blocked', detail: 'Your browser has blocked it for this page. Allow it in the address bar, then run the check again.' },
+  camera: { status: 'warning', title: 'Not tested', detail: 'Camera access is not allowed yet, so the camera was not switched on.' },
+}
+const readiness = (name: string, results: Results, ...steps: Step[]): Story => ({ name, render: () => <div className="h-screen"><Diagnostics onClose={() => {}} results={results} /></div>, ...(steps.length ? { play: act(...steps) } : {}) })
+export const ReadinessPassed = readiness('Readiness check: all passed', READY)
+export const ReadinessWarning = readiness('Readiness check: warnings detected', WARNED)
+export const ReadinessReview = readiness('Readiness check: Review issue opens the row', WARNED, { wait: 500 }, { click: '[data-act="readiness-review"]' })
+export const ReadinessFailed = readiness('Readiness check: issues found, camera blocked opened', FAILED, { wait: 500 }, { click: '[data-act="readiness-review"]' })
 
 // The three checks under Ivy's line: done is a green tick, the one in hand a yellow dot, to come an empty ring.
 export const ChecksSound = at('The three checks: sound in hand', { step: 'sound' })
