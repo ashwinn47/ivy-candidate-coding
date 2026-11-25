@@ -124,21 +124,17 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                     <IvyMark size={24} />
                     With Ivy, an AI agent
                   </p>
-                  {/* How long it takes, and the day the invitation runs out. Each figure says what it is. */}
+                  {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line
+                      above, and each value is in one size and one weight from its first word to its last: no
+                      large figure beside a small unit. */}
                   <dl data-landing-numbers className="mt-10 flex flex-wrap gap-x-12 gap-y-4 @max-[819px]:mt-6 @max-[819px]:gap-x-8">
                     <div data-number="duration" className="flex flex-col gap-1">
                       <dt className="t-p3 text-[var(--tsr-text-body)]">Duration</dt>
-                      <dd className="flex items-baseline gap-1.5">
-                        <span className="t-n2 font-medium text-[var(--tsr-text-primary)]">{INVITE.minutes}</span>
-                        <span className="t-p2 text-[var(--tsr-text-body)]">minutes</span>
-                      </dd>
+                      <dd className="t-h3 text-[var(--tsr-text-primary)]">{INVITE.minutes} minutes</dd>
                     </div>
                     <div data-number="expires" className="flex flex-col gap-1">
-                      <dt className="t-p3 text-[var(--tsr-text-body)]">Invitation expires</dt>
-                      <dd className="flex items-baseline gap-1.5">
-                        <span className="t-n2 font-medium text-[var(--tsr-text-primary)]">{inviteDay()}</span>
-                        <span className="t-p2 text-[var(--tsr-text-body)]">in {INVITE.days} days</span>
-                      </dd>
+                      <dt className="t-p3 text-[var(--tsr-text-body)]">Invitation expires in {INVITE.days} days</dt>
+                      <dd className="t-h3 text-[var(--tsr-text-primary)]">{inviteDay()}</dd>
                     </div>
                   </dl>
                   <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8 @max-[819px]:mt-6 @max-[819px]:pt-6">
