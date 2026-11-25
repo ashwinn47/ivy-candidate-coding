@@ -28,12 +28,13 @@ function PreviewWindow() {
   return <Preview files={files} />
 }
 
-function PhoneFlow() {
+// On a phone: Ivy's set-up, then the page that says the coding part needs a laptop. It fills whatever holds it.
+export function PhoneFlow() {
   const [checked, setChecked] = useState(false)
   return checked ? (
     <Phone checked />
   ) : (
-    <div className="relative h-full min-h-screen">
+    <div className="relative h-full">
       <Setup onDone={() => setChecked(true)} />
     </div>
   )

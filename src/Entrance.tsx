@@ -18,7 +18,7 @@ export function Entrance({ skip = false, slow = 1, children }: { skip?: boolean;
   return (
     // Clipped, not hidden: a hidden box can still be scrolled by a script, and Ivy's screen scrolls its thread
     // into view as it mounts, which would jump the whole move to its end.
-    <div data-entrance={!entered ? 'landing' : sliding ? 'moving' : 'in'} className="relative h-full min-h-screen overflow-clip" style={{ ['--entrance-x' as string]: slow }}>
+    <div data-entrance={!entered ? 'landing' : sliding ? 'moving' : 'in'} className="relative h-full overflow-clip" style={{ ['--entrance-x' as string]: slow }}>
       {(!entered || sliding) && (
         <div data-landing-slide={sliding ? 'out' : 'in'} className={`absolute inset-0 z-50 ${sliding ? 'page-out' : ''}`}>
           <Landing onStart={start} />

@@ -176,12 +176,22 @@ npx vercel deploy --prod --yes
 
 Run the deploy from `storybook-static`, never from the app folder: that folder is linked to the app's own project. On the link Ivy has no voice (there is no `/api/tts` behind a static site) and the stories that show the camera ask the browser for it.
 
+## The working prototype, in Storybook (v120)
+
+Candidate app, Prototype is the first section of the Storybook, and it is the app itself, not pictures of it: the stories render the same code the app runs.
+
+- **The working prototype, from the email link:** the whole flow. The landing page and its consent, Ivy's set-up (it asks the browser for the microphone and the camera), the opening call, the walkthrough, the workspace with its editor, terminal, tests and preview, the closing questions, feedback and the end. Press v for the presenter's bar; Next does each step.
+- **The prototype, playing itself:** the same session with the candidate's part played for them, from Ivy's welcome on. Nothing to press.
+- **The prototype on a phone:** in a 390 wide frame: the landing page with Start at the bottom, Ivy's set-up, then the page that sends the candidate to a laptop.
+
+For this `PhoneFlow` is exported from `src/App.tsx`, and the entrance takes the height of what holds it, so it fits a phone-sized frame.
+
 ## In Storybook since v116
 
 - **Landing:** the move from the landing page to Ivy, three ways (see the landing page section).
 - **Set-up, the corner:** "All set: the picture and the controls in the corner", "Camera check done: the picture travels to the corner" (it presses Continue), "In the corner: camera turned off".
 - **Set-up, the call on this screen:** Ivy speaking, Ivy listening, the answer as it is heard, the candidate muted; and in the "Visuals and conversation" layout, speaking, listening and heard. The session's part is stood in for with fixed lines, so each moment holds still. The real call is under Screens ("Call: Ivy greets", "Call: the first question").
-- Set-up has 39 stories now; the whole Storybook 214.
+- Set-up has 39 stories now; the whole Storybook 217 with the Prototype section.
 
 ## Steps that fade, not cut (v110)
 
