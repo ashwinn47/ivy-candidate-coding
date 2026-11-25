@@ -162,7 +162,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 
 ## The Storybook link (v117)
 
-The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v116: 214 stories. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
+The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v119 (first published at v116): 214 stories. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
 
 To publish it again, only when asked:
 
