@@ -19,8 +19,12 @@ export const INVITE = {
   // there is no biometric consent to ask for.
   captures: ['Your camera picture', 'Your voice', 'Your screen and the code you write'],
 }
-// The day the link closes, or closed when `days` is negative, as "Sun 29 Nov".
-export const inviteDay = (days = INVITE.days) => new Date(Date.now() + days * 864e5).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+// The day the link closes, or closed when `days` is negative, as "Sun, 29 Nov": the day of the week, a comma, the
+// date. Put together by hand, since browsers differ on whether the comma is there.
+export const inviteDay = (days = INVITE.days) => {
+  const d = new Date(Date.now() + days * 864e5)
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short' })}, ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+}
 
 export const langOf = (name: string): File['language'] =>
   name.endsWith('.md') ? 'markdown' : name.endsWith('.json') ? 'json' : name.endsWith('.css') ? 'css' : name.endsWith('.html') ? 'html' : /\.(js|jsx)$/.test(name) ? 'javascript' : 'plaintext'

@@ -135,7 +135,7 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 - **Two halves (v124).** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), `public/illustrations/working.svg`. On the right the invitation. Under 820 wide the picture is a short band on top. v123 had put the company's logo there, large, as the review asked; v124 brought the picture back.
 - **The company's logo opens the right half** (`src/Brand.tsx`; Northwind is made up, so its mark is too; in the product it is the tenant's logo). It stands where the line "Northwind invites you" stood: the logo says who is inviting. Under it the name of the assessment, and "With Ivy, an AI agent".
-- **Two values, each saying what it is:** "Duration" over "60 minutes", and "Invitation expires in 5 days" over the date. Each value is in one size and one weight from its first word to its last (20, medium; v125): before, a large figure stood beside a small unit ("60" and "minutes", the date and "in 5 days"). The days left moved up into the quiet line. "3 tickets" is gone: a candidate does not know what a ticket is and should not know the count ahead.
+- **Two values, each saying what it is:** "Duration" over "60 minutes", and "Invitation expires in 5 days" over the date. Each value is in one size and one weight from its first word to its last (20, medium; v125): before, a large figure stood beside a small unit ("60" and "minutes", the date and "in 5 days"). The days left moved up into the quiet line. "3 tickets" is gone: a candidate does not know what a ticket is and should not know the count ahead. The date reads with a comma after the day: "Mon, 30 Nov" (v127).
 - **No "You need" list (v124).** v123 had a checklist of laptop, browser, microphone and camera with where each stood and an Allow link, as the review asked; v124 took it out. Ivy's set-up asks for the microphone and the camera.
 - **Privacy Policy and Terms and Conditions.** To start, the candidate ticks "I agree to the Privacy Policy and the Terms and Conditions". It is always asked and always in these words; it is the legal part and is not written per assessment. Each name opens its text (a stand-in here). Start is always pressable; pressed without the tick, the checkbox is ringed, says what is missing and takes the focus.
 - **Biometric consent is a page of its own, right after** (same shell, the logo stays): what this assessment records of the candidate, which comes from how the test is set up (`INVITE.captures` in `src/task.ts`: camera picture, voice, screen and code), a tick to consent, Continue, and "I do not consent", which leads to a page saying the assessment cannot be taken without it and that nothing was recorded, with a way back.
@@ -148,6 +148,46 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - Storybook: Candidate app, Landing, 14 stories: the invitation, expired and on a phone; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tickets, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
+
+## The set-up after the 25 November review (v126, points 9 to 12)
+
+- **A check that did not go through has two ways out under it (9):** "Run diagnostics" and "Get help", in every such state: sound not heard, microphone blocked, none found or not heard, camera blocked or none found, and the camera on but too dark or with nothing moving. Diagnostics (`src/Diagnostics.tsx`) reads this computer on the spot and lists six things with a mark and a line each: browser, connection, secure page, speakers, microphone, camera. Nothing is asked of the candidate and no device is switched on. Copy details puts the list on the clipboard for whoever helps; the help address is beside it.
+- **The check in hand is a yellow dot (10).** In the row of three checks under Ivy's line, done is a green tick, to come is an empty ring, and the one in hand is a yellow dot. It was a blue ring with a dot in it, which read as something selected.
+- **The camera check is bigger (11).** The picture is as wide as Ivy's column (up to 520, or half the window's height on a short window); it was 360 at most. With an outline of where the face goes while she is looking.
+- **Ivy looks before she says she can see you (12).** With the camera on she says "There you are. Wave at me." and watches the picture: five looks a second at a small copy of it, for how bright it is and how much of it changed since the last look. A wave (a few per cent of the picture changing for three looks) brings "I can see you clearly." and Continue. Too dark to tell: "It is dark where you are. Turn a light on, or face a window." Nothing moving for eight seconds: "I cannot see you move. Sit in front of the camera, or pick another one.", with Continue anyway. It is movement and light that are read, not a face: there is no face or object detection here.
+- Storybook, Set-up: the camera states held still (wave at me, too dark, no movement, I can see you) and the real check; diagnostics opened from a failed check and with every mark; the three checks at each step.
+
+## No raise hand (v114)
+
+The raise hand button is gone from the call's controls, everywhere: on Ivy's screen and at the foot of the chat. The controls are microphone, camera and settings. What went with it: the hand on the candidate's name tag, Ivy's "Yes, go ahead" and her listening for a question, the help page she opened from a spoken how-to question, and her lines that pointed at it ("Raise your hand when you want to ask me something", "ask me anything", "Ask me, or press Command K"). Older sections of this file that describe raise hand are how it was before v114.
+
+Left as it is: the Tessera Real-Time Video Tile and Name Tag still have their hand variant in Storybook, since that is the design system's component; and the project's own README (the brief) still tells the candidate to ask questions at any time, though there is now no control for asking Ivy outside the moments she listens.
+
+## The picture and the controls, in the corner (v112, right in v113)
+
+During the camera check the candidate's picture is large, under Ivy's line, so they can see themselves. As soon as that check is done (Continue), it travels to the bottom right corner (300 ms) and the call's controls come up under it: microphone, camera, settings. It stays there through "You are all set" and the whole opening call.
+
+- **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
+- The controls work before the call starts: the camera button turns the set-up's own camera off.
+- **No flicker (v122):** from v112 to v121 the picture on Ivy's screen was given its camera stream again on every word she typed, and a video that is handed its stream again loads afresh, so the tile flickered (22 reloads in 6 seconds on the call). It is now handed the stream only when it does not already have it: none.
+- With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
+- Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call).
+
+## The Storybook link (v117)
+
+The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v122 (first published at v116): 205 stories, with the working prototype as its first section. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
+
+To publish it again, only when asked:
+
+```
+npx storybook build                 # writes storybook-static (git-ignored)
+cd storybook-static
+npx vercel link --yes --project ivy-candidate-stage-storybook
+rm -f .env.local                    # the link step writes a token file here; it must not stay
+npx vercel deploy --prod --yes
+```
+
+Run the deploy from `storybook-static`, never from the app folder: that folder is linked to the app's own project. On the link Ivy has no voice (there is no `/api/tts` behind a static site) and the stories that show the camera ask the browser for it.
 
 ## One set-up layout (v121)
 
