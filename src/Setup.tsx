@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IvyMark, VoiceBars } from './Ivy'
+import { IvyMark, Spoken, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { PageHeader, VideoTile } from './RealTime'
 import { Fa, TsrButton } from './tessera'
@@ -71,8 +71,10 @@ export type SetupControl = { next: () => void; back: () => void }
 // candidate's picture still under her line. The session does the talking and the listening; this is what it
 // hands over to be shown. The chat is not on screen yet, so every line of Ivy's shows once.
 export type SetupCall = {
-  // What Ivy is saying as far as she has got, or her last line.
+  // What Ivy is saying as far as she has got, or her last line. `full` is the whole of the line she is on, while
+  // she is on it: it stands on screen from her first word, with the part still to come quiet.
   line: string
+  full: string
   ivy: 'speaking' | 'listening' | 'quiet'
   // The candidate's words as they are heard.
   voice: string
@@ -542,18 +544,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         <div className="mb-4">{head}</div>
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}
         {call ? (
-          // On the call her lines are of different lengths and are not known ahead: room for four is kept, so
-          // the picture under them stays where it is.
+          // On the call her lines are of different lengths: room for four is kept, so what is under them stays
+          // where it is. The line she is on is whole from her first word, the word she is on marked.
           <p data-setup-line data-ivy-line className="setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[9.5rem]">
-            <span className={call.ivy === 'speaking' ? 'caret' : ''}>{call.line}</span>
+            {call.ivy === 'speaking' && call.full ? <Spoken text={call.full} upto={call.line.length} /> : call.line}
           </p>
         ) : (
-          <p data-setup-line className={`setup-line relative text-[var(--tsr-text-primary)] ${turn}`}>
-            <span aria-hidden className="invisible">
-              {line}
-            </span>
-            <span className={`absolute inset-0 ${speaking ? 'caret' : ''}`}>{shown}</span>
-          </p>
+          <p data-setup-line className={`setup-line text-[var(--tsr-text-primary)] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
         <div className={`mt-6 flex min-h-[132px] flex-col gap-4 ${turn}`}>

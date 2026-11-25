@@ -131,6 +131,7 @@ function OnCall({ moment }: { moment: Moment }) {
         onDone={() => {}}
         call={{
           line,
+          full: moment === 'speaking' ? QUESTION : '',
           ivy: moment === 'speaking' ? 'speaking' : moment === 'heard' ? 'quiet' : 'listening',
           voice: moment === 'heard' ? "I'm Ashwin, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product." : '',
           state: moment === 'listening' ? 'listening' : moment === 'muted' ? 'muted' : null,

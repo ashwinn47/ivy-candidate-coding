@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tickets, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's words, and where they are (v131, points 13 to 15 of the 25 November review)
+
+- **She does not say "I run it" (13).** Candidates run the code, so the line could be read wrongly. She says "I will take you through it".
+- **The line she is on is whole from her first word, and the word she is on is marked (14)** (`Spoken` in `src/Ivy.tsx`). What she has said is at full strength, the word she is on has a soft mark behind it as a selection would, and what is still to come is quiet, there to be read ahead. Before, the line was typed out a word at a time, so it grew and what was under it had to keep room. This is the same everywhere she speaks: her own screen (the set-up and the call), the subtitle, and the bubble in the chat.
+- **From her screen to the workspace, her words go down, not across (15).** When the workspace comes up there is no chat yet. Her words are a subtitle across the foot of the workspace, in the same large type, arriving from where her line was; "Got it" is under her line there; the candidate's tile and controls are where they were. The chat is not there until she brings it in: "From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step." Then its header and thread come up around the tile, ringed, holding everything said since the welcome. Nothing in the workspace moves when it does.
+- **Two ways, to compare (S shows a switch; `?walk=chat` or `?walk=big`):**
+  - *Chat opens when introduced* (the default): after the brief is read, before the files and the bottom bar.
+  - *Large text to the end:* her words stay a subtitle through the files and the bottom bar, and the chat opens last, just before "The workspace is yours". For the stop about the bottom bar the subtitle goes to the top, so it does not cover what she is pointing at.
+- Storybook: Brief walkthrough plays the subtitle with Got it; "After the brief: Ivy brings the chat in" and "After the brief, large text to the end: no chat yet" show the two ways.
+
 ## The set-up after the 25 November review (v126, points 9 to 12)
 
 - **A check that did not go through has two ways out under it (9):** "Run diagnostics" and "Get help", in every such state: sound not heard, microphone blocked, none found or not heard, camera blocked or none found, and the camera on but too dark or with nothing moving.

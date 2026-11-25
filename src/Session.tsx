@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal } from './tessera'
+import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
-import { IvyMark, VoiceBars } from './Ivy'
+import { IvyMark, Spoken, VoiceBars } from './Ivy'
 import { ProjectMap } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
@@ -21,7 +21,7 @@ type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
-type Spot = 'self' | 'call' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
+type Spot = 'self' | 'call' | 'chat' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
 // The project task is independent work: Ivy does not hint or comment until the candidate submits.
 const SILENT = true
@@ -29,7 +29,8 @@ const SILENT = true
 // The opening: Ivy has met the candidate in the set-up; she says what this assessment is and what she is, asks one
 // general question, and only then moves to the coding part.
 const GREET = `Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
-const AI_NOTE = 'I am an AI agent, and I run it. You work in a real workspace, and I ask you a few questions along the way.'
+// She runs the assessment, not the code: the candidate does that. So she says what she does, not "I run it".
+const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
 const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
@@ -52,6 +53,25 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
 const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
+// Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
+const CHAT_INTRO = 'From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step.'
+// Two ways through the walkthrough, to compare: the chat opens when Ivy introduces it, after the brief; or her
+// words stay large to the end of the walkthrough and the chat opens last. The S key shows a switch between them.
+export type Walk = 'chat' | 'big'
+const WALKS: { key: Walk; label: string }[] = [
+  { key: 'chat', label: 'Chat opens when introduced' },
+  { key: 'big', label: 'Large text to the end' },
+]
+const WALK_KEY = 'ivy-walk'
+const firstWalk = (): Walk => {
+  const asked = new URLSearchParams(window.location.search).get('walk')
+  if (asked === 'chat' || asked === 'big') return asked
+  try {
+    return window.localStorage.getItem(WALK_KEY) === 'big' ? 'big' : 'chat'
+  } catch {
+    return 'chat'
+  }
+}
 const LINES = [
   BRIEF_OPEN,
   ...BRIEF.map((b) => b.say),
@@ -66,7 +86,7 @@ const LINES = [
   TO_CODING,
   'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
   'It opens in your workspace now, as the first file.',
-  'I am on the line the whole session, and I check in after each step.',
+  CHAT_INTRO,
   'On the left are the project files. The README is the brief; everything you need is in it.',
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
   'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.',
@@ -101,7 +121,8 @@ const filesAt = (step: number): File[] => {
   return fixed ? STARTER.map((f) => (f.name === DEMO_FILE ? { ...f, value: code } : f)) : STARTER
 }
 
-export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: number; t0?: number; onBack?: (step: number, clock: number) => void }) {
+// `walk` fixes which way the walkthrough goes (for the stories); left out, it is the one last picked with S.
+export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boolean; from?: number; t0?: number; onBack?: (step: number, clock: number) => void; walk?: Walk }) {
   // `?at=task` opens straight into the unlocked workspace, `?at=wrap` at the questions, `?at=9` at step 9 of the
   // flow: for checking parts without playing what comes before.
   const jump = new URLSearchParams(window.location.search).get('at')
@@ -135,6 +156,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const ivyRef = useRef<IvyState>('quiet')
   ivyRef.current = ivy
   const [caption, setCaption] = useState('')
+  // The whole of the line Ivy is on, while she is on it: it is on screen from her first word.
+  const [saying, setSaying] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [spot, setSpot] = useState<Spot>(null)
   // At the end, feedback is asked for once, before the closing page: given or skipped.
@@ -146,6 +169,21 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
   const [ranFor, setRanFor] = useState<Set<number>>(new Set())
   // The steps are one line of progress; the list opens on a click.
   const [chatOpen, setChatOpen] = useState(true)
+  // The chat is not there from the start of the walkthrough: Ivy's words are a subtitle until she brings it in.
+  const [chatIn, setChatIn] = useState(start >= 5)
+  const [pickedWalk, setPickedWalk] = useState<Walk>(firstWalk)
+  const walk = fixedWalk ?? pickedWalk
+  const walkRef = useRef(walk)
+  walkRef.current = walk
+  const [switching, setSwitching] = useState(false)
+  const pickWalk = (w: Walk) => {
+    setPickedWalk(w)
+    try {
+      window.localStorage.setItem(WALK_KEY, w)
+    } catch {
+      // A private window may refuse storage; the choice then lasts for this visit.
+    }
+  }
   const [leaving, setLeaving] = useState(false)
   const startedAt = useRef(t0 ?? Date.now())
   // Below 1100px the files pane goes; the tree is reachable through the tabs.
@@ -276,6 +314,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       const el = e.target as HTMLElement | null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || !!el.closest('.monaco-editor'))
       if (e.key === 'v' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) setBar((v) => !v)
+      if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) setSwitching((v) => !v)
+      if (e.key === 'Escape') setSwitching(false)
       if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && barRef.current) flowRef.current?.go()
       if (e.key === 'p' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && barRef.current) backRef.current()
     }
@@ -293,10 +333,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
     if (!alive.current || skip.current) return
     setIvy('speaking')
     setCaption('')
+    setSaying(text)
     await speak(text, (upto) => setCaption(text.slice(0, upto)))
     if (!alive.current) return
     if (!skip.current) add('ivy', text)
     setCaption('')
+    setSaying('')
   }, [])
   // Between two of her lines Ivy deals with what the candidate has signalled (a camera left off):
   // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
@@ -777,7 +819,6 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       // clear: the channel, the files, the steps and the bar at the bottom.
       await show('editor', BRIEF_OPEN)
       bring('steps')
-      setChatOpen(true)
       let told = false
       for (const stop of BRIEF) {
         if (!on || skip.current) break
@@ -795,7 +836,14 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       setBrief(null)
       setMapShown(null)
       setMapFresh(null)
-      await show('call', 'I am on the line the whole session, and I check in after each step.')
+      // The chat comes in when she introduces it: here, after the brief, or at the very end (see WALKS).
+      const introduce = async () => {
+        setChatOpen(true)
+        setChatIn(true)
+        await wait(350)
+        await show('chat', CHAT_INTRO)
+      }
+      if (walkRef.current === 'chat') await introduce()
       bring('files')
       // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
       // It opens again when the workspace is handed over.
@@ -807,6 +855,11 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       bring('tabs')
       await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
       if (!on) return
+      if (walkRef.current === 'big') await introduce()
+      if (!on) return
+      // Whichever way it went (or if it was skipped), the chat is in from here.
+      setChatOpen(true)
+      setChatIn(true)
       setReveal(null)
       setMapFolded(false)
       await say('The workspace is yours. I will check in after each step.')
@@ -1336,7 +1389,8 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
             script={script}
             hand={hand}
             reveal={reveal}
-            brief={brief && { sections: brief.sections, onConfirm: brief.ask ? () => briefGo.current?.() : undefined }}
+            // While Ivy's words are a subtitle, "Got it" is under her line there, not under the part of the README.
+            brief={brief && { sections: brief.sections, onConfirm: brief.ask && chatIn ? () => briefGo.current?.() : undefined }}
             progress={progress}
             progressFolded={mapFolded}
             onFilesPane={setFilesOpen}
@@ -1347,24 +1401,24 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
           </div>
           )}
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
-          {(chatOpen || phase === 'hello') && (
-            <aside className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
+          {(chatOpen || phase === 'hello' || !chatIn) && (
+            <aside data-chat={chatIn ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l transition-colors duration-300 max-[1000px]:w-[300px] ${chatIn ? 'border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
               {/* Tessera Real-Time Push Pane Header: title, the company as a chip, and one action, Leave (the Tessera
                   tertiary destructive button with a leading icon), beside the call it ends. */}
               <PushPaneHeader
                 title="Project task"
                 chip={COMPANY}
                 height={WORKSPACE_STRIP}
-                className={fr('call')}
+                className={`${fr('call')} ${chatIn ? 'chat-in' : 'chat-out'}`}
                 actions={leaveButton}
               />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
-              {phase !== 'hello' && !filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
+              {phase !== 'hello' && !filesOpen && <div className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${chatIn ? '' : 'chat-out'}`}>{progress}</div>}
 
               {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
-              <div data-thread className="min-h-0 flex-1 overflow-auto px-4 py-3">
+              <div data-thread data-spot="chat" className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${chatIn ? 'chat-in' : 'chat-out'}`}>
                 {lines.map((l, i) =>
                   l.who === 'event' ? (
                     <div key={i} className="mb-3 flex items-start gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
@@ -1383,7 +1437,9 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
                     On the call her words are typed on the stage, in large type, and reach the thread when said. */}
                 {caption && phase !== 'hello' && (
                   <Msg who="ivy" t={clock()} speaking={ivy === 'speaking' && !paused}>
-                    <span className="caret">{caption}</span>
+                    <span>
+                      <Spoken text={saying || caption} upto={caption.length} />
+                    </span>
                   </Msg>
                 )}
                 {/* The candidate's words as they are heard, then the state: listening, or muted. */}
@@ -1425,6 +1481,32 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               </div>
             </aside>
           )}
+          {/* Before the chat is in, Ivy's words are a subtitle across the foot of the workspace, in the same large
+              type as on her own screen: the line she is on whole from her first word, the word she is on marked.
+              Under it, what she is waiting for, or the candidate's words as she hears them. */}
+          {phase === 'coding' && !chatIn && (
+            // It sits at the foot, and goes to the top for the one stop that is about the foot (the bar with Run
+            // tests and Submit), so it never covers what she is pointing at.
+            <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 right-[328px] z-[45] max-[1000px]:right-[300px] ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
+              <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
+                <IvyMark size={40} state={paused ? 'quiet' : ivy} className="mt-0.5" />
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+                  <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">
+                    {saying ? <Spoken text={saying} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text}
+                  </p>
+                  {/* What the candidate can answer: the part of the brief is read. Or their words, as she hears them. */}
+                  {brief?.ask && (
+                    <span className="pointer-events-auto flex">
+                      <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={() => briefGo.current?.()}>
+                        Got it
+                      </TsrButton>
+                    </span>
+                  )}
+                  {voice && <p className="t-p1 text-[var(--tsr-text-body)]">{voice}</p>}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
         {/* Set-up, guided by Ivy: sound, microphone and camera, one at a time (consent is given on the landing page). Her first button is the
             gesture browsers need before sound. */}
@@ -1443,6 +1525,7 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
               onCall
                 ? {
                     line: caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
+                    full: saying,
                     ivy: paused ? 'quiet' : ivy,
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
@@ -1471,6 +1554,12 @@ export function Session({ demo, from, t0, onBack }: { demo: boolean; from?: numb
       </div>
 
       <Spotlight id={spot} />
+      {/* The S switch: which way the walkthrough goes. */}
+      {switching && !fixedWalk && (
+        <div role="dialog" aria-label="Walkthrough" data-walk-switch className="fade-in fixed bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1 shadow-xl">
+          <TsrPillTabs label="Walkthrough" tabs={WALKS} value={walk} onChange={pickWalk} />
+        </div>
+      )}
       {/* A part of the brief on its way to the project map: the group's line, carried from the README to the map. */}
       {fly && (
         <div

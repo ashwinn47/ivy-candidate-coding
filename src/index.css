@@ -90,6 +90,16 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* The readiness check's stage in hand: an arc that turns round its circle. */
 @keyframes readiness-turn { to { transform: rotate(360deg); } }
 .readiness-turn { animation: readiness-turn 900ms linear infinite; }
+/* The word Ivy is on, marked as a selection would be. The mark moves from word to word with her voice. */
+.spoken-now { background: var(--tsr-bg-accent-elevated); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 0.12em; margin: 0 -0.12em; }
+/* Ivy's words as a subtitle over the workspace, before the chat is open: the same large type, on a fade of the
+   page's own colour so it reads over whatever is under it. It arrives from where her line was, in the middle. */
+.subtitle { background: linear-gradient(to top, var(--tsr-bg-surface) 70%, color-mix(in srgb, var(--tsr-bg-surface) 0%, transparent)); animation: subtitle-in 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes subtitle-in { from { opacity: 0; transform: translateY(-32vh); } }
+.subtitle.is-top { background: linear-gradient(to bottom, var(--tsr-bg-surface) 70%, color-mix(in srgb, var(--tsr-bg-surface) 0%, transparent)); animation: fade-in 200ms ease-out both; }
+/* The chat before Ivy has brought it in: its header and thread are not there yet; the tile and controls are. */
+.chat-out { opacity: 0; visibility: hidden; }
+.chat-in { animation: fade-in 300ms ease-out both; }
 /* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
 .setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 @media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }

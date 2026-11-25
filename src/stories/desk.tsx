@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { userEvent } from 'storybook/test'
 import { Workspace, TERMINAL, TESTS, type Hand } from '../Workspace'
 import { TestsPane } from '../Tests'
-import { Session } from '../Session'
+import { Session, type Walk } from '../Session'
 import { ProjectMap } from '../ProjectMap'
 import { GuardBell, GuardStrip, guardFor, type GuardKind } from '../OffPath'
 import { DEMO_EDITS, DEMO_FILE, PROJECT_MAP, STARTER, STEPS, TASKS, type File, type RunResult } from '../task'
@@ -99,10 +99,11 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
 }
 
 // The real session, opened at one step of its flow.
-export function Screen({ from }: { from: number }) {
+// `walk` fixes which way the walkthrough goes: the chat opens when Ivy introduces it, or her words stay large to the end.
+export function Screen({ from, walk }: { from: number; walk?: Walk }) {
   return (
     <div className="h-screen">
-      <Session key={from} demo={false} from={from} />
+      <Session key={from} demo={false} from={from} walk={walk} />
     </div>
   )
 }

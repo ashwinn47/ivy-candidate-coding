@@ -28,3 +28,25 @@ export function VoiceBars({ on, className = '' }: { on: boolean; className?: str
     </span>
   )
 }
+
+// A line of Ivy's while she is saying it: the whole line is there from her first word, so nothing grows or
+// jumps. What she has said is at full strength, the word she is on is marked (as a selection would be), and
+// what is still to come is quiet, there to be read ahead. `upto` is how far into the line she has got.
+export function Spoken({ text, upto }: { text: string; upto: number }) {
+  const said = text.slice(0, upto)
+  const cut = said.trimEnd().lastIndexOf(' ') + 1
+  return (
+    <>
+      <span data-spoken>{said.slice(0, cut)}</span>
+      {said.length > 0 && (
+        <span data-speaking-word className="spoken-now">
+          {said.slice(cut)}
+        </span>
+      )}
+      <span data-unspoken className="text-[var(--tsr-text-subtle)]">
+        {text.slice(upto)}
+      </span>
+    </>
+  )
+}
+
