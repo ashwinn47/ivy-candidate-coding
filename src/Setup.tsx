@@ -286,39 +286,59 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const cams = devices.filter((d) => d.kind === 'videoinput')
   const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'heard')
   const camUp = (at.step === 'camera' || at.step === 'ready') && at.cam === 'on'
-  // Looking at the picture, five times a second, small: how bright it is, and how much of it changed since the
-  // last look. A wave is a good part of the picture changing for a few looks in a row; someone sitting still
-  // changes almost none of it. A story that opens on one of these states holds it.
+  // Looking at the picture, five times a second: how bright it is, and how much of it changed since the last
+  // look. Each look is a small copy of the picture in grey, 48 by 36, every cell the average of a patch, so the
+  // grain of a webcam in poor light does not count as change. A cell has changed when it moved by a tenth of the
+  // picture's brightness (so a dim room counts as readily as a bright one). A wave is a part of the picture
+  // changing in three looks of the last six; someone sitting, breathing or leaning changes far less.
+  // A story that opens on one of these states holds it.
+  const guide = useRef<HTMLSpanElement>(null)
   const watching = at.step === 'camera' && at.cam === 'on' && at.look !== 'seen' && said && !calling && start?.look === undefined
   useEffect(() => {
     if (!watching) return
+    const W = 48
+    const H = 36
+    const S = 4
     const c = document.createElement('canvas')
-    c.width = 48
-    c.height = 36
+    c.width = W * S
+    c.height = H * S
     const x = c.getContext('2d', { willReadFrequently: true })
-    let prev: Uint8Array | null = null
-    let moved = 0
+    let prev: Float32Array | null = null
+    const hits: boolean[] = []
     let dim = 0
     const since = Date.now()
     const id = window.setInterval(() => {
       const v = video.current
       if (!x || !v || v.readyState < 2) return
-      x.drawImage(v, 0, 0, 48, 36)
-      const d = x.getImageData(0, 0, 48, 36).data
-      const g = new Uint8Array(48 * 36)
+      x.drawImage(v, 0, 0, W * S, H * S)
+      const d = x.getImageData(0, 0, W * S, H * S).data
+      const g = new Float32Array(W * H)
       let sum = 0
-      for (let k = 0; k < g.length; k++) sum += g[k] = (d[k * 4] * 3 + d[k * 4 + 1] * 6 + d[k * 4 + 2]) / 10
+      for (let cy = 0; cy < H; cy++)
+        for (let cx = 0; cx < W; cx++) {
+          let a = 0
+          for (let y = 0; y < S; y++)
+            for (let xx = 0; xx < S; xx++) {
+              const k = ((cy * S + y) * W * S + cx * S + xx) * 4
+              a += d[k] * 0.3 + d[k + 1] * 0.6 + d[k + 2] * 0.1
+            }
+          sum += g[cy * W + cx] = a / (S * S)
+        }
       const bright = sum / g.length
+      const step = Math.min(24, Math.max(8, bright * 0.1))
       let changed = 0
-      if (prev) for (let k = 0; k < g.length; k++) if (Math.abs(g[k] - prev[k]) > 24) changed++
+      if (prev) for (let k = 0; k < g.length; k++) if (Math.abs(g[k] - prev[k]) > step) changed++
+      const share = prev ? changed / g.length : 0
       prev = g
+      hits.push(share > 0.015)
+      if (hits.length > 6) hits.shift()
+      // The outline answers to movement, so the candidate can tell she is watching.
+      guide.current?.style.setProperty('--seen', String(Math.min(1, share / 0.03)))
       dim = bright < 36 ? dim + 1 : 0
-      // A waving hand changes a few per cent of the picture; a head that only shifts changes about one.
-      moved = changed / g.length > 0.025 ? moved + 1 : Math.max(0, moved - 1)
       const now = atRef.current.look
       // One verdict per watch: the change of state starts a new one.
       const settle = (look: SetupAt['look']) => (window.clearInterval(id), go({ look }))
-      if (moved >= 3) return settle('seen')
+      if (hits.filter(Boolean).length >= 3) return settle('seen')
       if (dim >= 5 && now !== 'dark') return settle('dark')
       if (now === 'dark' && bright >= 48) return settle('wait')
       if (now === 'wait' && Date.now() - since > 8000) settle('still')
@@ -404,7 +424,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       </VideoTile>
       {/* While Ivy is looking: where the face goes. It leaves once she has seen the candidate. */}
       {!docked && at.step === 'camera' && (
-        <span aria-hidden data-setup-guide className={`pointer-events-none absolute left-1/2 top-[8%] h-[72%] aspect-[3/4] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/80 transition-opacity duration-300 ${at.look === 'seen' ? 'opacity-0' : 'opacity-100'}`} />
+        <span ref={guide} aria-hidden data-setup-guide className={`setup-guide pointer-events-none absolute left-1/2 top-[8%] h-[72%] aspect-[3/4] -translate-x-1/2 rounded-[50%] border-2 border-dashed transition-opacity duration-300 ${at.look === 'seen' ? 'opacity-0' : 'opacity-100'}`} />
       )}
     </div>
   )
