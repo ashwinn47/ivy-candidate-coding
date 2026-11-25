@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { LiveTimer } from '../RealTime'
 import { TsrButton, TsrIconButton } from '../tessera'
 import { Setup, type SetupAt } from '../Setup'
+import { Diagnostics, type DiagRow } from '../Diagnostics'
 import { Phone } from '../Phone'
 import { PermissionHelp, type Browser } from '../PermissionHelp'
 import { Row, Sheet } from './kit'
@@ -38,8 +39,32 @@ export const MicListen = at('Microphone: say a few words', { step: 'mic', mic: '
 export const MicQuiet = at('Microphone: not heard, the setting comes up', { step: 'mic', mic: 'quiet' })
 export const CamAsk = at('Camera: Ivy says what to press', { step: 'camera', mic: 'heard' })
 export const CamBlocked = at('Camera: blocked, with how to turn it on', { step: 'camera', mic: 'heard', cam: 'blocked' })
-export const CamOn = at('Camera: I can see you', { step: 'camera', mic: 'heard', cam: 'on' })
+// With the camera on Ivy looks before she says she can see the candidate (review, 25 Nov): she asks for a wave
+// and watches for movement; it can be too dark to tell, or nothing may move. These hold each state still;
+// "Camera: the real check" watches the picture for real.
+export const CamWave = at('Camera: wave at me', { step: 'camera', mic: 'heard', cam: 'on', look: 'wait' })
+export const CamDark = at('Camera: too dark to tell', { step: 'camera', mic: 'heard', cam: 'on', look: 'dark' })
+export const CamStill = at('Camera: no movement seen, with help', { step: 'camera', mic: 'heard', cam: 'on', look: 'still' })
+export const CamOn = at('Camera: I can see you', { step: 'camera', mic: 'heard', cam: 'on', look: 'seen' })
+export const CamReal = at('Camera: the real check', { step: 'camera', mic: 'heard', cam: 'on' })
 export const Ready = at('All set', { step: 'ready', mic: 'heard', cam: 'on' })
+
+// A check that did not go through has two ways out under it: diagnostics, and who to write to.
+export const DiagnosticsOpen = at('Not heard: diagnostics opened', { step: 'mic', mic: 'quiet' }, { wait: 600 }, { click: '[data-act="setup-diagnostics"]' })
+const ROWS: DiagRow[] = [
+  { key: 'browser', label: 'Browser', mark: 'warn', detail: 'Safari 17. Chrome or Edge is recommended' },
+  { key: 'connection', label: 'Connection', mark: 'ok', detail: 'Online' },
+  { key: 'secure', label: 'Secure page', mark: 'ok', detail: 'Yes' },
+  { key: 'speaker', label: 'Speakers', mark: 'unknown', detail: 'This browser does not list them' },
+  { key: 'microphone', label: 'Microphone', mark: 'bad', detail: 'Blocked for this page in the browser' },
+  { key: 'camera', label: 'Camera', mark: 'bad', detail: 'No camera found on this computer' },
+]
+export const DiagnosticsMarks: Story = { name: 'Diagnostics: every mark', render: () => <div className="h-screen"><Diagnostics onClose={() => {}} rows={ROWS} /></div> }
+
+// The three checks under Ivy's line: done is a green tick, the one in hand a yellow dot, to come an empty ring.
+export const ChecksSound = at('The three checks: sound in hand', { step: 'sound' })
+export const ChecksMic = at('The three checks: sound done, microphone in hand', { step: 'mic' })
+export const ChecksCam = at('The three checks: camera in hand', { step: 'camera', mic: 'heard' })
 
 // The call's controls as the session hands them over: microphone and camera on the left, settings at the far end.
 function useControls() {
@@ -68,7 +93,7 @@ function Docked({ start }: { start: Partial<SetupAt> }) {
   )
 }
 export const Corner: Story = { name: 'All set: the picture and the controls in the corner', render: () => <Docked start={{ step: 'ready', mic: 'heard', cam: 'on' }} /> }
-export const ToCorner: Story = { name: 'Camera check done: the picture travels to the corner', render: () => <Docked start={{ step: 'camera', mic: 'heard', cam: 'on' }} />, play: act({ wait: 1800 }, { click: '[data-act="setup-next"]' }) }
+export const ToCorner: Story = { name: 'Camera check done: the picture travels to the corner', render: () => <Docked start={{ step: 'camera', mic: 'heard', cam: 'on', look: 'seen' }} />, play: act({ wait: 1800 }, { click: '[data-act="setup-next"]' }) }
 export const CornerCameraOff: Story = { name: 'In the corner: camera turned off', render: () => <Docked start={{ step: 'ready', mic: 'heard', cam: 'on' }} />, play: act({ wait: 1500 }, { click: '[title="Turn the camera off"]' }) }
 
 // The opening call, on this same screen (v108). The session does the talking; here its part is stood in for, so
@@ -164,7 +189,7 @@ const phone = (name: string, start: Partial<SetupAt>): Story => ({
 export const PhoneWelcome = phone('On a phone: welcome', {})
 export const PhoneSound = phone('On a phone: sound', { step: 'sound' })
 export const PhoneMic = phone('On a phone: microphone not heard', { step: 'mic', mic: 'quiet' })
-export const PhoneCam = phone('On a phone: camera', { step: 'camera', mic: 'heard', cam: 'on' })
+export const PhoneCam = phone('On a phone: camera', { step: 'camera', mic: 'heard', cam: 'on', look: 'seen' })
 // After the set-up on a phone: the coding part needs a laptop.
 export const PhoneAfter: Story = {
   name: 'On a phone: after the set-up',

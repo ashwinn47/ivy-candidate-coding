@@ -6,6 +6,7 @@ import { Fa, TsrButton } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
+import { Diagnostics, Trouble } from './Diagnostics'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -23,8 +24,11 @@ export type SetupAt = {
   // The microphone works in three ways: Ivy is listening, she has heard nothing for a while, she has heard them.
   mic: 'idle' | 'asking' | 'blocked' | 'none' | 'listen' | 'quiet' | 'heard'
   cam: 'idle' | 'asking' | 'blocked' | 'none' | 'on'
+  // With the camera on, Ivy looks before she says she can see the candidate: she asks them to wave and waits for
+  // movement in the picture. It can be too dark to tell, or nothing may move; then she says so.
+  look: 'wait' | 'dark' | 'still' | 'seen'
 }
-const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idle', cam: 'idle' }
+const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idle', cam: 'idle', look: 'wait' }
 
 // What Ivy says at each point. One line at a time, in the candidate's terms.
 const say = (at: SetupAt): string => {
@@ -42,6 +46,9 @@ const say = (at: SetupAt): string => {
     if (at.cam === 'idle' || at.cam === 'asking') return 'Now your camera. Choose Allow when your browser asks.'
     if (at.cam === 'blocked') return 'The camera is blocked for this page. Here is how to turn it on.'
     if (at.cam === 'none') return 'I cannot find a camera. Connect one, then try again.'
+    if (at.look === 'wait') return 'There you are. Wave at me.'
+    if (at.look === 'dark') return 'It is dark where you are. Turn a light on, or face a window.'
+    if (at.look === 'still') return 'I cannot see you move. Sit in front of the camera, or pick another one.'
     return 'I can see you clearly.'
   }
   return `You are all set, ${CANDIDATE.first}. From here on the session is recorded.`
@@ -92,7 +99,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   atRef.current = at
   const [leaving, setLeaving] = useState(false)
   const go = (patch: Partial<SetupAt>) => {
-    const turn = (patch.step && patch.step !== atRef.current.step) || (patch.hi && patch.hi !== atRef.current.hi)
+    const turn = (patch.step && patch.step !== atRef.current.step) || (patch.hi && patch.hi !== atRef.current.hi) || (patch.look && patch.look !== atRef.current.look)
     if (!turn) return setAt((a) => ({ ...a, ...patch }))
     setLeaving(true)
     window.setTimeout(() => (setAt((a) => ({ ...a, ...patch })), setLeaving(false)), 200)
@@ -242,10 +249,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
     if (at.step === 'mic' && at.mic !== 'asking') return go({ mic: 'heard' })
     if (at.step === 'camera' && at.cam === 'idle') return void askCam()
+    if (at.step === 'camera' && at.cam === 'on' && at.look !== 'seen') return go({ look: 'seen' })
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
     if (at.step === 'ready') return onDone(camId, log)
   }
-  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who Ivy is' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : 'All set') : 'Begin'
+  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who Ivy is' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : at.cam === 'on' && at.look !== 'seen' ? 'Seen' : 'All set') : 'Begin'
   // One move back: to the start of the check before this one. The first screen has nothing behind it.
   const backward = () => {
     if (at.step === 'ready') return go({ step: 'camera' })
@@ -278,6 +286,48 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const cams = devices.filter((d) => d.kind === 'videoinput')
   const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'heard')
   const camUp = (at.step === 'camera' || at.step === 'ready') && at.cam === 'on'
+  // Looking at the picture, five times a second, small: how bright it is, and how much of it changed since the
+  // last look. A wave is a good part of the picture changing for a few looks in a row; someone sitting still
+  // changes almost none of it. A story that opens on one of these states holds it.
+  const watching = at.step === 'camera' && at.cam === 'on' && at.look !== 'seen' && said && !calling && start?.look === undefined
+  useEffect(() => {
+    if (!watching) return
+    const c = document.createElement('canvas')
+    c.width = 48
+    c.height = 36
+    const x = c.getContext('2d', { willReadFrequently: true })
+    let prev: Uint8Array | null = null
+    let moved = 0
+    let dim = 0
+    const since = Date.now()
+    const id = window.setInterval(() => {
+      const v = video.current
+      if (!x || !v || v.readyState < 2) return
+      x.drawImage(v, 0, 0, 48, 36)
+      const d = x.getImageData(0, 0, 48, 36).data
+      const g = new Uint8Array(48 * 36)
+      let sum = 0
+      for (let k = 0; k < g.length; k++) sum += g[k] = (d[k * 4] * 3 + d[k * 4 + 1] * 6 + d[k * 4 + 2]) / 10
+      const bright = sum / g.length
+      let changed = 0
+      if (prev) for (let k = 0; k < g.length; k++) if (Math.abs(g[k] - prev[k]) > 24) changed++
+      prev = g
+      dim = bright < 36 ? dim + 1 : 0
+      // A waving hand changes a few per cent of the picture; a head that only shifts changes about one.
+      moved = changed / g.length > 0.025 ? moved + 1 : Math.max(0, moved - 1)
+      const now = atRef.current.look
+      // One verdict per watch: the change of state starts a new one.
+      const settle = (look: SetupAt['look']) => (window.clearInterval(id), go({ look }))
+      if (moved >= 3) return settle('seen')
+      if (dim >= 5 && now !== 'dark') return settle('dark')
+      if (now === 'dark' && bright >= 48) return settle('wait')
+      if (now === 'wait' && Date.now() - since > 8000) settle('still')
+    }, 200)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watching, at.look])
+  const [diag, setDiag] = useState(false)
+  const trouble = <Trouble onDiagnostics={() => setDiag(true)} />
   // In the corner: from the end of the camera check on, through the call. Not on a narrow screen (a phone has no
   // room for it), and not in the layout that keeps the picture in its own half.
   // It is the screen's own width that counts, not the window's, so the set-up in a phone-sized frame behaves as
@@ -331,8 +381,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <ol data-setup-steps className="flex flex-wrap items-center gap-x-5 gap-y-2 t-p3">
       {(['Sound', 'Microphone', 'Camera'] as const).map((name, i) => (
         <li key={name} data-state={i < idx ? 'done' : i === idx ? 'now' : 'todo'} className={`flex items-center gap-1.5 ${i === idx ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`}>
-          <span aria-hidden className={`flex h-3.5 w-3.5 items-center justify-center rounded-full ${i < idx ? 'text-[var(--tsr-success-strong)]' : i === idx ? 'border-[1.5px] border-[var(--tsr-interactive-primary)]' : 'border-[1.5px] border-[var(--tsr-border-primary)]'}`}>
-            {i < idx ? <Fa name="o-check" size={12} /> : i === idx ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--tsr-interactive-primary)]" /> : null}
+          {/* Done is a green tick, to come is an empty ring, and the one in hand is a yellow dot: a dot, not a
+              ring with a dot in it, which reads as something selected. */}
+          <span aria-hidden className={`flex h-3.5 w-3.5 items-center justify-center rounded-full ${i < idx ? 'text-[var(--tsr-success-strong)]' : i === idx ? '' : 'border-[1.5px] border-[var(--tsr-border-primary)]'}`}>
+            {i < idx ? <Fa name="o-check" size={12} /> : i === idx ? <span data-now-dot className="pulse-dot h-2 w-2 rounded-full bg-[var(--tsr-yellow-text)]" /> : null}
           </span>
           {name}
         </li>
@@ -346,10 +398,14 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
   const picture = (
-    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} className={docked ? 'w-full' : 'w-full max-w-[min(360px,38vh)]'}>
+    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,52vh)]'}`}>
       <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
       </VideoTile>
+      {/* While Ivy is looking: where the face goes. It leaves once she has seen the candidate. */}
+      {!docked && at.step === 'camera' && (
+        <span aria-hidden data-setup-guide className={`pointer-events-none absolute left-1/2 top-[8%] h-[72%] aspect-[3/4] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/80 transition-opacity duration-300 ${at.look === 'seen' ? 'opacity-0' : 'opacity-100'}`} />
+      )}
     </div>
   )
   const speakerField = <DeviceSelect kind="audiooutput" icon={DEVICE_ICON.audiooutput} devices={devices} value={speakerId} onChange={setSpeakerId} />
@@ -412,9 +468,17 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'camera' && at.cam === 'on' && (
         <Actions>
-          <TsrButton type="primary" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
-            Continue
-          </TsrButton>
+          {/* Continue comes once she has seen the candidate. If she cannot, they may still go on. */}
+          {at.look === 'seen' && (
+            <TsrButton type="primary" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
+              Continue
+            </TsrButton>
+          )}
+          {at.look === 'still' && (
+            <TsrButton data-act="setup-anyway" onClick={() => go({ step: 'ready' })}>
+              Continue anyway
+            </TsrButton>
+          )}
           {cams.length > 1 && !pickCam && <TsrButton onClick={() => setPickCam(true)}>Use another camera</TsrButton>}
         </Actions>
       )}
@@ -500,6 +564,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           ) : (
             replies
           )}
+          {/* A check that did not go through: diagnostics, and who to write to. */}
+          {!call && ((at.step === 'sound' && at.sound === 'help') || (at.step === 'mic' && (at.mic === 'blocked' || at.mic === 'none' || at.mic === 'quiet')) || (at.step === 'camera' && (at.cam === 'blocked' || at.cam === 'none' || (at.cam === 'on' && (at.look === 'still' || at.look === 'dark'))))) && <div data-setup-negative>{trouble}</div>}
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
@@ -509,6 +575,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           beside the workspace: bottom right, the chat's width (328, or 300 on a window under 1000 wide) with its
           one pixel of border, 12 around the tile, 8 around the controls. When the workspace comes up they do
           not move. */}
+      {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {docked && (
         <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
           <div className="p-3">{picture}</div>
