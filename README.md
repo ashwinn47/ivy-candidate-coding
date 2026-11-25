@@ -129,53 +129,25 @@ From the 20 November review: text must be typed as Ivy speaks, not after she has
 
 Not tested with a real ElevenLabs clip: the account was out of credits on 23 November. It was tested with a faked reply that carried known timings.
 
-## The landing page (v104, picture and consent in v105)
+## The landing page (v104; rebuilt in v123 after the 25 November review)
 
-Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it.
+Where the link in the invitation email opens (`src/Landing.tsx`). It is the first thing a candidate sees, and they start from it. v123 takes points 1 to 7 of Mani's review of 25 November.
 
-- **On a phone (v118, Start bar in v119):** the page answers to its own width, not the window's (container queries), so it is right on a phone and in Storybook's phone-sized frame alike. Under 820 wide the halves stack: the picture is a short band on top (150 across), everything under it is closer together, and the three numbers stay on one line. Start is big and fixed at the bottom: 52 high, across the screen, on a bar of its own under what scrolls, so it is in reach whatever is scrolled. Pressed without the consent, the page scrolls to the checkbox and says what is missing. On a laptop Start stays in the column under the consent. Before v118 the Storybook frame showed the two halves squeezed side by side, because the layout was asking the window how wide it was.
-- **Two halves.** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), saved as `public/illustrations/working.svg` with its frame colour taken out. On the right what the candidate has been invited to. Under 820 wide the picture goes on top, smaller.
-- **What it says, each fact once, as things to look at:** who invited whom and the name of the assessment; three numbers with their units and nothing under them (60 min, 3 tickets, days left; the closing date shows when the pointer rests on the last one, v106); Ivy's own mark with "With Ivy, an AI agent"; and the three things to have at hand with their icons (laptop with Chrome or Edge, microphone, camera). v104 had these as six rows of text.
-- **Reading order (v107), loudest first:** the name of the assessment; "With Ivy, an AI agent" as its second line, with her mark small beside it; the three numbers, where the figure carries the weight and the unit is quiet; the three things to have at hand, quietest of the facts; then one rule, and under it the one thing to do: the consent and Start. Help is the faintest line. Before this the numbers sat in a ruled grid, Ivy's mark was the strongest colour on the page and three rules cut the column into bands of equal weight. The line "She speaks, listens and asks a few questions" is gone.
-- **Consent is here (v105)**, not in Ivy's welcome any more: "I agree to my camera, my voice and my work being recorded for the hiring team." Start is always pressable. Pressed without the consent, the checkbox is ringed in red, says "Agree to the recording to start." and takes the focus.
-- **Start** hands over to Ivy, who runs the set-up. Her welcome keeps one reply, "Let's start", which is also the press browsers want before sound. No device is touched on the landing page.
-- **From this page to Ivy (v111, slow and faded in v115):** on Start the page fades away while it drifts a little to the left, its picture drifting further, and Ivy's screen fades in behind it, settling from a little to the right. About 900 ms in all, slower than Tessera's 300 ms because it was asked for (`page-out`, `page-in`, `picture-out` in `src/index.css`, `sliding` in `src/App.tsx`). v111 was a full slide in 300 ms. The box they move in is clipped, not hidden, so a script scrolling inside Ivy's screen cannot jump the move to its end.
-- **The link has closed:** `?invite=closed` shows the picture greyed, the day it closed and who to write to. No numbers, no consent, no Start.
-- **Going past it:** `?demo` and `?at=...` open the session directly, as before. Previous in the presenter's bar goes back through the session, not to this page.
-- **Made up for the prototype:** the 60 minutes, the five days and the address (`INVITE` and `inviteDay` in `src/task.ts`). Nothing else in the app sets a time limit yet.
-- Storybook: Candidate app, Landing, 8 stories: open, consent given, Start without consent, closed, on a phone, and the move to Ivy three ways (v116): at its real pace, four times slower, and on a loop that plays, rests on Ivy's welcome and starts over. They use the app's own `Entrance` (`src/Entrance.tsx`), which holds the move; `slow` stretches it.
+- **Two halves.** On the left the company's logo, large: who is inviting (`src/Brand.tsx`; Northwind is made up, so its mark is too; in the product it is the tenant's logo). The illustration that stood there is gone. On the right the invitation. Under 820 wide the logo is a band on top.
+- **"Northwind invites you"**, the name of the assessment, and "With Ivy, an AI agent".
+- **Two figures, each saying what it is:** Duration, 60 minutes; Invitation expires, the date, with the days left beside it. "3 tickets" is gone: a candidate does not know what a ticket is and should not know the count ahead.
+- **You need, as a checklist with where each stands on this computer:** Laptop or desktop, Chrome or Edge, Microphone, Camera. A green tick is ready. A question mark is not known yet; for the microphone and the camera it has an Allow link beside it that asks the browser there and then. A red cross is blocked or not found, and says which. The computer and the browser are read at once; the microphone and the camera are known only where the browser will say (it does in Chrome, Edge and Safari).
+- **Privacy Policy and Terms and Conditions.** To start, the candidate ticks "I agree to the Privacy Policy and the Terms and Conditions". It is always asked and always in these words; it is the legal part and is not written per assessment. Each name opens its text (a stand-in here). Start is always pressable; pressed without the tick, the checkbox is ringed, says what is missing and takes the focus.
+- **Biometric consent is a page of its own, right after** (same shell, the logo stays): what this assessment records of the candidate, which comes from how the test is set up (`INVITE.captures` in `src/task.ts`: camera picture, voice, screen and code), a tick to consent, Continue, and "I do not consent", which leads to a page saying the assessment cannot be taken without it and that nothing was recorded, with a way back.
+- **Asked once.** Consent is remembered in the browser (`ivy-biometric-consent`). A candidate who gave it before sees "Biometric consent given on" with the date under the first tick, and Start goes straight to Ivy.
+- **From this page to Ivy:** the page fades away slowly, drifting a little to the left, the logo drifting further, as Ivy's screen fades in (about 900 ms; `src/Entrance.tsx`).
+- **On a phone:** the page answers to its own width. The one thing to press (Start, then Continue) is big and fixed at the bottom. The checklist says "This is a phone or tablet" against Laptop or desktop.
+- **The invitation has expired:** `?invite=closed` shows the logo greyed, the day it expired and who to write to.
+- **Going past it:** `?demo` and `?at=...` open the session directly. Previous in the presenter's bar goes back through the session, not to this page.
+- **Made up for the prototype:** the 60 minutes, the five days, the address and the logo.
+- Storybook: Candidate app, Landing, 18 stories: the invitation ready, expired and on a phone; the four ways the requirements can stand; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
-## No raise hand (v114)
-
-The raise hand button is gone from the call's controls, everywhere: on Ivy's screen and at the foot of the chat. The controls are microphone, camera and settings. What went with it: the hand on the candidate's name tag, Ivy's "Yes, go ahead" and her listening for a question, the help page she opened from a spoken how-to question, and her lines that pointed at it ("Raise your hand when you want to ask me something", "ask me anything", "Ask me, or press Command K"). Older sections of this file that describe raise hand are how it was before v114.
-
-Left as it is: the Tessera Real-Time Video Tile and Name Tag still have their hand variant in Storybook, since that is the design system's component; and the project's own README (the brief) still tells the candidate to ask questions at any time, though there is now no control for asking Ivy outside the moments she listens.
-
-## The picture and the controls, in the corner (v112, right in v113)
-
-During the camera check the candidate's picture is large, under Ivy's line, so they can see themselves. As soon as that check is done (Continue), it travels to the bottom right corner (300 ms) and the call's controls come up under it: microphone, camera, settings. It stays there through "You are all set" and the whole opening call.
-
-- **Exactly where it is beside the workspace:** the same tile (284 by 172 in shape, 303 wide) over the same row of controls, at the foot of where the chat will be. When the workspace comes up the chat forms around them and they do not move. v112 had the block on the left, as first asked; v113 moved it right.
-- The controls work before the call starts: the camera button turns the set-up's own camera off.
-- **No flicker (v122):** from v112 to v121 the picture on Ivy's screen was given its camera stream again on every word she typed, and a video that is handed its stream again loads afresh, so the tile flickered (22 reloads in 6 seconds on the call). It is now handed the stream only when it does not already have it: none.
-- With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
-- Not on a screen under 820 wide, measured on the set-up itself since v118 (the picture stays in the column, with the controls under it on the call).
-
-## The Storybook link (v117)
-
-The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v122 (first published at v116): 205 stories, with the working prototype as its first section. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
-
-To publish it again, only when asked:
-
-```
-npx storybook build                 # writes storybook-static (git-ignored)
-cd storybook-static
-npx vercel link --yes --project ivy-candidate-stage-storybook
-rm -f .env.local                    # the link step writes a token file here; it must not stay
-npx vercel deploy --prod --yes
-```
-
-Run the deploy from `storybook-static`, never from the app folder: that folder is linked to the app's own project. On the link Ivy has no voice (there is no `/api/tts` behind a static site) and the stories that show the camera ask the browser for it.
+What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tickets, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
 ## One set-up layout (v121)
 

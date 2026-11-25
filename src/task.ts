@@ -11,7 +11,14 @@ export const COMPANY = 'Northwind'
 // The invitation the candidate's email link stands for: how long the assessment takes, how many days the link
 // stays open from today (the prototype has no real invitation, so the date is always that many days ahead), and
 // where to write for help.
-export const INVITE = { minutes: 60, days: 5, help: 'hiring@northwind.example' }
+export const INVITE = {
+  minutes: 60,
+  days: 5,
+  help: 'hiring@northwind.example',
+  // What this assessment captures of the candidate. It comes from how the test is configured; with nothing here
+  // there is no biometric consent to ask for.
+  captures: ['Your camera picture', 'Your voice', 'Your screen and the code you write'],
+}
 // The day the link closes, or closed when `days` is negative, as "Sun 29 Nov".
 export const inviteDay = (days = INVITE.days) => new Date(Date.now() + days * 864e5).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
