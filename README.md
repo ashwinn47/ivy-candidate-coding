@@ -159,6 +159,22 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 - With the picture out of the column, Ivy's line has the middle of the screen to itself, and what the candidate says shows right under it.
 - Not on a window under 820 wide (the picture stays in the column, with the controls under it on the call), and not in the "Visuals and conversation" layout, which keeps the picture in its own half.
 
+## The Storybook link (v117)
+
+The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v116: 214 stories. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
+
+To publish it again, only when asked:
+
+```
+npx storybook build                 # writes storybook-static (git-ignored)
+cd storybook-static
+npx vercel link --yes --project ivy-candidate-stage-storybook
+rm -f .env.local                    # the link step writes a token file here; it must not stay
+npx vercel deploy --prod --yes
+```
+
+Run the deploy from `storybook-static`, never from the app folder: that folder is linked to the app's own project. On the link Ivy has no voice (there is no `/api/tts` behind a static site) and the stories that show the camera ask the browser for it.
+
 ## In Storybook since v116
 
 - **Landing:** the move from the landing page to Ivy, three ways (see the landing page section).
