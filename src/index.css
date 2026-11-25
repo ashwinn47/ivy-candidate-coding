@@ -12,9 +12,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 
 /* The part of the screen Ivy is talking about: the Tessera focus ring, held, with a small "Ivy" tag. */
 .spot-ring { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--tsr-radius-lg, 8px); box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); transition: left var(--tsr-dur-base, 200ms), top var(--tsr-dur-base, 200ms), width var(--tsr-dur-base, 200ms), height var(--tsr-dur-base, 200ms); animation: fade-in 200ms ease-out both; }
-.spot-tag { position: absolute; top: -12px; left: 12px; background: var(--tsr-interactive-primary); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.125rem var(--tsr-font); padding: 0 8px; border-radius: 999px; }
-.spot-tag.is-under { top: auto; bottom: -12px; }
-.spot-tag.is-inside { top: 6px; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade-in 200ms ease-out both; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -158,3 +155,21 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 .page-out { animation: page-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
 .page-in { animation: page-in calc(650ms * var(--entrance-x, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) calc(250ms * var(--entrance-x, 1)) both; }
 .page-out [data-landing-picture] > * { animation: picture-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+/* The one thing the candidate has to press next: a ring that goes out from it, again and again. Under reduced
+   motion the ring stands still. */
+[data-attend] { position: relative; }
+[data-attend]::after { content: ''; position: absolute; inset: -4px; border-radius: 12px; border: 2px solid var(--tsr-interactive-primary); opacity: 0; pointer-events: none; animation: attend 1.6s ease-out infinite; }
+@keyframes attend { 0% { opacity: 0.75; transform: scale(0.97); } 70%, 100% { opacity: 0; transform: scale(1.14, 1.3); } }
+[data-attend]:disabled::after { display: none; }
+@media (prefers-reduced-motion: reduce) { [data-attend]::after { animation: none; opacity: 0.6; } }
+
+/* Ivy's own pointer: bigger than the candidate's, in her colours, with her name on it. It goes where she points,
+   and where she presses a ring goes out before the thing happens. */
+.ivy-ptr { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none; transition: transform var(--ptr-ms, 700ms) cubic-bezier(0.45, 0, 0.25, 1); will-change: transform; animation: ptr-in 200ms ease-out; }
+@keyframes ptr-in { from { opacity: 0; } }
+.ivy-ptr-tag { position: absolute; left: 20px; top: 26px; white-space: nowrap; border-radius: 6px; padding: 1px 8px; background: linear-gradient(90deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.25rem var(--tsr-font); }
+.ivy-ptr-click { position: absolute; left: -18px; top: -18px; height: 36px; width: 36px; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple); animation: ptr-click 500ms ease-out both; }
+
+/* The presenter's strip: under the app, never over it. Dark in both modes, so it is not taken for the product. */
+.presenter { background: var(--tsr-zinc-950, #09090b); }

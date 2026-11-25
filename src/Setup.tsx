@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken, VoiceBars } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { PageHeader, VideoTile } from './RealTime'
+import { CallOut, PageHeader, VideoTile } from './RealTime'
 import { Fa, TsrButton } from './tessera'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
@@ -444,7 +444,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <>
       {at.step === 'sound' && at.sound === 'ask' && (
         <Actions>
-          <TsrButton type="primary" data-act="setup-yes" onClick={() => (reply('Yes, I can hear you'), go({ step: 'mic' }))}>
+          <TsrButton type="primary" data-attend="" data-act="setup-yes" onClick={() => (reply('Yes, I can hear you'), go({ step: 'mic' }))}>
             Yes, I can hear you
           </TsrButton>
           <TsrButton data-act="setup-no" onClick={() => (reply('No'), go({ sound: 'help' }))}>
@@ -462,7 +462,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'mic' && (at.mic === 'idle' || at.mic === 'asking') && (
         <Actions>
-          <TsrButton type="primary" icon="o-microphone" data-act="setup-mic" disabled={at.mic === 'asking'} onClick={() => void askMic()}>
+          <TsrButton type="primary" icon="o-microphone" data-attend="" data-act="setup-mic" disabled={at.mic === 'asking'} onClick={() => void askMic()}>
             {at.mic === 'asking' ? 'Waiting for your browser' : 'Allow microphone'}
           </TsrButton>
         </Actions>
@@ -476,7 +476,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'camera' && (at.cam === 'idle' || at.cam === 'asking') && (
         <Actions>
-          <TsrButton type="primary" icon="o-video-camera" data-act="setup-cam" disabled={at.cam === 'asking'} onClick={() => void askCam()}>
+          <TsrButton type="primary" icon="o-video-camera" data-attend="" data-act="setup-cam" disabled={at.cam === 'asking'} onClick={() => void askCam()}>
             {at.cam === 'asking' ? 'Waiting for your browser' : 'Allow camera'}
           </TsrButton>
         </Actions>
@@ -492,7 +492,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         <Actions>
           {/* Continue comes once she has seen the candidate. If she cannot, they may still go on. */}
           {at.look === 'seen' && (
-            <TsrButton type="primary" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
+            <TsrButton type="primary" data-attend="" data-act="setup-next" onClick={() => go({ step: 'ready' })}>
               Continue
             </TsrButton>
           )}
@@ -506,7 +506,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {at.step === 'ready' && !call && (
         <Actions>
-          <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
+          <TsrButton type="primary" data-attend="" data-act="setup-begin" onClick={() => onDone(camId, log)}>
             Begin
           </TsrButton>
         </Actions>
@@ -588,15 +588,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
         <div className={call ? 'mt-4' : 'mt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
-      {/* The corner: the candidate's tile over the call's controls, exactly where they are at the foot of the chat
-          beside the workspace: bottom right, the chat's width (328, or 300 on a window under 1000 wide) with its
-          one pixel of border, 12 around the tile, 8 around the controls. When the workspace comes up they do
-          not move. */}
+      {/* The corner: the call-out (the candidate's tile and the call's controls as one object), exactly where it
+          is at the foot of the chat beside the workspace: bottom right, in the chat's width (328, or 300 on a
+          window under 1000 wide) with its one pixel of border. When the workspace comes up it does not move. */}
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {docked && (
         <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
-          <div className="p-3">{picture}</div>
-          {tools && <div className="px-2">{controls}</div>}
+          <CallOut tile={picture} controls={tools?.controls} />
         </div>
       )}
     </div>

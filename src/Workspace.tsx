@@ -43,9 +43,9 @@ type Props = {
   onRun: () => unknown
   // The Tests tab's content; the workspace only gives it a tab.
   testsPane: ReactNode
-  // The bar along the bottom holds the session's actions: Leave on the left, Run tests and Submit on the right.
+  // The bar along the bottom holds the session's actions: Run tests and Submit.
   onLeave: () => void
-  // Leave lives on the channel's header; the bottom bar only carries it while the channel is hidden.
+  // Leave lives on the chat's header, at the top right; the top strip carries it there while the chat is hidden.
   showLeave?: boolean
   onSubmit: () => void
   canSubmit: boolean
@@ -599,7 +599,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     }
     if (/^(npm (test|t|run test|run test:run)|npx vitest( run)?)$/.test(c)) {
       if (!installed) return (onOffPath?.({ kind: 'needs-install', from: 'terminal', cmd: c }), print('sh: vitest: command not found', 'hint: install the dependencies first: npm install'))
-      if (!canRun) return print('The task is over; the code is read only.')
+      if (!canRun) return print('The session is over; the code is read only.')
       if (!devRunning) return (onOffPath?.({ kind: 'needs-dev', from: 'terminal', cmd: c }), print('hint: start the app first: npm run dev. The tests come after you have seen it run.'))
       print(`> bookshelf@0.0.0 ${c.includes(':run') ? 'test:run' : 'test'}`, `> vitest${c.includes('run') && !c.endsWith('run test') ? ' run' : ''}`, '', 'Running in the Tests tab. The output there is read only.')
       return void onRun()
@@ -1277,6 +1277,15 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
               )}
+              {/* Leave is at the top right of the window for the whole session: on the chat's header, and here
+                  while the chat is hidden. */}
+              {showLeave && (
+                <span data-leave className="flex shrink-0 pointer-events-auto!">
+                  <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={onLeave}>
+                    Leave
+                  </TsrButton>
+                </span>
+              )}
             </div>
           </div>
 
@@ -1335,13 +1344,6 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
 
       {/* Machine bar along the bottom. */}
       <div className="flex h-13 shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] p-2 t-p3 text-[var(--tsr-text-body)]">
-        {showLeave && (
-          <span className={`flex shrink-0 pointer-events-auto! ${rv('actions')}`}>
-            <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={onLeave}>
-              Leave
-            </TsrButton>
-          </span>
-        )}
         <span className={`mono flex items-center gap-1.5 text-[var(--tsr-interactive-link)] ${rv('actions')}`}>
           <Fa name="o-folder" size={13} /> /workspace
         </span>

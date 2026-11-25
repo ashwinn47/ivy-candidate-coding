@@ -84,7 +84,7 @@ Not done in this pass:
 
 ## Voice only, and the call's controls (v57, v58, v61)
 
-The chat has no message box. Under the thread there are four controls, Tessera Icon Buttons: Mic, Camera and Raise hand on the left, Settings at the far right.
+Since v132 the chat takes typed text as well, and Leave is at the top right only (see the section on the 25 November review). What follows is how it was before. The chat has no message box. Under the thread there are four controls, Tessera Icon Buttons: Mic, Camera and Raise hand on the left, Settings at the far right.
 
 - The candidate answers by voice. While Ivy listens and the mic is on, speech to text runs (Chrome and Edge): the words show in the thread as the candidate's bubble while they speak, and two seconds of quiet sends the answer. Where the browser has no speech to text, the microphone's level is used instead: once they have spoken and then been quiet for two seconds, the turn ends and the thread shows "Answered by voice." While Ivy listens the thread says "Ivy is listening", or "You are muted".
 - Camera turns the candidate's picture off and on; off shows the initials avatar on their tile.
@@ -135,7 +135,7 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 - **Two halves (v124).** On the left a picture: Tessera's own illustration "Working" (Illustrations file, Repository page, node 240:26820), `public/illustrations/working.svg`. On the right the invitation. Under 820 wide the picture is a short band on top. v123 had put the company's logo there, large, as the review asked; v124 brought the picture back.
 - **The company's logo opens the right half** (`src/Brand.tsx`; Northwind is made up, so its mark is too; in the product it is the tenant's logo). It stands where the line "Northwind invites you" stood: the logo says who is inviting. Under it the name of the assessment, and "With Ivy, an AI agent".
-- **Two values, each saying what it is:** "Duration" over "60 minutes", and "Invitation expires in 5 days" over the date. Each value is in one size and one weight from its first word to its last (20, medium; v125): before, a large figure stood beside a small unit ("60" and "minutes", the date and "in 5 days"). The days left moved up into the quiet line. "3 tickets" is gone: a candidate does not know what a ticket is and should not know the count ahead. The date reads with a comma after the day: "Mon, 30 Nov" (v127).
+- **Two values, each saying what it is:** "Duration" over "60 minutes", and "Invitation expires in 5 days" over the date. Each value is in one size and one weight from its first word to its last (20, medium; v125): before, a large figure stood beside a small unit ("60" and "minutes", the date and "in 5 days"). The days left moved up into the quiet line. "3 tasks" is gone: a candidate does not know what a task is and should not know the count ahead. The date reads with a comma after the day: "Mon, 30 Nov" (v127).
 - **No "You need" list (v124).** v123 had a checklist of laptop, browser, microphone and camera with where each stood and an Allow link, as the review asked; v124 took it out. Ivy's set-up asks for the microphone and the camera.
 - **Privacy Policy and Terms and Conditions.** To start, the candidate ticks "I agree to the Privacy Policy and the Terms and Conditions". It is always asked and always in these words; it is the legal part and is not written per assessment. Each name opens its text (a stand-in here). Start is always pressable; pressed without the tick, the checkbox is ringed, says what is missing and takes the focus.
 - **Biometric consent is a page of its own, right after** (same shell, the logo stays): what this assessment records of the candidate, which comes from how the test is set up (`INVITE.captures` in `src/task.ts`: camera picture, voice, screen and code), a tick to consent, Continue, and "I do not consent", which leads to a page saying the assessment cannot be taken without it and that nothing was recorded, with a way back.
@@ -147,7 +147,26 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - **Made up for the prototype:** the 60 minutes, the five days, the address and the logo.
 - Storybook: Candidate app, Landing, 14 stories: the invitation, expired and on a phone; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
-What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tickets, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
+What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
+
+## The workspace after the 25 November review (v132, points 16 to 24)
+
+Nine points from the review, on the workspace.
+
+- **The chat is Ivy's (16).** The right pane's header said "Project task". Progress is on the left now, so the pane is the chat and nothing else: the header is Ivy's mark and her name, as the Livy pane has it. Her mark there shows when she speaks and when she listens.
+- **Leave, once (17).** Leave is at the top right of the window for the whole session: in the page header on the opening call, in the chat's header beside the workspace (it stays there while the rest of the pane is not in yet), and at the right end of the tab strip while the chat is hidden. It is no longer in the bar at the bottom.
+- **The presenter's strip (17).** The bar that opens on `v` was laid over the app. It is now a dark strip of its own under the app, marked "Presenter", and the app is 44 shorter while it is up, so it covers nothing. The same on the feedback and closing pages.
+- **What to press (18).** The one thing the candidate has to press next has a ring that goes out from it (`data-attend`): Got it in the walkthrough, the main button of each set-up step, and Proceed in the Tests tab. It stands still under reduced motion and is off while the button is disabled.
+- **Tasks, not tickets (19).** Every "ticket" is a "task": the README, the map, the Tests tab, the dialogs, Ivy's lines, the help pages. The whole thing is no longer called a "project task" anywhere.
+- **Typed chat (20).** The chat takes typed text, built in the shape of the Livy chat (Tessera Chat file, page V3 Agentic): Ivy's lines are plain text across the pane, the candidate's are bubbles on the right, and the input is a bordered box with the text on top and its actions in a row under it (`src/Chat.tsx`). Enter sends, Shift and Enter makes a new line, 500 characters at most. While Ivy waits for an answer, what is typed is the answer, unless it asks something; then she answers and goes back to waiting. Any other time she answers when she is free. A how-to question opens its help page. She does not give the fix. Her line streams: it is on screen whole from her first word and fills as she says it. While she speaks, the button in the input stops her.
+- **The call-out (21).** The candidate's tile and the call's controls are one object, a card at the foot of the chat (`CallOut` in `src/RealTime.tsx`), the same on the opening call and beside the workspace, in the same place. The tile inside it is Tessera's S tile (284 by 172). It has a place for a notice over the top of the picture: the camera is off, the session waits for the camera, muted while Ivy listens. Integrity checks would speak there. Raise hand has not come back.
+- **Ivy's pointer (22).** Ivy has her own pointer, larger than the candidate's, in her colours, with her name on it. It goes to the part she is talking about in the walkthrough (the ring no longer carries her name). On Show me in an off-path notice, it goes to the Terminal tab, a ring is drawn, the tab opens, it types the command a key at a time and stops; she says "Press Enter to run it" and the candidate presses Enter. On Run tests in a notice, it goes to the button, the ring is drawn, and then the tests run.
+- **States in Progress (23).** An item is done (a tick), in progress (a half filled disc, yellow), to do (a dashed ring), skipped (two arrows, with the word) or not needed (a dash, struck through, with the words). None of them is a ring with a dot in it. Skipped: the Preview once the tests have run without it, and what was left open when the work was handed in. Not needed: a task that was never opened, and "Move on" where there was no moving on.
+- **Donuts, not counts (24).** A group shows how far it has got as a ring that fills, and a tick when it is whole. The "3/4" beside a group and the "3 of 21" on the grey line are gone.
+
+Storybook: Candidate app / Chat parts (header, thread, input, call-out states), four typed chat stories and the presenter's strip in Chat and call, skipped and handed-in states in Project map, Ivy's pointer in Off the path.
+
+Checked: one Leave on screen from the call to the workspace and with the chat hidden; the call-out does not move from the call to the workspace or when a notice shows; typed questions, typed answers and the help page; Show me and Run tests with Ivy's pointer; the whole walkthrough. Not checked: dark mode, a real camera and microphone, a phone.
 
 ## Ivy's words, and where they are (v131, points 13 to 15 of the 25 November review)
 
@@ -290,10 +309,10 @@ My choices, not from the review: the spark as her mark; her words in large type 
 
 From the 20 November review, points 6 and 7: the README cannot be one step. Make the candidate read it a part at a time, with the part scrolled to and lit, and a confirmation before moving on; then what was read in the middle moves to the right as checklist items.
 
-- **Seven stops** (`BRIEF` in `src/Session.tsx`): the brief itself, Getting started, Ground rules, Ticket 1, Ticket 2, Ticket 3, and the last two parts together (if time allows, and Tests).
+- **Seven stops** (`BRIEF` in `src/Session.tsx`): the brief itself, Getting started, Ground rules, Task 1, Task 2, Task 3, and the last two parts together (if time allows, and Tests).
 - **At each stop** Ivy scrolls the README to the part, lights it and dims the rest, says one line, and waits. The candidate presses **Got it** under the part, or says anything; the thread shows "Ivy is listening" while she waits.
 - **The ring stays in the window (v100):** the ring Ivy puts around a part is drawn just outside it. The editor touches the top of the window and the files touch its left, so the ring was cut off there. It now stops at the window's edge, and her name tag, which sits across the ring's top edge, moves to the bottom edge when there is no room above (`Spotlight` in `src/Session.tsx`).
-- **Then it moves to the right:** a part that is work to do leaves the README as a small card carrying the group's name and travels to the project map, where it becomes that group, open, with its items. Getting started becomes Get set up; each ticket becomes its ticket group; the last stop becomes Hand in. The map starts empty and is whole when the brief has been read.
+- **Then it moves to the right:** a part that is work to do leaves the README as a small card carrying the group's name and travels to the project map, where it becomes that group, open, with its items. Getting started becomes Get set up; each task becomes its task group; the last stop becomes Hand in. The map starts empty and is whole when the brief has been read.
 - The first time something lands, Ivy says where it went. After the last stop the rest of the workspace is introduced as before, and the workspace is the candidate's.
 - While this runs the README shows as a page even if the candidate had switched it to markdown.
 - With `?demo` the played candidate reads each part for a moment and no button shows. The presenter's Next (Start the task) skips the whole walkthrough and puts every group on the map.
@@ -304,36 +323,36 @@ My choices, not from the review: seven stops and their wording; one Got it per s
 
 ## The project map (v79)
 
-From the 20 November review, points 8 to 10: Progress must be a real checklist with sub-items and an in-progress state, the whole map always on screen at the top of the right side, each ticket broken into small steps, setting up kept as its own block, and never one long flat list.
+From the 20 November review, points 8 to 10: Progress must be a real checklist with sub-items and an in-progress state, the whole map always on screen at the top of the right side, each task broken into small steps, setting up kept as its own block, and never one long flat list.
 
 - **Where (v89):** under the files, in the bottom half of the files pane on the left, whichever of that pane's views is open (`ProjectMap` in `src/ProjectMap.tsx`; the workspace takes it as `progress`). When the files pane is hidden or the window is too narrow for it, the map comes to the top of the chat pane, so it is never off screen. In v79 to v88 it was at the top of the chat pane.
 - **It folds (v93):** a click on the grey Progress line folds the map down to that one line at the foot of the files pane, and the files take the room; another click opens it. Folded, the line still shows the whole task (a piece per group and "8 of 21"). It opens by itself when there is something in it to see: an off-path notice pointing at a step, or a group landing from the brief.
 - **Folded for the files (v103):** in the walkthrough, while Ivy goes through the files (README, src, help), Progress folds itself down to its line so the whole tree is on screen, and opens again when she hands the workspace over.
-- **Groups:** Get set up, Ticket 1, Ticket 2, Ticket 3, Hand in. 21 items in all (`PROJECT_MAP` in `src/task.ts`).
+- **Groups:** Get set up, Task 1, Task 2, Task 3, Hand in. 21 items in all (`PROJECT_MAP` in `src/task.ts`).
 - **Setting up is its own block:** install, start the app, see it in the Preview, run the tests. Nothing in it is the task itself.
-- **A ticket is broken into what makes it done:** run the tests and see what fails, then one item per test, said as something to make true ("Search ignores letter case"), then move on to the next ticket. The optional ticket 4 and a test of the candidate's own are not in the map.
+- **A task is broken into what makes it done:** run the tests and see what fails, then one item per test, said as something to make true ("Search ignores letter case"), then move on to the next task. The optional task 4 and a test of the candidate's own are not in the map.
 - **Folding:** the group in hand is open. Groups behind it are one line with a tick, groups ahead one line with their number. Any group can be opened or closed by hand; that is forgotten when the work moves to the next group.
 - **States:** an item is done (tick), in progress (ring with its centre filled; the first item not done in the group in hand) or to do (empty ring). Items are numbered 1.1, 1.2. A group shows how far it has got (2/5).
 - **One line for the whole task:** a piece per group, filled as far as that group has got, and "8 of 21".
 - **Off the path (v78):** the item the candidate is sent back to is lit in the map and says "Do this first".
-- Every item ticks from something the sandbox sees (`mapDone` in `src/Session.tsx`): the install, the dev server, the Preview tab opened with the app running, a test run made on that ticket, each test passing, Proceed, a run on the final code, Submit. Nothing is ticked by hand.
+- Every item ticks from something the sandbox sees (`mapDone` in `src/Session.tsx`): the install, the dev server, the Preview tab opened with the app running, a test run made on that task, each test passing, Proceed, a run on the final code, Submit. Nothing is ticked by hand.
 
 What it borrows from game onboarding and objective trackers, as far as a short search went: the tracker opens the area in hand and folds the others; finished steps stay as a record and the next one comes up; instructions arrive in small pieces when they are relevant, not all up front; setting up is a tutorial block apart from the game; optional goals stay out of the required list so nobody feels they must tick everything. No first-hand account of Rockstar's or Naughty Dog's own onboarding turned up.
 
-My choices, not from the review: five groups and these 21 items; test names reworded; "See it in the Preview" counted as done when the Preview tab is opened with the app running; the ticket brief no longer shows under Progress (it is in the README).
+My choices, not from the review: five groups and these 21 items; test names reworded; "See it in the Preview" counted as done when the Preview tab is opened with the app running; the task brief no longer shows under Progress (it is in the README).
 
 ## Off the path (v78)
 
 From the 20 November review: say what the path is, then what happens when the candidate leaves it, to the eye and to the ear.
 
-The path is the seven steps in order (`STEPS` in `src/task.ts`): install, start the app, run the tests, ticket 1, 2, 3, submit. There are three ways off it.
+The path is the seven steps in order (`STEPS` in `src/task.ts`): install, start the app, run the tests, task 1, 2, 3, submit. There are three ways off it.
 
 | Kind | Example | What happens |
 |---|---|---|
 | Slip | A mistyped command | The terminal answers in its own words and adds a hint line: the closest real command, or the next step's command. Nothing else. |
 | Slip, twice in a row | The next command is wrong too | The strip, the step lit in Progress, a note in the thread, and Ivy. |
 | Blocked | `npm test` or Run tests before install; `npm run dev` before install; Run tests before the app runs; Submit before a test run | The action does not happen. The strip names the step that is missing. |
-| Warned | Code changed before the first test run; Submit with tickets still open | Allowed. The strip (or the Submit dialog, which lists the open tickets and makes Keep working the main button) says so. |
+| Warned | Code changed before the first test run; Submit with tasks still open | Allowed. The strip (or the Submit dialog, which lists the open tasks and makes Keep working the main button) says so. |
 
 What the candidate gets, the same four things each time:
 
@@ -352,13 +371,13 @@ The strip goes away when the missing step is done.
 | Install | Types `npm instal`, then `npm run install` | The hint after the first; after the second the strip, the step lit in Progress, the note and Ivy. Then Show me, and the real command runs. |
 | Start the app | Presses Run tests | Stopped: "Start the app first". Then Show me. |
 | Run the tests | Presses Submit | Stopped: "Run the tests first". Then the strip's Run tests. |
-| Ticket 2 | Presses Submit with two tickets open | The dialog lists them, Ivy says so, and the candidate presses Keep working. |
+| Task 2 | Presses Submit with two tasks open | The dialog lists them, Ivy says so, and the candidate presses Keep working. |
 
 The bar has a switch for this, third from the left (two arrows): on, the candidate goes wrong first; off, they stay on the path. It is on to begin with and stays as set. Next's tooltip says which it will be ("Install, after two wrong commands"). Changing code before the first test run is not in the played flow; it can be tried by hand. The recorded `?demo` run stays on the path.
 
 Where it lives: the workspace reports a `Slip` through `onOffPath` and shows what the session passes as `guard` (`src/Workspace.tsx`); the session decides when (`offPath`, `backOnPath` in `src/Session.tsx`); what a notice says and how it looks is in `src/OffPath.tsx` (`guardFor`, `PATH_SAY`, `GuardStrip`, `GuardBell`), so Storybook shows the same strip and bell the session does. Run tests and Submit used to be greyed out with no reason while a step was missing; they can now be pressed, and say which step.
 
-My choices, not from the review: running the tests is blocked until the app has been started (the steps put seeing the app first); a slip is only spoken about the second time; Submit with open tickets is allowed.
+My choices, not from the review: running the tests is blocked until the app has been started (the steps put seeing the app first); a slip is only spoken about the second time; Submit with open tasks is allowed.
 
 ## Storybook (v74, screens in v76, the whole UI in v77)
 
@@ -375,15 +394,15 @@ npm run build-storybook  # static site in storybook-static/ (not committed)
   - Tessera Chat: Bubble, a short thread, and Ivy's line typed as she speaks (v75).
   - Tessera Real-Time: Video Tile (camera on and off, speaking, muted, hand raised, Ivy voice only, three sizes), Name Tag, Timer, Page Header, Push Pane Header.
   - Candidate app: the call's controls row and the device settings (it lists this computer's real devices and asks for the microphone).
-  - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, ticket 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
+  - Candidate app, Screens (v76): the session at every step of its flow, 17 stories: Lobby, the call (Ivy greets, the first question), README walkthrough, workspace walkthrough, the task (workspace opens, dependencies installed, app running, first test run, task 1, 2 and 3 fixed), closing questions, Submitted, the Leave and Submit dialogs, and the page shown on a phone. Each one is the real session opened at that step (`<Session from={n} />`), so it goes on from there: Ivy speaks with her sound off and the candidate can act. The browser asks for the camera and microphone.
   - Candidate app, Brief walkthrough (v80), 10 stories: the real session at seven points of the walkthrough (each presses Got it that many times, so the later ones take up to a minute to arrive), the README with a part in focus, and the map while it fills.
-  - Candidate app, Project map (v79), 13 stories: the map at each point of the task, tests passed out of order, sent back to an item or a ticket, and in the app.
+  - Candidate app, Project map (v79), 13 stories: the map at each point of the task, tests passed out of order, sent back to an item or a task, and in the app.
   - Candidate app, Off the path (v78, v99), 31 stories, from the whole to the parts to the real thing: How it works (the path and one row per notice, with the real strip and Ivy's line); the parts alone (the strip for every notice, the bell showing and waiting, Progress pointing at a step); the notice standing on the workspace without the session (stopped, noted, strip closed, Show me); every case in the real session (the 10 from the table above, then the strip closed, the bell bringing it back, trying again, and back on the path); and the moments the presenter's bar plays (each one presses v and Next, and one has the switch off). The played ones take up to 45 seconds.
   - Candidate app, Workspace (v77), 44 stories: the real workspace on its own (`Desk` in `src/stories/desk.tsx`). Editor (README as a page and as markdown, a code file, go to symbol, who wrote the line, two files side by side, a read-only file); files (tree, a new file being named, menus on a file and a folder, outline, changes, history, pane hidden, find a file, search in files); tabs (new tab page, more than fit, the More menu); terminal (ready, help, tests before install, npm install, npm run dev, git status, a wrong command, a second terminal); preview (running, not started, nothing installed, phone width, code that does not compile); Tests tab and Problems; the bottom bar (locked, with Leave); the walkthrough with parts blurred.
   - Candidate app, Chat and call (v77), 7 stories: Ivy is listening, the candidate muted, hand raised, camera off with Ivy asking for it, the Settings dialog, the chat hidden, the presenter's bar.
   - Candidate app, Set-up (v82, v83, v86), 29 stories, among them the blocked pictures for all five browsers, the split layout at each step and the S switch: every point of Ivy's set-up (welcome, sound and its setting, the microphone asked, blocked, missing, listening and not heard, the camera asked, blocked and on, all set), and five at phone width.
   - Candidate app, Ivy and the end page (v77, Ivy as an agent in v81), 6 stories: her mark in its three states and four sizes, her line in the thread while she speaks, and the end page with every test passing, some passing, and never run.
-  - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, ticket failing, ticket passes with Proceed, code changed since the run, all tickets pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
+  - Candidate app, Tests, README and Preview (v76): the Tests tab in eight states (before install, not run, a run in progress, task failing, task passes with Proceed, code changed since the run, all tasks pass, code does not compile), the README as the candidate reads it, and the running app in the Preview.
 - How the stories reach a state: the ones that show a pane, a menu or a typed command press the same controls a candidate would, through a play function (`act` in `src/stories/desk.tsx`: click, right click, a click on a line of code, typing, keys, waits). A control a story cannot find is written to `window.__missing`, which the headless check reads.
 - Not in it: the dark mode of each story was not looked at one by one, and the states that need a real fault (connection lost, a camera the browser refuses) have no story. The stories are for this prototype; moving components into Talview's shared Tessera Storybook is a separate step.
 

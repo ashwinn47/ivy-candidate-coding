@@ -13,14 +13,14 @@ export type Guard = { kind: GuardKind; level: 'blocked' | 'warned'; step: StepId
 // The command that does a step, where a step is one command.
 export const STEP_CMD: Partial<Record<StepId, string>> = { install: 'npm install', dev: 'npm run dev', test: 'npm test' }
 
-// What Ivy says, once per kind. Submit with tickets open has no strip (its dialog says it), only her line.
+// What Ivy says, once per kind. Submit with tasks open has no strip (its dialog says it), only her line.
 export const PATH_SAY: Record<GuardKind | 'submit-open', string> = {
   'needs-install': `Hold on, ${CANDIDATE.first}. The dependencies are not installed yet. Run npm install in the terminal first.`,
   'needs-dev': 'One step before that. Start the app with npm run dev and look at it in the Preview. The tests come next.',
-  'needs-run': 'Run the tests once before you submit. They show which tickets are done.',
+  'needs-run': 'Run the tests once before you submit. They show which tasks are done.',
   unknown: 'That command is not part of this project. The three you need are in the README: npm install, npm run dev and npm test.',
-  'edit-early': 'Before you change the code, run the tests. The ones that fail describe the tickets.',
-  'submit-open': 'Some tickets are still open. You can keep working, or submit as it is.',
+  'edit-early': 'Before you change the code, run the tests. The ones that fail describe the tasks.',
+  'submit-open': 'Some tasks are still open. You can keep working, or submit as it is.',
 }
 
 // The notice for a kind. `next` is the first step not done yet: a wrong command points back at it.

@@ -61,9 +61,9 @@ export const HowItWorks: Story = {
         )
       })}
       <div data-kind="submit-open" className={ROW}>
-        <span className="t-p2">Submit, with tickets still open</span>
+        <span className="t-p2">Submit, with tasks still open</span>
         <span className="t-p2 font-medium">Asks first</span>
-        <span className="t-p2">A dialog lists the open tickets: Keep working, or Submit anyway</span>
+        <span className="t-p2">A dialog lists the open tasks: Keep working, or Submit anyway</span>
         <span className="t-p3">{PATH_SAY['submit-open']}</span>
       </div>
     </div>
@@ -128,18 +128,20 @@ const type = (cmd: string): Step[] => [{ click: TAB }, { into: TERM, type: `${cm
 export const Slip = at('Slip: one wrong command', 5, ...type('npm instal'))
 // The next command is wrong too: now the strip, the step in Progress, and Ivy.
 export const SlipTwice = at('Slip twice: the strip and Ivy', 5, ...type('npm instal'), { wait: 400 }, ...type('npm run biuld'))
-export const ShowMe = at('Show me: the command put on the prompt', 5, ...type('npm instal'), { wait: 400 }, ...type('npm run biuld'), { wait: 600 }, { click: '[data-act="back-on-path"]' })
+export const ShowMe = at("Show me: Ivy's pointer types the command, you press Enter", 5, ...type('npm instal'), { wait: 400 }, ...type('npm run biuld'), { wait: 600 }, { click: '[data-act="back-on-path"]' })
 
 // Blocked: the action needs an earlier step, so it does not happen.
 export const TestsBeforeInstall = at('Blocked: npm test before install', 5, ...type('npm test'))
 export const RunBeforeInstall = at('Blocked: Run tests before install', 5, { click: '[data-act="run"]' })
 export const DevBeforeInstall = at('Blocked: npm run dev before install', 5, ...type('npm run dev'))
+// The strip's Run tests: her pointer goes to the button and presses it, then the tests run.
+export const RunByIvy = at("Run tests from the strip: Ivy's pointer presses it", 7, { click: '[data-act="submit"]' }, { wait: 800 }, { click: '[data-act="back-on-path"]' })
 export const RunBeforeApp = at('Blocked: Run tests before the app runs', 6, { click: '[data-act="run"]' })
 export const SubmitBeforeRun = at('Blocked: Submit before a test run', 7, { click: '[data-act="submit"]' })
 
 // Warned: allowed, and said.
 export const EditBeforeRun = at('Warned: code changed before the first run', 7, { click: '[data-act="tab:src/App.jsx"]' }, { line: 'export default function App' }, { wait: 500, code: ' // note' })
-export const SubmitOpenTickets = at('Warned: Submit with tickets still open', 9, { click: '[data-act="submit"]' })
+export const SubmitOpenTasks = at('Warned: Submit with tasks still open', 9, { click: '[data-act="submit"]' })
 
 // Closing the strip does not lose the notice.
 const CLOSE: Step = { click: '[data-act="guard-close"] button' }
@@ -147,7 +149,7 @@ export const Closed = at('Closed: the bell waits, the step stays lit', 5, ...typ
 export const BellBack = at('Closed: the bell brings the strip back', 5, ...type('npm test'), { wait: 600 }, CLOSE, { wait: 600 }, { click: '[data-guard-bell="waiting"]' })
 export const TryAgain = at('Closed: trying again brings it back too', 5, ...type('npm test'), { wait: 600 }, CLOSE, { wait: 600 }, ...type('npm test'))
 // Back on the path: Show me, run the command, and the notice goes when the step is done.
-export const BackOnPath = at('Back on the path: the notice goes', 5, ...type('npm test'), { wait: 600 }, { click: '[data-act="back-on-path"]' }, { wait: 600 }, { into: TERM, type: '{Enter}' })
+export const BackOnPath = at('Back on the path: the notice goes', 5, ...type('npm test'), { wait: 600 }, { click: '[data-act="back-on-path"]' }, { wait: 6500 }, { into: TERM, type: '{Enter}' })
 
 // Played by the presenter's bar (v, then Next): the candidate goes wrong first and comes back by the strip.
 // The bar and its off-path switch keep their setting between stories, so each story puts them where it needs them.
@@ -171,5 +173,5 @@ const played = (name: string, from: number, detours = true): Story => ({
 export const PlayedInstall = played('Played: install, after two wrong commands', 5)
 export const PlayedDev = played('Played: start the app, after Run tests too early', 6)
 export const PlayedRun = played('Played: run the tests, after Submit too early', 7)
-export const PlayedTickets = played('Played: ticket 2, after Submit with tickets open', 9)
+export const PlayedTasks = played('Played: task 2, after Submit with tasks open', 9)
 export const PlayedStraight = played('Played with the switch off: straight down the path', 5, false)

@@ -44,5 +44,5 @@ export const LeaveTheSession: Story = {
 
 export const SubmitYourWork: Story = {
   name: 'Submit your work',
-  render: () => <Demo title="Submit your work?" body="5 of 8 tests pass, 2 of 3 tickets done. This is your answer. After submitting you cannot edit the code." confirm="Submit" />,
+  render: () => <Demo title="Submit your work?" body="5 of 8 tests pass, 2 of 3 tasks done. This is your answer. After submitting you cannot edit the code." confirm="Submit" />,
 }

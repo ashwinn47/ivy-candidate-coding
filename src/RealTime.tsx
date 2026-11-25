@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Fa } from './tessera'
+import { Fa, type FaName } from './tessera'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
 // microphone glyphs from the lobby design instead, shown white at 14: solid when on, slashed when muted.
@@ -127,14 +127,46 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
 // Push Pane Header: 8 left, 4 right, a hairline under it. Title in H5, an optional gray chip 8 after it, actions at
 // the right end 4 apart (four at most). The library draws it 44 high; here its height follows the header beside
 // it (`height`), so the two hairlines meet in one line, and it eases between heights when the neighbour changes.
-export function PushPaneHeader({ title, chip, actions, height = 44, className = '' }: { title: string; chip?: string; actions?: ReactNode; height?: number; className?: string }) {
+export function PushPaneHeader({ title, icon, chip, actions, height = 44, quiet = false, className = '' }: { title: string; icon?: ReactNode; chip?: string; actions?: ReactNode; height?: number; quiet?: boolean; className?: string }) {
+  // `quiet`: the pane is not in yet. Its title and its hairline are held back; its actions are there.
   return (
-    <div className={`flex shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] pl-2 pr-1 transition-[height] duration-300 ease-out ${className}`} style={{ height }}>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div className={`flex shrink-0 items-center gap-1 border-b bg-[var(--tsr-bg-surface)] pl-3 pr-1 transition-[height,border-color] duration-300 ease-out ${quiet ? 'border-transparent' : 'border-[var(--tsr-border-subtle)]'} ${className}`} style={{ height }}>
+      <div data-pane-title className={`flex min-w-0 flex-1 items-center gap-2 transition-opacity duration-300 ${quiet ? 'invisible opacity-0' : ''}`}>
+        {icon}
         <span className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]">{title}</span>
         {chip && <span className="t-l2 inline-flex shrink-0 items-start rounded-2xl bg-[var(--tsr-gray-fill)] px-2 py-0.5 text-[var(--tsr-gray-text)]">{chip}</span>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+    </div>
+  )
+}
+
+// The call-out: the candidate's own tile and the call's controls as one object, the way a proctored session shows
+// the test taker their picture. It is 12 in from the pane's edges; inside, 8 around the tile (which comes out at
+// Tessera's S tile, 284 by 172, in a 328 pane) and the controls in a row shaped like the Dock (52 high, 8 around).
+// `notice` is the line over the top of the picture where the session says something about the picture or the sound: a camera
+// that is off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
+export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
+export function CallOut({ tile, controls, notice, className = '', ...rest }: { tile: ReactNode; controls?: ReactNode; notice?: CallNotice | null; className?: string } & Record<`data-${string}`, string | undefined>) {
+  return (
+    <div data-callout={notice ? notice.tone : 'calm'} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'} ${className}`} {...rest}>
+      {/* The notice lies over the top of the picture, so the tile and the controls never move when it comes. */}
+      <div className="relative p-2 pb-0">
+        {tile}
+        {notice && (
+          <p data-callout-notice role="status" className={`absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg px-2 py-1.5 t-p3 shadow-sm ${notice.tone === 'error' ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-warning-strong)]'}`}>
+            <Fa name={notice.icon} size={13} className="shrink-0" />
+            <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice.text}</span>
+          </p>
+        )}
+      </div>
+      {controls ? (
+        <div data-call-controls data-spot="controls" className="flex h-13 items-center justify-between p-2">
+          {controls}
+        </div>
+      ) : (
+        <div className="h-2" />
+      )}
     </div>
   )
 }

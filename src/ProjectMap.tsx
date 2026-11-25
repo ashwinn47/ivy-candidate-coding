@@ -9,15 +9,19 @@ import type { MapGroup } from './task'
 // `wanted` is where an off-path notice sends the candidate back to: an item, or a group (its item in progress).
 // While Ivy walks through the brief the map fills a group at a time: `fresh` is the group that has just landed,
 // which comes in with a short fade and is the one open.
+// `marks` are the items that will not be done: `skipped` (the candidate went past it) and `na` (it no longer
+// applies, such as moving on to a task that was never opened). Neither counts as done; both count as settled.
 // `folded` leaves only the grey line at the top (the whole task in one line); a click on that line folds the map
 // down to it or opens it again (`onFold`). Without `onFold` the line is not a control.
-export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; wanted?: string | null; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string } & Record<`data-${string}`, string | undefined>) {
+export type MapMark = 'skipped' | 'na'
+export function ProjectMap({ map, done, marks = {}, wanted, fresh, folded = false, onFold, className = '', ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
-  const groupDone = (g: MapGroup) => g.items.every((it) => done[it.id])
-  // The group in hand: the first one with something left. With everything done there is none.
+  const settled = (id: string) => !!done[id] || !!marks[id]
+  const groupDone = (g: MapGroup) => g.items.every((it) => settled(it.id))
+  // The group in hand: the first one with something left. With everything settled there is none.
   const current = map.find((g) => !groupDone(g)) ?? null
-  const nowOf = (g: MapGroup) => g.items.find((it) => !done[it.id])?.id
+  const nowOf = (g: MapGroup) => g.items.find((it) => !settled(it.id))?.id
   const wantedGroup = wanted ? (map.find((g) => g.id === wanted || g.items.some((it) => it.id === wanted)) ?? null) : null
   const wantedItem = wanted && wantedGroup ? (wantedGroup.id === wanted ? nowOf(wantedGroup) : wanted) : null
   // What the candidate opened or closed by hand; it is forgotten when the work moves to another group.
@@ -29,7 +33,7 @@ export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, c
     <div data-map {...(folded ? { 'data-folded': '' } : {})} className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
       {/* The whole task in one line: a piece per group, filled as far as that group has got. The line is also the
           handle: a click folds the map down to it, another opens the map again. */}
-      <Bar onFold={onFold} folded={folded}>
+      <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
         <span className="font-medium">Progress</span>
         <span className="flex min-w-0 flex-1 items-center gap-0.5" aria-hidden>
           {map.map((g) => {
@@ -41,9 +45,6 @@ export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, c
             )
           })}
         </span>
-        <span data-map-count className="shrink-0 tabular text-[var(--tsr-text-body)]">
-          {all.length > 0 && `${count} of ${all.length}`}
-        </span>
       </Bar>
       {!folded && (
       <ol className="min-h-0 flex-1 overflow-auto">
@@ -53,39 +54,33 @@ export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, c
           const open = isOpen(g)
           const got = g.items.filter((it) => done[it.id]).length
           const now = nowOf(g)
+          const whole = finished && got === g.items.length
           return (
-            <li key={g.id} data-group={g.id} data-state={finished ? 'done' : here ? 'now' : 'ahead'} className={`border-t border-[var(--tsr-border-subtle)] first:border-t-0 ${g.id === fresh ? 'map-land' : ''}`}>
+            <li key={g.id} data-group={g.id} data-state={finished ? 'done' : here ? 'now' : 'ahead'} data-part={`${got}/${g.items.length}`} className={`border-t border-[var(--tsr-border-subtle)] first:border-t-0 ${g.id === fresh ? 'map-land' : ''}`}>
               <button type="button" aria-expanded={open} onClick={() => setPicked((p) => ({ ...p, [g.id]: !open }))} className="flex h-8 w-full items-center gap-2 px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)]">
-                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full t-p4 ${finished ? 'bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]' : here ? 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)]' : 'bg-[var(--tsr-bg-elevated)] text-[var(--tsr-text-body)]'}`}>
-                  {finished ? <Fa name="o-check" size={10} /> : gi + 1}
-                </span>
+                {/* How far the group has got, as a ring that fills: no count beside it. Whole: a tick. */}
+                <Donut part={got / g.items.length} whole={whole} label={`${got} of ${g.items.length} done`} />
                 <span className={`min-w-0 flex-1 truncate ${here ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`} title={g.title}>
                   {g.title}
                 </span>
-                {/* How far the group has got, while it is not finished. */}
-                {!finished && (got > 0 || here) && (
-                  <span className={`shrink-0 tabular ${here ? 'text-[var(--tsr-interactive-link)]' : 'text-[var(--tsr-text-subtle)]'}`}>
-                    {got}/{g.items.length}
-                  </span>
-                )}
               </button>
               {open && (
                 <ol className="pb-1.5">
                   {g.items.map((it, ii) => {
                     const isDone = !!done[it.id]
-                    const doing = !isDone && it.id === now && here
-                    const want = !isDone && it.id === wantedItem
+                    const mark = isDone ? null : (marks[it.id] ?? null)
+                    const doing = !isDone && !mark && it.id === now && here
+                    const want = !isDone && !mark && it.id === wantedItem
+                    const state: ItemState = isDone ? 'done' : mark ? mark : want ? 'wanted' : doing ? 'now' : 'todo'
                     return (
-                      <li key={it.id} data-item={it.id} data-state={isDone ? 'done' : doing ? 'now' : 'todo'} {...(want ? { 'data-wanted': '' } : {})} className={`flex min-h-7 items-center gap-2 py-1 pl-4 pr-3 t-p3 ${want ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
+                      <li key={it.id} data-item={it.id} data-state={isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'} {...(want ? { 'data-wanted': '' } : {})} className={`flex min-h-7 items-center gap-2 py-1 pl-4 pr-3 t-p3 ${want ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
                         <span className="tabular w-6 shrink-0 text-right text-[var(--tsr-text-subtle)]">
                           {gi + 1}.{ii + 1}
                         </span>
-                        {/* Done: a tick. In progress: a ring with its centre filled. To do: an empty ring. */}
-                        <span aria-hidden className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full ${isDone ? 'text-[var(--tsr-success-strong)]' : want ? 'border-[1.5px] border-[var(--tsr-warning-strong)]' : doing ? 'border-[1.5px] border-[var(--tsr-interactive-primary)]' : 'border-[1.5px] border-[var(--tsr-border-primary)]'}`}>
-                          {isDone ? <Fa name="o-check" size={12} /> : doing && !want ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--tsr-interactive-primary)]" /> : null}
-                        </span>
-                        <span className={`min-w-0 flex-1 ${isDone ? 'text-[var(--tsr-text-subtle)]' : doing || want ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`}>{it.title}</span>
+                        <Status state={state} />
+                        <span className={`min-w-0 flex-1 ${isDone || mark ? 'text-[var(--tsr-text-subtle)]' : doing || want ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'} ${mark === 'na' ? 'line-through' : ''}`}>{it.title}</span>
                         {want && <span className="shrink-0 font-medium text-[var(--tsr-warning-emphasis)]">Do this first</span>}
+                        {mark && <span className="shrink-0 text-[var(--tsr-text-subtle)]">{mark === 'skipped' ? 'Skipped' : 'Not needed'}</span>}
                       </li>
                     )
                   })}
@@ -101,12 +96,54 @@ export function ProjectMap({ map, done, wanted, fresh, folded = false, onFold, c
 }
 
 // The grey line at the top of the map. With `onFold` it is a button that folds the map and opens it.
-function Bar({ onFold, folded, children }: { onFold?: (folded: boolean) => void; folded: boolean; children: ReactNode }) {
+function Bar({ onFold, folded, label, children }: { onFold?: (folded: boolean) => void; folded: boolean; label: string; children: ReactNode }) {
   const cls = 'flex h-9 w-full shrink-0 items-center gap-2 bg-[var(--tsr-bg-elevated)] px-3 text-left t-p3'
-  if (!onFold) return <div className={cls}>{children}</div>
+  if (!onFold) return <div aria-label={label} className={cls}>{children}</div>
   return (
-    <button type="button" data-map-bar aria-expanded={!folded} title={folded ? 'Show progress' : 'Hide progress'} onClick={() => onFold(!folded)} className={`${cls} t-focus transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]`}>
+    <button type="button" data-map-bar aria-expanded={!folded} aria-label={label} title={folded ? 'Show progress' : 'Hide progress'} onClick={() => onFold(!folded)} className={`${cls} t-focus transition-colors duration-150 hover:bg-[var(--tsr-border-subtle)]`}>
       {children}
     </button>
+  )
+}
+
+// An item's state as a mark, 14 across. None of them is a ring with a dot in it, which reads as a radio button.
+// Done: a green tick. In progress: a disc half filled, in the yellow of "in hand". To do: a dashed ring.
+// Asked for by an off-path notice: the same ring in the warning colour. Skipped: two arrows going past, grey.
+// Not applicable: a dash, grey.
+type ItemState = 'done' | 'now' | 'todo' | 'wanted' | MapMark
+const STATE_SAYS: Record<ItemState, string> = { done: 'Done', now: 'In progress', todo: 'To do', wanted: 'Do this first', skipped: 'Skipped', na: 'Not needed' }
+function Status({ state }: { state: ItemState }) {
+  return (
+    <svg data-status={state} role="img" aria-label={STATE_SAYS[state]} width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
+      {state === 'done' && <path d="M2.5 7.4l3 3 6-6.6" stroke="var(--tsr-success-strong)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />}
+      {state === 'now' && (
+        <>
+          <circle cx="7" cy="7" r="5.75" stroke="var(--tsr-yellow-text)" strokeWidth="1.5" />
+          <path d="M7 3.5a3.5 3.5 0 0 1 0 7z" fill="var(--tsr-yellow-text)" />
+        </>
+      )}
+      {(state === 'todo' || state === 'wanted') && <circle cx="7" cy="7" r="5.75" stroke={state === 'wanted' ? 'var(--tsr-warning-strong)' : 'var(--tsr-border-primary)'} strokeWidth="1.5" strokeDasharray={state === 'wanted' ? undefined : '2.4 2.1'} />}
+      {state === 'skipped' && <path d="M2.5 3.5L6 7l-3.5 3.5M7.5 3.5L11 7l-3.5 3.5" stroke="var(--tsr-text-subtle)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />}
+      {state === 'na' && <path d="M3.5 7h7" stroke="var(--tsr-text-subtle)" strokeWidth="1.5" strokeLinecap="round" />}
+    </svg>
+  )
+}
+
+// How much of a group is done, as a ring that fills clockwise from the top: nothing, a part, or all of it (then a
+// tick on green). It stands in place of a count.
+function Donut({ part, whole, label }: { part: number; whole: boolean; label: string }) {
+  const r = 6
+  const round = 2 * Math.PI * r
+  if (whole)
+    return (
+      <span data-donut="whole" role="img" aria-label={label} className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]">
+        <Fa name="o-check" size={10} />
+      </span>
+    )
+  return (
+    <svg data-donut={part > 0 ? 'part' : 'none'} role="img" aria-label={label} width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 -rotate-90">
+      <circle cx="8" cy="8" r={r} stroke="var(--tsr-border-primary)" strokeWidth="3" />
+      {part > 0 && <circle cx="8" cy="8" r={r} stroke="var(--tsr-success-strong)" strokeWidth="3" strokeDasharray={`${round * part} ${round}`} className="transition-[stroke-dasharray] duration-300" />}
+    </svg>
   )
 }

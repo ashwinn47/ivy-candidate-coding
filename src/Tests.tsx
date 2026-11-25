@@ -6,7 +6,7 @@ import { counted, coverage, plan, taskPass, RUN_MS, type RunStep } from './testr
 // The Tests tab: a console the candidate cannot type in. Run tests starts the preset script; the steps come up one
 // after another with their output, each ends in a check or a cross, and they fold like the steps of a CI job.
 // Run tests and Submit are in the bar along the bottom of the workspace, with the session's other actions. When
-// the ticket in hand passes, the next one opens from here.
+// the task in hand passes, the next one opens from here.
 // `result` is empty for the first moments of a run, while the tests execute behind the first steps.
 export type Running = { at: number; result: RunResult | null; taskAt: number }
 type Props = {
@@ -68,7 +68,7 @@ export function TestsPane({ running, last, taskAt, stale, installed, onProceed }
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[var(--tsr-bg-muted)] text-center">
           <Fa name="o-beaker" size={28} className="text-[var(--tsr-text-subtle)]" />
           <div className="t-p1 font-medium">No run yet</div>
-          <div className="t-p2 text-[var(--tsr-text-body)]">{installed ? 'Run tests, in the bar below, checks each ticket and shows every step here.' : <>Run <code className="mono rounded bg-[var(--tsr-bg-elevated)] px-1">npm install</code> in the Terminal first.</>}</div>
+          <div className="t-p2 text-[var(--tsr-text-body)]">{installed ? 'Run tests, in the bar below, checks each task and shows every step here.' : <>Run <code className="mono rounded bg-[var(--tsr-bg-elevated)] px-1">npm install</code> in the Terminal first.</>}</div>
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-3">
@@ -89,15 +89,15 @@ export function TestsPane({ running, last, taskAt, stale, installed, onProceed }
               <Fa name="o-check-circle" size={16} className="shrink-0 text-[var(--tsr-success-strong)]" />
               {canProceed ? (
                 <>
-                  <span><span className="font-medium">Ticket {taskAt + 1} passes.</span> Ticket {taskAt + 2} opens next: {TASKS[taskAt + 1].title}.</span>
+                  <span><span className="font-medium">Task {taskAt + 1} passes.</span> Task {taskAt + 2} opens next: {TASKS[taskAt + 1].title}.</span>
                   <span className="ml-auto flex shrink-0">
-                    <TsrButton type="primary" data-act="proceed" iconRight="o-arrow-right" onClick={onProceed}>
-                      Proceed to ticket {taskAt + 2}
+                    <TsrButton type="primary" data-act="proceed" data-attend="" iconRight="o-arrow-right" onClick={onProceed}>
+                      Proceed to task {taskAt + 2}
                     </TsrButton>
                   </span>
                 </>
               ) : (
-                <span><span className="font-medium">All three tickets pass.</span> Ticket 4 and a test of your own are in the README, if time allows. Submit when you are ready.</span>
+                <span><span className="font-medium">All three tasks pass.</span> Task 4 and a test of your own are in the README, if time allows. Submit when you are ready.</span>
               )}
             </div>
           )}

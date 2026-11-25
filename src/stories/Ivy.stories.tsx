@@ -66,7 +66,7 @@ export const InThread: Story = {
               {speaking && <VoiceBars on className="h-3! self-center" />}
             </span>
             <TsrBubble from="recipient">
-              <span className={speaking ? 'caret' : ''}>{speaking ? 'Search works; ticket one' : 'Some tests fail on purpose; they describe the tickets.'}</span>
+              <span className={speaking ? 'caret' : ''}>{speaking ? 'Search works; task one' : 'Some tests fail on purpose; they describe the tasks.'}</span>
             </TsrBubble>
           </span>
         </div>

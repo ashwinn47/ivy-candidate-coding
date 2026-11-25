@@ -8,7 +8,7 @@ import { GuardBell, GuardStrip, guardFor, type GuardKind } from '../OffPath'
 import { DEMO_EDITS, DEMO_FILE, PROJECT_MAP, STARTER, STEPS, TASKS, type File, type RunResult } from '../task'
 
 // The workspace on its own, without the session around it: the stories drive it the way the session does.
-// `fixed` is how many tickets are already fixed in the code, `broken` puts a syntax error in App.jsx.
+// `fixed` is how many tasks are already fixed in the code, `broken` puts a syntax error in App.jsx.
 export const startFiles = (fixed = 0, broken = false): File[] => {
   let code = STARTER.find((f) => f.name === DEMO_FILE)!.value
   for (const edits of DEMO_EDITS.slice(0, fixed)) for (const e of edits) code = code.replace(e.find, () => e.replace)
@@ -16,7 +16,7 @@ export const startFiles = (fixed = 0, broken = false): File[] => {
   return STARTER.map((f) => (f.name === DEMO_FILE ? { ...f, value: code } : f))
 }
 
-// A finished run with the first `fixed` tickets passing.
+// A finished run with the first `fixed` tasks passing.
 export const runResult = (fixed: number): RunResult => ({
   tests: [
     { name: 'shows every book on load', group: 'Baseline', pass: true },

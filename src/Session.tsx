@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Fa, TsrBubble, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
-import { IvyMark, Spoken, VoiceBars } from './Ivy'
-import { ProjectMap } from './ProjectMap'
+import { IvyMark, Spoken } from './Ivy'
+import { ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
+import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP } from './RealTime'
+import { CallOut, LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -33,7 +34,7 @@ const GREET = `Good, ${CANDIDATE.first}. This is your coding assessment with ${C
 const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
-const TO_CODING = 'Now to the coding part. It is one small project with three tickets.'
+const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
 // What the candidate would say about themselves; the demo and the flow control use it.
 const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
 // What Ivy says off script: when the candidate's camera has been off for a while.
@@ -43,13 +44,13 @@ const CAMERA_THANKS = 'Thank you. Let us continue.'
 // candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
 // what was read in the middle of the screen becomes the checklist on the right.
 const BRIEF: { sections: string[]; say: string; group?: string }[] = [
-  { sections: ['top'], say: 'This is the brief: a small React app that lists books, and a few tickets to work on.' },
+  { sections: ['top'], say: 'This is the brief: a small React app that lists books, and a few tasks to work on.' },
   { sections: ['getting-started'], say: 'First you get it running: install, start the app, then run the tests. Some tests fail on purpose.', group: 'setup' },
-  { sections: ['ground-rules'], say: 'A few ground rules. Think out loud, and take the tickets in order.' },
-  { sections: ['ticket-1'], say: 'Ticket one is a bug. Searching for dune in lower case finds nothing.', group: 't1' },
-  { sections: ['ticket-2'], say: 'Ticket two is a bug as well. The star does nothing, and the count never changes.', group: 't2' },
-  { sections: ['ticket-3'], say: 'Ticket three is a feature: a dropdown that sorts the list.', group: 't3' },
-  { sections: ['ticket-4', 'tests'], say: 'If there is time left, ticket four and a test of your own. Then you hand in.', group: 'finish' },
+  { sections: ['ground-rules'], say: 'A few ground rules. Think out loud, and take the tasks in order.' },
+  { sections: ['task-1'], say: 'Task one is a bug. Searching for dune in lower case finds nothing.', group: 't1' },
+  { sections: ['task-2'], say: 'Task two is a bug as well. The star does nothing, and the count never changes.', group: 't2' },
+  { sections: ['task-3'], say: 'Task three is a feature: a dropdown that sorts the list.', group: 't3' },
+  { sections: ['task-4', 'tests'], say: 'If there is time left, task four and a test of your own. Then you hand in.', group: 'finish' },
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
 const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
@@ -114,7 +115,7 @@ let offPathOn = true
 // The session can open at any step of the flow (see FLOW): the state a candidate would have reached by then
 // is put in place. The flow control's Previous uses it, and so do `?at=task` and `?at=wrap`.
 const filesAt = (step: number): File[] => {
-  // Tickets fixed before this step: ticket 1 by step 9, ticket 2 by step 10, all three from step 11 on.
+  // Tasks fixed before this step: task 1 by step 9, task 2 by step 10, all three from step 11 on.
   const fixed = Math.max(0, Math.min(step - 8, TASKS.length))
   let code = STARTER.find((f) => f.name === DEMO_FILE)!.value
   for (const edits of DEMO_EDITS.slice(0, fixed)) for (const e of edits) code = code.replace(e.find, () => e.replace)
@@ -164,7 +165,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [fed, setFed] = useState(false)
   const [submitted, setSubmitted] = useState(start >= 12)
   const [confirm, setConfirm] = useState(false)
-  // For the project map: the candidate has had the running app in front of them, and the tickets a test run was made on.
+  // For the project map: the candidate has had the running app in front of them, and the tasks a test run was made on.
   const [previewSeen, setPreviewSeen] = useState(start >= 8)
   const [ranFor, setRanFor] = useState<Set<number>>(new Set())
   // The steps are one line of progress; the list opens on a click.
@@ -239,6 +240,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [mapFresh, setMapFresh] = useState<string | null>(null)
   const [fly, setFly] = useState<{ title: string; n: number; from: { x: number; y: number; w: number }; to: { x: number; y: number; w: number }; go: boolean } | null>(null)
   const briefGo = useRef<(() => void) | null>(null)
+  // Ivy's own pointer: where it is (the element it sits on, followed as the page moves), and the ring that goes
+  // out from it when she presses something. It goes with the part she is talking about, and it is what does the
+  // work when she shows the way back onto the path.
+  const [ivyAt, setIvyAt] = useState<IvyAt | null>(null)
+  const [ivyClick, setIvyClick] = useState(0)
+  const ivyBusy = useRef(false)
+  // With nothing to point at, the pointer stays a moment where it was and then goes.
+  useEffect(() => {
+    if (spot || brief || !ivyAt || ivyBusy.current) return
+    const t = window.setTimeout(() => !ivyBusy.current && setIvyAt(null), 1200)
+    return () => window.clearTimeout(t)
+  }, [spot, brief, ivyAt])
   // The set-up, for the presenter's bar: how to move through it, and what the moves on either side are called.
   const setupCtl = useRef<SetupControl | null>(null)
   const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Sound check', prev: null })
@@ -389,6 +402,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const show = useCallback(async (s: Spot, text: string) => {
     if (s === 'call' || s === 'controls' || s === 'tasks') setChatOpen(true)
     setSpot(s)
+    if (s && !skip.current) setIvyAt({ sel: `[data-spot="${s}"]`, ms: 650 })
     await say(text)
     setSpot(null)
   }, [say])
@@ -461,10 +475,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     }
   }
   const typeCmd = (cmd: string) => played(() => typeRaw(cmd))
-  // The candidate reads the ticket in the README: the file opens, scrolls to the ticket, the pointer follows the text.
-  const readTicket = async (i: number) => {
+  // The candidate reads the task in the README: the file opens, scrolls to the task, the pointer follows the text.
+  const readTask = async (i: number) => {
     await openTab('README.md')
-    const h = Array.from(document.querySelectorAll<HTMLElement>('[data-spot="editor"] h3')).find((el) => el.textContent?.startsWith(`Ticket ${i + 1}`))
+    const h = Array.from(document.querySelectorAll<HTMLElement>('[data-spot="editor"] h3')).find((el) => el.textContent?.startsWith(`Task ${i + 1}`))
     if (!h) return
     h.scrollIntoView({ block: 'start', behavior: 'smooth' })
     await pace(900)
@@ -601,8 +615,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     hand.current?.clear()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // The demo candidate works a ticket straight to the reference fix.
-  const typeTicket = useCallback((i: number) => typeEdits(DEMO_EDITS[i]), [typeEdits])
+  // The demo candidate works a task straight to the reference fix.
+  const typeTask = useCallback((i: number) => typeEdits(DEMO_EDITS[i]), [typeEdits])
 
   // A run: the tests really execute at once, the Tests tab shows the steps running together for a moment, and when the run
   // is done the result counts: the steps update, Ivy checks in and the thread notes the outcome.
@@ -661,7 +675,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const proceed = () => {
     if (taskAt >= TASKS.length - 1 || !taskPass(run, taskAt)) return
     setTaskAt(taskAt + 1)
-    add('event', `Moved on to ticket ${taskAt + 2} · ${TASKS[taskAt + 1].title}`, 'ok')
+    add('event', `Moved on to task ${taskAt + 2} · ${TASKS[taskAt + 1].title}`, 'ok')
     setActive('src/App.jsx')
   }
 
@@ -677,8 +691,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     submit: submitted,
   }
   const doneCount = STEPS.filter((st) => done[st.id]).length
-  // The project map's items, from what the sandbox has seen. A ticket's items count from the moment the candidate
-  // is on that ticket: its tests are locked before, and a run made on an earlier ticket does not show what fails here.
+  // The project map's items, from what the sandbox has seen. A task's items count from the moment the candidate
+  // is on that task: its tests are locked before, and a run made on an earlier task does not show what fails here.
   useEffect(() => {
     if (devRunning && active.startsWith(PREVIEW)) setPreviewSeen(true)
   }, [devRunning, active])
@@ -691,14 +705,26 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     for (const n of t.tests) mapDone[`${t.id}.${n}`] = taskAt >= i && !!run?.tests.find((x) => x.group === t.group && x.name === n)?.pass
     mapDone[`${t.id}.next`] = taskAt > i
   })
+  // What will not be done. The Preview, passed over once the tests have run. And once the work is handed in,
+  // everything still open: skipped where the candidate was, not needed for a task they never opened and for
+  // "move on" where there was no moving on.
+  const mapMarks: Record<string, MapMark> = {}
+  if (run && !previewSeen) mapMarks.preview = 'skipped'
+  if (submitted)
+    PROJECT_MAP.forEach((g) => {
+      const ti = TASKS.findIndex((t) => t.id === g.id)
+      g.items.forEach((it) => {
+        if (!mapDone[it.id]) mapMarks[it.id] = ti > taskAt || it.id.endsWith('.next') ? 'na' : 'skipped'
+      })
+    })
   // Ivy checks in once per finished step, with the next one.
   const NEXT: Partial<Record<StepId, string>> = {
     install: 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.',
-    dev: 'The app is up. Try searching for dune in lower case: nothing shows, and that is ticket one. Run the tests next and see what fails.',
-    test: 'Some tests fail on purpose; they describe the tickets. Start with ticket one, the search, in src, App dot jsx.',
-    t1: 'Search works; ticket one passes. Next is ticket two: the star does nothing and the favorites count never changes.',
-    t2: 'Favorites work. Ticket three is a feature: add a Sort dropdown above the list.',
-    t3: 'All three tickets pass. If you have time, ticket four is in the README, and add a test of your own. Submit from the bar at the bottom when you are ready.',
+    dev: 'The app is up. Try searching for dune in lower case: nothing shows, and that is task one. Run the tests next and see what fails.',
+    test: 'Some tests fail on purpose; they describe the tasks. Start with task one, the search, in src, App dot jsx.',
+    t1: 'Search works; task one passes. Next is task two: the star does nothing and the favorites count never changes.',
+    t2: 'Favorites work. Task three is a feature: add a Sort dropdown above the list.',
+    t3: 'All three tasks pass. If you have time, task four is in the README, and add a test of your own. Submit from the bar at the bottom when you are ready.',
   }
   const spoken = useRef<Set<StepId>>(new Set())
   const checkin = useRef(0)
@@ -823,6 +849,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       for (const stop of BRIEF) {
         if (!on || skip.current) break
         setBrief({ sections: stop.sections, ask: false })
+        setIvyAt({ sel: '[data-section][data-focus]', ms: 650, corner: true })
         await say(stop.say)
         await readIt()
         if (!on) return
@@ -834,6 +861,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
       if (!on) return
       setBrief(null)
+      setIvyAt(null)
       setMapShown(null)
       setMapFresh(null)
       // The chat comes in when she introduces it: here, after the brief, or at the very end (see WALKS).
@@ -894,7 +922,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       const say2 = ['The search compares the title as typed. Lower casing both sides, trimming, and checking the author too.', 'toggleFavorite mutates the array, so React never sees a change. Returning a new array, and removing on the second click.', 'Adding a sort state, a labelled select, and sorting a copy of the visible books.']
       for (let i = 0; i < TASKS.length; i++) {
         add('you', say2[i])
-        await typeTicket(i)
+        await typeTask(i)
         await wait(800)
         if (!on) return
         await doRun()
@@ -903,10 +931,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         if (!on) return
         if (i < TASKS.length - 1) {
           setTaskAt(i + 1)
-          add('event', `Moved on to ticket ${i + 2} · ${TASKS[i + 1].title}`, 'ok')
+          add('event', `Moved on to task ${i + 2} · ${TASKS[i + 1].title}`, 'ok')
         }
       }
-      add('you', 'All three tickets green. Submitting.')
+      add('you', 'All three tasks green. Submitting.')
       await wait(1200)
       if (on) await askSubmit()
       await wait(1600)
@@ -916,7 +944,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       on = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, demo, say, show, typeTicket, doRun, askSubmit, joined])
+  }, [phase, demo, say, show, typeTask, doRun, askSubmit, joined])
 
   useEffect(() => {
     if (phase !== 'wrap' || !joined) return
@@ -931,10 +959,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await listen('No assistant on this one. I read App.jsx against the failing tests, saw the case sensitive includes and the push on state, and wrote the fixes by hand.', 4200)
       if (!on) return
       await say('How did you verify that the result works?')
-      await listen('I ran the tests after each ticket, all twelve pass, and checked the Preview: dune finds Dune, the star fills and the count moves, and each sort option reorders the list while a search is on.', 4800)
+      await listen('I ran the tests after each task, all twelve pass, and checked the Preview: dune finds Dune, the star fills and the count moves, and each sort option reorders the list while a search is on.', 4800)
       if (!on) return
       await say('And what would you improve next, and why?')
-      await listen('Ticket four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
+      await listen('Task four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
       if (!on) return
       await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`)
       if (on) setPhase('done')
@@ -1038,20 +1066,76 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // The strip's action takes the candidate back: the command for the missing step is put on the terminal's
   // prompt for them to run, or the tests run.
+  // Ivy's pointer goes to something and presses it: the ring is drawn first, and what the press does comes after.
+  const ivyPress = async (sel: string) => {
+    if (!document.querySelector(sel)) return false
+    setIvyAt({ sel, ms: 650 })
+    await wait(780)
+    setIvyClick((n) => n + 1)
+    await wait(420)
+    return alive.current
+  }
+  // Show me: Ivy opens the terminal and types the command, a key at a time, and stops there. Running it is the
+  // candidate's: she says to press Enter, and the prompt has the focus.
+  const ivyShow = async (cmd: string) => {
+    if (ivyBusy.current) return
+    ivyBusy.current = true
+    try {
+      await ivyPress(`[data-act="tab:${TERMINAL}"]`)
+      setActive(TERMINAL)
+      hand.current?.typeCmd('')
+      await wait(350)
+      setIvyAt({ sel: `[id="term-${TERMINAL}"]`, ms: 500 })
+      await wait(620)
+      setIvyClick((n) => n + 1)
+      for (let n = 1; n <= cmd.length && alive.current; n++) {
+        hand.current?.typeCmd(cmd.slice(0, n))
+        await wait(60 + Math.random() * 50)
+      }
+      document.getElementById(`term-${TERMINAL}`)?.focus()
+      pathSay.current.push('Press Enter to run it.')
+      nudge()
+      await wait(1600)
+    } finally {
+      ivyBusy.current = false
+      setIvyAt(null)
+    }
+  }
+  // The same for Run tests: her pointer goes to the button and presses it, and then the tests run.
+  const ivyRun = async () => {
+    if (ivyBusy.current) return
+    ivyBusy.current = true
+    try {
+      await ivyPress('[data-act="run"]')
+    } finally {
+      ivyBusy.current = false
+      setIvyAt(null)
+    }
+  }
   const backOnPath = (g: Guard) => {
-    if (g.action?.cmd) {
-      hand.current?.typeCmd(g.action.cmd)
-      window.setTimeout(() => document.getElementById(`term-${TERMINAL}`)?.focus(), 60)
-    } else if (!installed) offPath('needs-install')
+    if (g.action?.cmd) void ivyShow(g.action.cmd)
+    else if (!installed) offPath('needs-install')
     else if (!devRunning) offPath('needs-dev')
-    else void doRun()
+    else void ivyRun().then(() => void (alive.current && doRun()))
+  }
+  // Typed in the chat. While Ivy waits for an answer it is the answer, unless it asks something: then she
+  // answers and goes back to waiting. Any other time she answers when she is free: now, or after the line she
+  // is on. A how-to question opens its help page as well.
+  const sendTyped = (text: string) => {
+    lastActivity.current = Date.now()
+    if (listenResolve.current && !isQuestion(text)) return listenResolve.current(text)
+    add('you', text)
+    const a = ivyAnswer(text)
+    if (a.open && where.current.phase === 'coding' && where.current.started) setActive(a.open)
+    pathSay.current.push(a.say)
+    nudge()
   }
   offPathRef.current = offPath
-  // Submit with tickets open: allowed. The dialog lists them, and Ivy says it the first time.
+  // Submit with tasks open: allowed. The dialog lists them, and Ivy says it the first time.
   sayOpenRef.current = () => {
     if (pathSaid.current.has('submit-open') || demo) return
     pathSaid.current.add('submit-open')
-    add('event', 'Off the path · Noted: Submit opened with tickets still open', 'warn')
+    add('event', 'Off the path · Noted: Submit opened with tasks still open', 'warn')
     pathSay.current.push(PATH_SAY['submit-open'])
     nudge()
   }
@@ -1087,10 +1171,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
   // The presenter's way through the whole session, in the bar that opens on v: one Next button that does the
   // step in front of it, from Join to the end screen. It uses the same commands, edits and answers as the demo.
-  const FLOW = ['Join', 'Greeting', 'About you', 'Brief', 'Walkthrough', 'Install', 'Start the app', 'Run the tests', 'Ticket 1', 'Ticket 2', 'Ticket 3', 'Submit', 'Questions', 'End']
-  // A ticket as a candidate works it, every move on screen: proceed, read the ticket, try the fault in the
+  const FLOW = ['Join', 'Greeting', 'About you', 'Brief', 'Walkthrough', 'Install', 'Start the app', 'Run the tests', 'Task 1', 'Task 2', 'Task 3', 'Submit', 'Questions', 'End']
+  // A task as a candidate works it, every move on screen: proceed, read the task, try the fault in the
   // Preview, change the code, run the tests, read what failed, fix it, run again, and try it in the Preview.
-  const playTicket = async (i: number) => {
+  const playTask = async (i: number) => {
     if (actingRef.current) return
     setActing(true)
     try {
@@ -1099,12 +1183,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         await openTab(TESTS)
         await press(find('[data-act="proceed"]'))
         setTaskAt(i)
-        add('event', `Moved on to ticket ${i + 1} · ${TASKS[i].title}`, 'ok')
+        add('event', `Moved on to task ${i + 1} · ${TASKS[i].title}`, 'ok')
         await pace(900)
       }
       if (detours && i === 1) await submitTooSoon()
       if (!alive.current) return
-      await readTicket(i)
+      await readTask(i)
       if (!alive.current) return
       await tryPreview(i, false)
       if (!alive.current) return
@@ -1132,7 +1216,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setPtr(null)
     }
   }
-  const fixTicket = (i: number) => void playTicket(i)
+  const fixTask = (i: number) => void playTask(i)
   // Off the path, played. With the switch on in the presenter's bar, the candidate goes wrong on the way to each of
   // the first steps, so what the app does about it is on screen: the hint in the terminal, the strip, the step lit
   // in Progress, the note in the thread and Ivy's line. Then they take the strip's own way back.
@@ -1146,10 +1230,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The strip's action, pressed: Show me puts the command on the prompt, and the candidate runs it.
   const takeTheWayBack = async (cmd?: string) => {
     await press(find('[data-act="back-on-path"]'))
-    if (!cmd) return
-    setActive(TERMINAL)
-    hand.current?.typeCmd(cmd)
-    await pace(1200)
+    setPtr(null)
+    if (!cmd) return void (await ivyRun())
+    await ivyShow(cmd)
+    await hearIvy()
     hand.current?.typeCmd('')
     script.current?.(cmd)
   }
@@ -1186,7 +1270,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           hurry.current = false
           await doRunRef.current()
         })
-  // Ticket 2: Submit pressed with tickets still open. It is allowed; the dialog lists them and the candidate
+  // Task 2: Submit pressed with tasks still open. It is allowed; the dialog lists them and the candidate
   // goes back to work.
   const submitTooSoon = async () => {
     await press(find('[data-act="submit"]'))
@@ -1255,7 +1339,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (!devRunning) return { at: 6, next: detours ? 'Start the app, after Run tests too early' : 'Start the app', go: () => void playDev() }
       if (!run) return { at: 7, next: detours ? 'Run the tests, after Submit too early' : 'Run the tests', go: () => void playFirstRun() }
       const i = TASKS.findIndex((_t, k) => !taskPass(run, k))
-      if (i >= 0) return { at: 8 + i, next: detours && i === 1 ? 'Fix ticket 2, after Submit with tickets open' : `Fix ticket ${i + 1}`, go: () => (stopSpeaking(), fixTicket(i)) }
+      if (i >= 0) return { at: 8 + i, next: detours && i === 1 ? 'Fix task 2, after Submit with tasks open' : `Fix task ${i + 1}`, go: () => (stopSpeaking(), fixTask(i)) }
       return { at: 11, next: 'Submit', go: () => (stopSpeaking(), void playSubmit()) }
     }
     if (phase === 'wrap') return { at: 12, next: ivy === 'listening' ? 'Answer' : 'Skip to the answer', go: () => (ivy === 'listening' ? listenResolve.current?.(demoAnswerRef.current) : stopSpeaking()) }
@@ -1273,10 +1357,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const back = () => (inSetup ? setupCtl.current?.back() : backTo >= 0 && onBack?.(backTo, startedAt.current))
   const backRef = useRef(back)
   backRef.current = back
-  // Press v: a floating bar to mute Ivy, pause her, and step back and forth through the whole session. Press v
-  // again to hide it. It is the presenter's, not the candidate's: dark glass, icons only, the words in the tooltips.
+  // Press v: the presenter's strip, to mute Ivy, pause her, and step back and forth through the whole session.
+  // Press v again to hide it. It is the presenter's, not the candidate's, so it is not laid over the app: it
+  // is a dark strip of its own under it, and the app is that much shorter while it is up.
   const barEl = bar && (
-        <div className={`glass fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-xl p-1 bottom-14`}>
+        <div data-presenter className="presenter relative z-[60] flex h-11 shrink-0 items-center justify-center gap-1 px-3">
+          <span className="glass-text absolute left-4 t-p3 opacity-60">Presenter</span>
           <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-label={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
             <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
           </button>
@@ -1304,14 +1390,20 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </div>
       )
   // After every hook: the end screen replaces the workspace.
-  if (phase === 'done') return <>{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={() => setFed(true)} />}{barEl}</>
-  // Tickets that do not pass in the last run: Submit is allowed with some open, and says which.
-  const openTickets = last ? TASKS.filter((_t, i) => !taskPass(last.result, i)) : []
+  if (phase === 'done')
+    return (
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={() => setFed(true)} />}</div>
+        {barEl}
+      </div>
+    )
+  // Tasks that do not pass in the last run: Submit is allowed with some open, and says which.
+  const openTasks = last ? TASKS.filter((_t, i) => !taskPass(last.result, i)) : []
   // Progress: the project map, as one piece that goes wherever it is shown. During the walkthrough of the brief
   // it starts empty and fills a group at a time.
   const progress = (
     <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
-      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} wanted={guard?.step} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
+      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
     </div>
   )
   const locked = phase !== 'coding' || submitted || !started
@@ -1340,8 +1432,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   )
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
   const onCall = joined && phase === 'hello'
+  // What the call-out says about the candidate's picture and sound: a camera that is off (and, once Ivy has asked
+  // for it, that the session waits on it), a microphone that is muted while she waits for an answer.
+  const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
   return (
-    <div className="flex h-full bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
+    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {offline && (
@@ -1403,81 +1499,81 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
           {(chatOpen || phase === 'hello' || !chatIn) && (
             <aside data-chat={chatIn ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l transition-colors duration-300 max-[1000px]:w-[300px] ${chatIn ? 'border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
-              {/* Tessera Real-Time Push Pane Header: title, the company as a chip, and one action, Leave (the Tessera
-                  tertiary destructive button with a leading icon), beside the call it ends. */}
-              <PushPaneHeader
-                title="Project task"
-                chip={COMPANY}
-                height={WORKSPACE_STRIP}
-                className={`${fr('call')} ${chatIn ? 'chat-in' : 'chat-out'}`}
-                actions={leaveButton}
-              />
+              {/* Tessera Real-Time Push Pane Header, as the Livy pane has it: her mark and her name. It is the chat
+                  with Ivy and nothing else (Progress is on the left). Its one action is Leave, which is here at the
+                  top right for the whole session, and stays while the rest of the pane is not in yet. */}
+              <PushPaneHeader title="Ivy" icon={<IvyMark size={24} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
               {phase !== 'hello' && !filesOpen && <div className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${chatIn ? '' : 'chat-out'}`}>{progress}</div>}
 
-              {/* The thread, Slack-shaped: avatar, name, time, text. Workspace events as one-line system notes. */}
+              {/* The thread, as Livy's: Ivy's lines plain across the pane, the candidate's in bubbles on the right.
+                  Workspace events as one-line notes. */}
               <div data-thread data-spot="chat" className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${chatIn ? 'chat-in' : 'chat-out'}`}>
                 {lines.map((l, i) =>
                   l.who === 'event' ? (
-                    <div key={i} className="mb-3 flex items-start gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
+                    <div key={i} className="mb-4 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
                       <Fa name={l.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-1 shrink-0 ${l.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
                       <span>
                         {l.text} <span className="text-[var(--tsr-text-subtle)]">· {l.t}</span>
                       </span>
                     </div>
                   ) : (
-                    <Msg key={i} who={l.who} t={l.t}>
+                    <ChatLine key={i} who={l.who}>
                       {l.text}
-                    </Msg>
+                    </ChatLine>
                   ),
                 )}
-                {/* Ivy's line as she says it: it opens with her first word and grows a word at a time with her voice.
-                    On the call her words are typed on the stage, in large type, and reach the thread when said. */}
+                {/* Ivy's line as she says it: it is there whole from her first word and fills with her voice.
+                    On the call her words are on her own screen, in large type, and reach the thread when said. */}
                 {caption && phase !== 'hello' && (
-                  <Msg who="ivy" t={clock()} speaking={ivy === 'speaking' && !paused}>
-                    <span>
-                      <Spoken text={saying || caption} upto={caption.length} />
-                    </span>
-                  </Msg>
+                  <ChatLine who="ivy" speaking={ivy === 'speaking' && !paused}>
+                    <Spoken text={saying || caption} upto={caption.length} />
+                  </ChatLine>
                 )}
-                {/* The candidate's words as they are heard, then the state: listening, or muted. */}
+                {/* The candidate's words as they are heard. */}
                 {voice && (
-                  <Msg who="you" t={clock()}>
+                  <ChatLine who="you">
                     <span className="caret">{voice}</span>
-                  </Msg>
-                )}
-                {ivy === 'listening' && !voice && (
-                  <div data-listening className="mb-3 flex items-center gap-2 pl-10 t-p3 text-[var(--tsr-text-body)]">
-                    {camHold ? <Fa name="o-video-camera-slash" size={13} className="text-[var(--tsr-error-strong)]" /> : micOn ? <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" /> : <Fa name="o-microphone-slash" size={13} className="text-[var(--tsr-error-strong)]" />}
-                    {camHold ? 'Turn your camera on to continue' : micOn ? 'Ivy is listening' : 'You are muted'}
-                  </div>
+                  </ChatLine>
                 )}
                 <div ref={threadEnd} />
               </div>
 
-              {/* The candidate's own tile, over the controls, for the whole session: it is here on the opening call
-                  and it is here beside the workspace, same place and same size, so it never moves. */}
-              <div className="shrink-0">
-              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={fr('call')}>
-              <div className="p-3">
-                <div className="flex gap-2">
-                  {/* The candidate's own picture, alone, as wide as the chat and in the tile's own shape (284 by 172).
-                      Ivy has no place here: she is in the thread, where her mark sends out rings and her voice
-                      shows as bars on the line she is saying. */}
-                  <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
-                    <SelfVideo stream={selfView} />
-                  </VideoTile>
-                </div>
-              </div>
-              </div>
+              {/* The Livy input: what the candidate types goes to Ivy, as an answer when she is waiting for one,
+                  as a question any other time. While she speaks, its button stops her. */}
+              <div className={`shrink-0 ${chatIn ? 'chat-in' : 'chat-out'}`}>
+                <ChatInput
+                  onSend={sendTyped}
+                  placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Ask Ivy anything'}
+                  speaking={ivy === 'speaking' && !paused}
+                  onStop={() => stopSpeaking()}
+                  // She is waiting for an answer. With the microphone muted or the camera off, the call-out says so.
+                  status={
+                    ivy === 'listening' && !voice && micOn && !camHold && (
+                      <span data-listening className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
+                        <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" />
+                        Ivy is listening
+                      </span>
+                    )
+                  }
+                />
               </div>
 
-              {/* The call's controls, in place of a message box. Tessera Icon Buttons in a row shaped like the Real-Time
-                  Dock (52 high, 8 around, 12 apart): mic and camera on the left, settings at the far right. */}
-              <div data-spot="controls" className="flex h-13 shrink-0 items-center justify-between border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2">
-                {callControls}
+              {/* The call-out: the candidate's own tile and the call's controls as one object, for the whole
+                  session. It is here on the opening call and here beside the workspace, same place and same
+                  size, so it never moves. Ivy has no tile: she is in the header and in the thread. */}
+              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`shrink-0 ${fr('call')}`}>
+                <CallOut
+                  notice={callNotice}
+                  controls={callControls}
+                  tile={
+                    <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
+                      <SelfVideo stream={selfView} />
+                    </VideoTile>
+                  }
+                />
               </div>
             </aside>
           )}
@@ -1497,7 +1593,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   {/* What the candidate can answer: the part of the brief is read. Or their words, as she hears them. */}
                   {brief?.ask && (
                     <span className="pointer-events-auto flex">
-                      <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={() => briefGo.current?.()}>
+                      <TsrButton type="primary" icon="o-check" data-act="got-it" data-attend="" onClick={() => briefGo.current?.()}>
                         Got it
                       </TsrButton>
                     </span>
@@ -1554,6 +1650,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       </div>
 
       <Spotlight id={spot} />
+      <IvyPointer at={ivyAt} click={ivyClick} />
       {/* The S switch: which way the walkthrough goes. */}
       {switching && !fixedWalk && (
         <div role="dialog" aria-label="Walkthrough" data-walk-switch className="fade-in fixed bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1 shadow-xl">
@@ -1583,7 +1680,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           <span className="absolute left-4 top-5 whitespace-nowrap rounded bg-[var(--tsr-interactive-primary)] px-1.5 t-p4 font-medium text-[var(--tsr-text-on-primary)]">{CANDIDATE.first}</span>
         </div>
       )}
-      {barEl}
 
       {settings && (
         <TsrModal title="Settings" onClose={() => setSettings(false)} width={340}>
@@ -1612,11 +1708,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
       {confirm && (
         <TsrModal
-          title={openTickets.length ? 'Submit with tickets still open?' : 'Submit your work?'}
+          title={openTasks.length ? 'Submit with tasks still open?' : 'Submit your work?'}
           onClose={() => setConfirm(false)}
           footer={
-            // With tickets open, going back to work is the main action; submitting stays possible.
-            openTickets.length ? (
+            // With tasks open, going back to work is the main action; submitting stays possible.
+            openTasks.length ? (
               <>
                 <TsrButton data-act="confirm-submit" onClick={submit}>
                   Submit anyway
@@ -1635,51 +1731,24 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             )
           }
         >
-          {openTickets.length > 0 && (
-            <ul data-open-tickets className="mb-3 flex flex-col gap-1.5">
-              {openTickets.map((t) => (
+          {openTasks.length > 0 && (
+            <ul data-open-tasks className="mb-3 flex flex-col gap-1.5">
+              {openTasks.map((t) => (
                 <li key={t.id} className="flex items-center gap-2 t-p2">
                   <Fa name="o-exclamation-circle" size={16} className="shrink-0 text-[var(--tsr-warning-strong)]" />
-                  Ticket {TASKS.indexOf(t) + 1} · {t.title}
+                  Task {TASKS.indexOf(t) + 1} · {t.title}
                 </li>
               ))}
             </ul>
           )}
           <p className="t-p2 text-[var(--tsr-text-body)]">
-            {last ? (last.result.error ? 'The last run did not compile. ' : `${counted(last.result, last.taskAt).filter((t) => t.pass).length} of ${counted(last.result, last.taskAt).length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tickets done. `) : ''}
+            {last ? (last.result.error ? 'The last run did not compile. ' : `${counted(last.result, last.taskAt).filter((t) => t.pass).length} of ${counted(last.result, last.taskAt).length} tests pass, ${TASKS.filter((_t, i) => taskPass(last.result, i)).length} of ${TASKS.length} tasks done. `) : ''}
             This is your answer. After submitting you cannot edit the code.
           </p>
         </TsrModal>
       )}
     </div>
-  )
-}
-
-// One message in the channel, as Tessera Chat bubbles. Recipient (Ivy): display picture, a header with the name
-// and the time, the bubble on the left. Sender (the candidate): header and bubble on the right.
-// `speaking`: the line Ivy is saying now. Her mark sends out rings and the bars of her voice move beside her name.
-function Msg({ who, t, children, speaking = false }: { who: 'ivy' | 'you'; t: string; children: ReactNode; speaking?: boolean }) {
-  if (who === 'you')
-    return (
-      <div className="mb-3 flex flex-col items-end">
-        <span className="mb-1 flex items-baseline gap-2 t-p3">
-          <span className="text-[var(--tsr-text-subtle)]">{t}</span>
-          <span className="font-medium">You</span>
-        </span>
-        <TsrBubble from="sender">{children}</TsrBubble>
-      </div>
-    )
-  return (
-    <div className="mb-3 flex items-start gap-2">
-      <IvyMark size={32} state={speaking ? 'speaking' : 'quiet'} />
-      <span className="flex min-w-0 flex-1 flex-col items-start">
-        <span className="mb-1 flex items-baseline gap-2 t-p3">
-          <span className="font-medium">Ivy</span>
-          <span className="text-[var(--tsr-text-subtle)]">{t}</span>
-          {speaking && <VoiceBars on className="h-3! self-center" />}
-        </span>
-        <TsrBubble from="recipient">{children}</TsrBubble>
-      </span>
+    {barEl}
     </div>
   )
 }
@@ -1709,12 +1778,48 @@ function Spotlight({ id }: { id: Spot }) {
   const top = Math.max(EDGE, box.top - 4)
   const right = Math.min(window.innerWidth - EDGE, box.right + 4)
   const bottom = Math.min(window.innerHeight - EDGE, box.bottom + 4)
-  // Her name sits across the top edge of the ring. With no room above it goes across the bottom edge, and with
-  // none there either, just inside the top.
-  const tag = top >= 14 ? '' : window.innerHeight - bottom >= 14 ? 'is-under' : 'is-inside'
+  // The ring has no name on it: Ivy's pointer is on the part, and that carries her name.
+  return <div className="spot-ring" data-spot-ring={id} style={{ left, top, width: right - left, height: bottom - top }} />
+}
+
+// Ivy's pointer. It sits on an element and follows it as the page moves under it (a README that scrolls, a pane
+// that opens). On something small it is on its centre; on something large, in the upper middle; on a part of the
+// brief (`corner`), in its top right corner, where there are no words to cover. It stays inside the window.
+type IvyAt = { sel: string; ms: number; corner?: boolean }
+function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const sel = at?.sel
+  const corner = !!at?.corner
+  useEffect(() => {
+    if (!sel) return setPos(null)
+    const measure = () => {
+      const el = document.querySelector<HTMLElement>(sel)
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const big = r.width > 260 && r.height > 180
+      const x = corner ? r.right - 76 : big ? r.left + r.width * 0.42 : r.left + Math.min(r.width / 2, 160)
+      const y = corner ? Math.max(r.top + 10, 56) : big ? r.top + Math.min(r.height * 0.3, 140) : r.top + r.height / 2
+      setPos({ x: Math.max(4, Math.min(window.innerWidth - 64, x)), y: Math.max(4, Math.min(window.innerHeight - 56, y)) })
+    }
+    measure()
+    const t = window.setInterval(measure, 250)
+    window.addEventListener('resize', measure)
+    return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
+  }, [sel, corner])
+  if (!at || !pos) return null
   return (
-    <div className="spot-ring" data-spot-ring={id} style={{ left, top, width: right - left, height: bottom - top }}>
-      <span className={`spot-tag ${tag}`}>Ivy</span>
+    <div className="ivy-ptr" data-ivy-ptr={at.sel} style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, ['--ptr-ms' as string]: `${at.ms}ms` }} aria-hidden>
+      {click > 0 && <span key={click} data-ivy-click className="ivy-ptr-click" />}
+      <svg width="26" height="32" viewBox="0 0 18 22" className="drop-shadow-md">
+        <defs>
+          <linearGradient id="ivy-ptr-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--tsr-ai-blue)" />
+            <stop offset="1" stopColor="var(--tsr-ai-purple)" />
+          </linearGradient>
+        </defs>
+        <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="url(#ivy-ptr-fill)" stroke="var(--tsr-bg-surface)" strokeWidth="1.25" strokeLinejoin="round" />
+      </svg>
+      <span className="ivy-ptr-tag">Ivy</span>
     </div>
   )
 }
@@ -1727,11 +1832,11 @@ export function Done({ run, used }: { run: RunResult | null; used: number }) {
         <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
           <Fa name="o-check" size={26} />
         </span>
-        <h1 className="mb-1 t-h2">Task complete</h1>
+        <h1 className="mb-1 t-h2">Session complete</h1>
         <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks, {CANDIDATE.first}. Everything is saved for the {COMPANY} team.</p>
         <dl className="mb-6 grid grid-cols-3 gap-3">
           {[
-            ['Project task', 'Submitted'],
+            ['Project', 'Submitted'],
             ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
             ['Time used', `${Math.max(1, Math.round(used / 60))} min`],
           ].map(([k, v]) => (

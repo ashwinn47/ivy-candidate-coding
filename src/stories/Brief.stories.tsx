@@ -20,8 +20,8 @@ const after = (name: string, confirmed: number, walk: 'chat' | 'big' = 'chat'): 
 export const First = after('1. The brief: waiting for Got it', 0)
 export const GettingStarted = after('2. Getting started', 1)
 export const SetupLands = after('3. Get set up has landed on the map', 2)
-export const TicketOne = after('4. Ticket 1', 3)
-export const TicketsLanding = after('6. Two tickets on the map', 5)
+export const TaskOne = after('4. Task 1', 3)
+export const TasksLanding = after('6. Two tasks on the map', 5)
 export const LastStop = after('7. If time allows, and Tests', 6)
 export const Over = after('After the brief: Ivy brings the chat in', 7)
 // The other way: no chat after the brief; her words stay large through the files and the bottom bar.
@@ -34,7 +34,7 @@ export const FocusOnly: Story = {
   render: () => (
     <div className="h-screen overflow-auto bg-[var(--tsr-bg-surface)]">
       <div className="mx-auto max-w-[780px] px-5 py-3">
-        <Markdown source={README} focus={['ticket-2']} onConfirm={() => {}} />
+        <Markdown source={README} focus={['task-2']} onConfirm={() => {}} />
       </div>
     </div>
   ),
@@ -44,7 +44,7 @@ export const FocusTwo: Story = {
   render: () => (
     <div className="h-screen overflow-auto bg-[var(--tsr-bg-surface)]">
       <div className="mx-auto max-w-[780px] px-5 py-3">
-        <Markdown source={README} focus={['ticket-4', 'tests']} />
+        <Markdown source={README} focus={['task-4', 'tests']} />
       </div>
     </div>
   ),

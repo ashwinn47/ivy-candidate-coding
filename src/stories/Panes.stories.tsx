@@ -30,10 +30,10 @@ const tests = (name: string, props: { last: { result: RunResult; taskAt: number 
 
 export const TestsNotInstalled = tests('Tests: before install', { last: null, taskAt: 0, installed: false })
 export const TestsNotRun = tests('Tests: not run', { last: null, taskAt: 0 })
-export const TestsFailing = tests('Tests: ticket 1 failing', { last: { result: result(0), taskAt: 0 }, taskAt: 0 })
-export const TestsTicketPassed = tests('Tests: ticket 1 passes, proceed', { last: { result: result(1), taskAt: 0 }, taskAt: 0 })
+export const TestsFailing = tests('Tests: task 1 failing', { last: { result: result(0), taskAt: 0 }, taskAt: 0 })
+export const TestsTaskPassed = tests('Tests: task 1 passes, proceed', { last: { result: result(1), taskAt: 0 }, taskAt: 0 })
 export const TestsStale = tests('Tests: code changed since the run', { last: { result: result(1), taskAt: 1 }, taskAt: 1, stale: true })
-export const TestsAllPass = tests('Tests: all tickets pass', { last: { result: result(3), taskAt: 2 }, taskAt: 2 })
+export const TestsAllPass = tests('Tests: all tasks pass', { last: { result: result(3), taskAt: 2 }, taskAt: 2 })
 export const TestsCompileError = tests('Tests: the code does not compile', { last: { result: broken, taskAt: 0 }, taskAt: 0 })
 
 // A run as it plays: every step spins for the length of a run, then the result shows. It starts over on its own.
@@ -53,7 +53,7 @@ export const TestsRunning: Story = {
   },
 }
 
-// The brief: the README of the project, with the picture under each ticket that has tests.
+// The brief: the README of the project, with the picture under each task that has tests.
 export const Readme: Story = {
   name: 'README',
   render: () => (

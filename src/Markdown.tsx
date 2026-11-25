@@ -89,7 +89,7 @@ function Where({ at, label }: { at: Part; label: string }) {
   )
 }
 
-// A ticket as a picture: what the app does now, beside what it should do.
+// A task as a picture: what the app does now, beside what it should do.
 function Pane({ title, tone, children }: { title: string; tone: 'now' | 'want'; children: ReactNode }) {
   return (
     <div className="min-w-0 flex-1 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-3">
@@ -108,7 +108,7 @@ const Book = ({ title, star }: { title: string; star?: '☆' | '★' }) => (
 const Count = ({ text }: { text: string }) => <div className="text-[var(--tsr-text-body)]">{text}</div>
 const Empty = () => <div className="flex h-8 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-subtle)]">nothing listed</div>
 
-function Ticket({ n }: { n: string }) {
+function Task({ n }: { n: string }) {
   if (n === '1')
     return (
       <div className="flex gap-3">
@@ -139,7 +139,7 @@ function Picture({ id, alt }: { id: string; alt: string }) {
   const [kind, name] = id.split('/')
   return (
     <figure className="my-3">
-      {kind === 'ticket' ? <Ticket n={name} /> : <Where at={name as Part} label={alt} />}
+      {kind === 'task' ? <Task n={name} /> : <Where at={name as Part} label={alt} />}
       <figcaption className="mt-1.5 t-p3 text-[var(--tsr-text-subtle)]">{alt}</figcaption>
     </figure>
   )
@@ -243,7 +243,7 @@ export const Heading = ({ s }: { s: MdSection }) => (s.level === 1 ? (s.title ? 
 // A whole file, rendered: what the editor shows for a markdown file until the candidate asks for the source.
 // `focus` is for the walkthrough of the brief: the sections named are lit and scrolled to, the rest dim, and with
 // `onConfirm` the last lit section ends in a button for the candidate to say they have read it. A name matches a
-// section by its id or the start of it ('ticket-1' is "Ticket 1: Search is too strict").
+// section by its id or the start of it ('task-1' is "Task 1: Search is too strict").
 export function Markdown({ source, focus, onConfirm }: { source: string; focus?: string[] | null; onConfirm?: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const lit = (id: string) => !!focus?.some((f) => id === f || id.startsWith(f + '-'))
@@ -261,7 +261,7 @@ export function Markdown({ source, focus, onConfirm }: { source: string; focus?:
           <Body lines={s.body} />
           {onConfirm && i === last && (
             <div className="flex justify-end pb-2 pt-1">
-              <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={onConfirm}>
+              <TsrButton type="primary" icon="o-check" data-act="got-it" data-attend="" onClick={onConfirm}>
                 Got it
               </TsrButton>
             </div>
