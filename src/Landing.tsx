@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { CANDIDATE, COMPANY, INVITE, ROLE, inviteDay } from './task'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, type FaName } from './tessera'
@@ -15,6 +15,19 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
   // Start pressed without agreeing: the checkbox says what is missing and takes the focus.
   const [missed, setMissed] = useState(false)
   const box = useRef<HTMLButtonElement>(null)
+  // On a phone (the page under 820 wide, by its own width) Start is not in the column: it is big, as wide as the
+  // screen, and fixed at the bottom, in reach of a thumb whatever is scrolled.
+  const page = useRef<HTMLElement>(null)
+  const [narrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    const el = page.current
+    if (!el) return
+    const read = () => setNarrow(el.getBoundingClientRect().width < 820)
+    read()
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const start = () => {
     if (agreed) return onStart()
     setMissed(true)
@@ -34,7 +47,8 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
   return (
     // The page answers to its own width, not the window's: under 820 wide the halves stack, the picture a short
     // band on top and everything under it closer together, so on a phone Start is on the first screen.
-    <main data-landing={closed ? 'closed' : 'open'} className="@container absolute inset-0 z-40 overflow-auto bg-[var(--tsr-bg-surface)]">
+    <main ref={page} data-landing={closed ? 'closed' : 'open'} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
+      <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
       <div className="flex min-h-full @max-[819px]:flex-col">
       <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:py-4">
         <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
@@ -90,12 +104,13 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
                     Agree to the recording to start.
                   </p>
                 )}
-                {/* On a phone Start is as wide as the column and 44 high, a size for a thumb. */}
-                <div className="mt-6 @max-[819px]:[&>button]:h-11 @max-[819px]:[&>button]:w-full @max-[819px]:[&>button]:justify-center">
-                  <TsrButton type="primary" data-act="landing-start" onClick={start}>
-                    Start
-                  </TsrButton>
-                </div>
+                {!narrow && (
+                  <div className="mt-6">
+                    <TsrButton type="primary" data-act="landing-start" onClick={start}>
+                      Start
+                    </TsrButton>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -105,6 +120,15 @@ export function Landing({ onStart, closedDays }: { onStart: () => void; closedDa
         </div>
       </section>
       </div>
+      </div>
+      {/* The phone's Start: 52 high, across the screen, on a bar of its own under what scrolls. */}
+      {narrow && !closed && (
+        <div data-landing-bar className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>button]:h-13 [&>button]:w-full [&>button]:justify-center [&>button]:rounded-xl [&>button]:text-[1rem]">
+          <TsrButton type="primary" data-act="landing-start" onClick={start}>
+            Start
+          </TsrButton>
+        </div>
+      )}
     </main>
   )
 }
