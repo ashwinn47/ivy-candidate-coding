@@ -69,7 +69,6 @@ export const Problems = desk('Problems: a syntax error', { open: APP, broken: tr
 
 // The bottom bar and the walkthrough
 export const Locked = desk('Bottom bar: locked during the walkthrough', { open: 'README.md', locked: true })
-export const WithLeave = desk('Bottom bar: Leave, while the chat is hidden', { open: APP, showLeave: true })
 export const WalkEditor = desk('Walkthrough: only the editor in focus', { open: 'README.md', locked: true, reveal: ['editor'] })
 export const WalkFiles = desk('Walkthrough: files brought in', { open: 'README.md', locked: true, reveal: ['editor', 'files'] })
 export const WalkTabs = desk('Walkthrough: tabs brought in', { open: 'README.md', locked: true, reveal: ['editor', 'files', 'tabs'] })

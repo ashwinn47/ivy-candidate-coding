@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import { Fa, TsrButton, TsrPillTabs, type FaName } from './tessera'
 import { IvyMark } from './Ivy'
-import { LiveTimer } from './RealTime'
 import { Preview, rememberIfItBuilds } from './Preview'
 import { CANDIDATE, STARTER, langOf, type File, type RunResult } from './task'
 import { compile } from './sandbox'
@@ -43,10 +42,8 @@ type Props = {
   onRun: () => unknown
   // The Tests tab's content; the workspace only gives it a tab.
   testsPane: ReactNode
-  // The bar along the bottom holds the session's actions: Run tests and Submit.
-  onLeave: () => void
-  // Leave lives on the chat's header, at the top right; the top strip carries it there while the chat is hidden.
-  showLeave?: boolean
+  // The bar along the bottom holds the work's actions: Run tests and Submit. (Leave and the recording timer are
+  // in the session's top bar, over the workspace.)
   onSubmit: () => void
   canSubmit: boolean
   submitLabel: string
@@ -54,7 +51,6 @@ type Props = {
   locked: boolean
   canRun: boolean
   showFiles: boolean
-  elapsed: string
   onToggleChat: () => void
   // From scratch: nothing is installed and the app is not running until the candidate does it.
   installed: boolean
@@ -208,7 +204,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -1277,15 +1273,6 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
               )}
-              {/* Leave is at the top right of the window for the whole session: on the chat's header, and here
-                  while the chat is hidden. */}
-              {showLeave && (
-                <span data-leave className="flex shrink-0 pointer-events-auto!">
-                  <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={onLeave}>
-                    Leave
-                  </TsrButton>
-                </span>
-              )}
             </div>
           </div>
 
@@ -1349,10 +1336,6 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
         </span>
         <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} className={`mono t-p3 hover:text-[var(--tsr-text-primary)] ${rv('actions')}`}>⎇ {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}</button>
         <span className={`ml-auto flex items-center gap-4 ${rv('actions')}`}>
-          {/* The session is recorded: the same Tessera live timer the call's header shows. */}
-          <span data-recording className="flex">
-            <LiveTimer time={elapsed} label="Recording" />
-          </span>
           <span data-spot="run" className="flex items-center gap-1.5 rounded-md">
             <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
               Run tests

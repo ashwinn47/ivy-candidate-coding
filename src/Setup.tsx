@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { CallOut, PageHeader, VideoTile } from './RealTime'
+import { CallOut, SessionBar, VideoTile } from './RealTime'
 import { Fa, TsrButton } from './tessera'
-import { CANDIDATE, COMPANY, ROLE } from './task'
+import { ASSESSMENT, CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
@@ -532,17 +532,17 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
-      {/* On the call: the recording timer and Leave, across the top, with the header's hairline under them. The
-          page's own colour shows through. It has 4 of padding all round, which makes it as high as the
-          workspace's top strip (45), so Leave is exactly where it will be beside the workspace. */}
-      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 h-[45px]! bg-transparent! p-1!" timer={call.timer} title="" actions={call.leave} />}
+      {/* On the call: the session's top bar, the one the workspace has: the recording timer, the name of the
+          assessment, Leave. The page's own colour shows through it. */}
+      {call && <SessionBar className="absolute inset-x-0 top-0 z-10" timer={call.timer} title={ASSESSMENT} actions={call.leave} />}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
           longest (three lines, four on a phone) from the start, so what comes under it starts at one height
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
       <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
-        <p className="t-p3 mb-6 text-[var(--tsr-text-body)]">
+        {/* On the call the bar at the top names the assessment; this line keeps its room, so nothing moves. */}
+        <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${call ? 'invisible' : ''}`}>
           {ROLE} assessment · {COMPANY}
         </p>
         <div className="mb-4">{head}</div>

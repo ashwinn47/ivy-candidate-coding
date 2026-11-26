@@ -36,7 +36,6 @@ export type DeskProps = {
   locked?: boolean
   running?: boolean
   ran?: boolean
-  showLeave?: boolean
   // The walkthrough's parts on screen; leave out for the whole workspace.
   reveal?: string[]
   // An off-path notice standing over the workspace: its strip, its bell, and its step lit in Progress.
@@ -45,7 +44,7 @@ export type DeskProps = {
   noticeShut?: boolean
 }
 
-export function Desk({ open = 'README.md', fixed = 0, broken = false, installed = true, devRunning = true, locked = false, running = false, ran = false, showLeave = false, reveal, notice, noticeShut = false }: DeskProps) {
+export function Desk({ open = 'README.md', fixed = 0, broken = false, installed = true, devRunning = true, locked = false, running = false, ran = false, reveal, notice, noticeShut = false }: DeskProps) {
   const [files, setFiles] = useState<File[]>(() => startFiles(fixed, broken))
   const [active, setActive] = useState(open)
   const [inst, setInst] = useState(installed)
@@ -75,8 +74,6 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
         run={result}
         onRun={() => setActive(TESTS)}
         testsPane={<TestsPane running={running ? { at: 0, result: null, taskAt } : null} last={result && !running ? { result, taskAt } : null} taskAt={taskAt} stale={false} installed={inst} onProceed={() => {}} />}
-        onLeave={() => {}}
-        showLeave={showLeave}
         onSubmit={() => {}}
         canSubmit={!locked && !running && ran}
         submitLabel="Submit"
@@ -84,7 +81,6 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
         locked={locked}
         canRun={!locked}
         showFiles
-        elapsed="04:12"
         onToggleChat={() => {}}
         installed={inst}
         devRunning={dev}

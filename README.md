@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## One top bar for the session (v143)
+
+The bar across the top of the opening call (the recording timer and Leave, 45 high, a hairline under it) is across the top of the workspace as well, and it has the name of the assessment in the middle: "Front-end developer coding assessment" (`ASSESSMENT` in `src/task.ts`). It is one component, `SessionBar` in `src/RealTime.tsx`, and it is in the same place with the same things in it on both screens, so nothing in it changes when the workspace comes up.
+
+- **Leave** is in that bar, at the right, and nowhere else: it is gone from the chat's header and from the tab strip.
+- **The recording timer** is in that bar, at the left, and gone from the bar at the bottom of the workspace, which holds Run tests and Submit only.
+- **The name** is centred on the window and is cut short before it reaches either side on a narrow one.
+- On the call, the small line over Ivy that named the assessment is not shown (the bar names it); it keeps its room, so Ivy does not move.
+- The ring Ivy draws round a part stops under the bar.
+
+The workspace is 45 shorter for it.
+
 ## The call's header has 4 of padding (v142)
 
 The header on the opening call (the recording timer and Leave) had 12 above and below and 16 and 12 at the sides, 60 high. It has 4 all round now, which makes it 45 high, the height of the workspace's top strip. Leave is in exactly the same place on the call as beside the workspace (4 from the top, 4 from the right), so it does not move when the workspace comes up.
@@ -219,7 +231,7 @@ Now it is one row, the way the Livy pane names Livy: Tessera's AI spark drawn in
 Nine points from the review, on the workspace.
 
 - **The chat is Ivy's (16).** The right pane's header said "Project task". Progress is on the left now, so the pane is the chat and nothing else: the header is Ivy's mark and her name, as the Livy pane has it. Her mark there is still (v133).
-- **Leave, once (17).** Leave is at the top right of the window for the whole session: in the page header on the opening call, in the chat's header beside the workspace (it stays there while the rest of the pane is not in yet), and at the right end of the tab strip while the chat is hidden. It is no longer in the bar at the bottom.
+- **Leave, once (17).** (Since v143 it is in the session's top bar, on the call and over the workspace.) Leave is at the top right of the window for the whole session: in the page header on the opening call, in the chat's header beside the workspace (it stays there while the rest of the pane is not in yet), and at the right end of the tab strip while the chat is hidden. It is no longer in the bar at the bottom.
 - **The presenter's strip (17).** The bar that opens on `v` was laid over the app. It is now a dark strip of its own under the app, marked "Presenter", and the app is 44 shorter while it is up, so it covers nothing. The same on the feedback and closing pages.
 - **What to press (18).** Built in v132 as a ring going out from the one thing to press, and taken out in v134: Aswin asked for the waves to go. The button to press is the one primary button on the screen, and nothing moves round it.
 - **Tasks, not tickets (19).** Every "ticket" is a "task": the README, the map, the Tests tab, the dialogs, Ivy's lines, the help pages. The whole thing is no longer called a "project task" anywhere.

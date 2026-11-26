@@ -124,6 +124,22 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
   )
 }
 
+// The session's top bar: one bar across the window for the whole session, the same on the opening call and over
+// the workspace, so nothing in it moves when the workspace comes up. 45 high (the workspace's strip), 4 of
+// padding, a hairline under it. The recording timer is at the left, the name of the assessment in the middle,
+// and the session's one action, Leave, at the right. The name is cut short before it reaches either side.
+export function SessionBar({ timer, title, actions, className = '', ...rest }: { timer?: ReactNode; title: string; actions?: ReactNode; className?: string; inert?: boolean }) {
+  return (
+    <header data-session-bar className={`grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-[var(--tsr-border-subtle)] p-1 ${className}`} style={{ height: WORKSPACE_STRIP }} {...rest}>
+      <div className="flex min-w-0 items-center justify-self-start">{timer}</div>
+      <h1 data-session-title className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]" title={title}>
+        {title}
+      </h1>
+      <div className="flex items-center justify-self-end">{actions}</div>
+    </header>
+  )
+}
+
 // Push Pane Header: 8 left, 4 right, a hairline under it. Title in H5, an optional gray chip 8 after it, actions at
 // the right end 4 apart (four at most). The library draws it 44 high; here its height follows the header beside
 // it (`height`), so the two hairlines meet in one line, and it eases between heights when the neighbour changes.

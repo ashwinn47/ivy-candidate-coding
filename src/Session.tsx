@@ -11,8 +11,8 @@ import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { CallOut, LiveTimer, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
-import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
+import { CallOut, LiveTimer, SessionBar, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
+import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
@@ -1409,8 +1409,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
-  // Leave, and the call's controls: microphone and camera, with settings at the far end. They sit in
-  // the chat beside the workspace, and on Ivy's screen during the opening call.
+  // The session is recorded: Tessera's live timer, at the left of the top bar on the call and over the workspace.
+  const recording = (
+    <span data-recording className="flex">
+      <LiveTimer time={mmss(elapsed)} label="Recording" />
+    </span>
+  )
+  // Leave, at the right of the top bar. And the call's controls: microphone and camera, with settings at the far
+  // end; they sit in the call-out beside the workspace, and on Ivy's screen during the opening call.
   const leaveButton = (
     <span data-leave className="flex">
       <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
@@ -1440,6 +1446,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     <div className="flex min-h-0 flex-1 bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
+            It is the bar the opening call has, in the same place, so it does not change when the workspace
+            comes up. During the call it is on the call's own screen, which lies over this one. */}
+        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} title={ASSESSMENT} actions={leaveButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
@@ -1468,8 +1478,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             run={last ? { ...last.result, tests: counted(last.result, last.taskAt) } : null}
             onRun={doRun}
             testsPane={<TestsPane running={running} last={last} taskAt={taskAt} stale={stale} installed={installed} onProceed={proceed} />}
-            onLeave={() => setLeaving(true)}
-            showLeave={!chatOpen}
             onSubmit={askSubmit}
             canSubmit={!locked && !running}
             submitLabel={last && stale ? 'Run and submit' : 'Submit'}
@@ -1477,7 +1485,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             locked={locked}
             canRun={canRun}
             showFiles={!narrow}
-            elapsed={mmss(elapsed)}
             onToggleChat={() => setChatOpen((v) => !v)}
             installed={installed}
             devRunning={devRunning}
@@ -1500,9 +1507,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {(chatOpen || phase === 'hello' || !chatIn) && (
             <aside data-chat={chatIn ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l transition-colors duration-300 max-[1000px]:w-[300px] ${chatIn ? 'border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
               {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
-                  nothing else (Progress is on the left). Its one action is Leave, which is here at the top right
-                  for the whole session, and stays while the rest of the pane is not in yet. */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
+                  nothing else (Progress is on the left, Leave is in the bar at the top). */}
+              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
@@ -1629,11 +1635,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     stream: selfStream,
                     camOn,
                     micOn,
-                    timer: (
-                      <span data-recording className="flex">
-                        <LiveTimer time={mmss(elapsed)} label="Recording" />
-                      </span>
-                    ),
+                    timer: recording,
                     leave: leaveButton,
                     controls: callControls,
                   }
@@ -1776,7 +1778,9 @@ function Spotlight({ id }: { id: Spot }) {
   // editor at the top, the files at the left) would push it off screen, so the ring stays inside the window.
   const EDGE = 4
   const left = Math.max(EDGE, box.left - 4)
-  const top = Math.max(EDGE, box.top - 4)
+  // Nor does it go over the session's top bar: a part right under the bar gets its ring just inside its own top.
+  const bar = document.querySelector('[data-session-bar]')?.getBoundingClientRect().bottom ?? 0
+  const top = Math.max(bar + EDGE, box.top - 4)
   const right = Math.min(window.innerWidth - EDGE, box.right + 4)
   const bottom = Math.min(window.innerHeight - EDGE, box.bottom + 4)
   // The ring has no name on it: Ivy's pointer is on the part, and that carries her name.

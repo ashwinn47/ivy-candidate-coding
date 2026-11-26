@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
-import { LiveTimer, PageHeader, PushPaneHeader } from '../RealTime'
+import { LiveTimer, PageHeader, PushPaneHeader, SessionBar } from '../RealTime'
 import { TsrButton, TsrIconButton } from '../tessera'
 import { Row, Sheet } from './kit'
 
@@ -74,3 +74,24 @@ export const PushPaneHeaders: Story = {
     </div>
   ),
 }
+
+// The session's top bar (v143): the same bar on the opening call and over the workspace. The timer at the left,
+// the name of the assessment in the middle, Leave at the right; 45 high, 4 of padding, a hairline under it.
+const leave = (
+  <TsrButton type="tertiary-destructive" icon="o-phone-down">
+    Leave
+  </TsrButton>
+)
+export const SessionBars: Story = {
+  name: "The session's top bar",
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={<LiveTimer time="02:15" label="Recording" />} title="Front-end developer coding assessment" actions={leave} />
+      {/* On a narrow window the name is cut short before it reaches either side. */}
+      <div className="w-[390px]">
+        <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={<LiveTimer time="02:15" label="Recording" />} title="Front-end developer coding assessment" actions={leave} />
+      </div>
+    </div>
+  ),
+}
+

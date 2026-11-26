@@ -7,6 +7,8 @@ export type File = { name: string; language: 'javascript' | 'markdown' | 'json' 
 
 export const CANDIDATE = { name: 'Ashwin Nair', first: 'Ashwin', initials: 'AN' }
 export const ROLE = 'Front-end developer'
+// What the assessment is called, where it is named: the landing page, and the bar across the top of the session.
+export const ASSESSMENT = `${ROLE} coding assessment`
 export const COMPANY = 'Northwind'
 // The invitation the candidate's email link stands for: how long the assessment takes, how many days the link
 // stays open from today (the prototype has no real invitation, so the date is always that many days ahead), and
