@@ -1,26 +1,15 @@
-import { useId } from 'react'
-import { SPARK } from './tessera'
+import icSpark from './assets/chat/sparkle.svg'
 
 // Ivy as the candidate sees her: an agent, not a person. There is no face, no video and nothing to lip sync.
-// Her mark is Tessera's AI spark drawn in the AI gradient (blue to purple), the way the Livy pane marks Livy:
-// the glyph by itself, with no disc behind it, no glow and no rings. It does not move.
+// Her mark is the Sparkle of the Tessera Chat header (the glyph the chat panel puts before "Alvy"), as drawn
+// there, by itself: no disc behind it, no glow and no rings, and it does not move. The one mark is used
+// wherever she is named: the chat header, her own screen, beside her subtitle, the landing page.
 // That she is speaking shows in her line (the word she is on is marked); that she is listening is said in words.
 // So the mark carries no state of its own to look at; `state` stays on it as data, for checks.
 export type IvyState = 'speaking' | 'listening' | 'quiet'
 
-export function IvyMark({ size = 24, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
-  const id = useId()
-  return (
-    <svg aria-hidden data-ivy-mark={state} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={`url(#${id})`} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
-      <defs>
-        <linearGradient id={id} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="var(--tsr-ai-blue)" />
-          <stop offset="1" stopColor="var(--tsr-ai-purple)" />
-        </linearGradient>
-      </defs>
-      <path d={SPARK} />
-    </svg>
-  )
+export function IvyMark({ size = 18, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
+  return <img aria-hidden alt="" data-ivy-mark={state} src={icSpark} width={size} height={size} className={`shrink-0 ${className}`} />
 }
 
 // A line of Ivy's while she is saying it: the whole line is there from her first word, so nothing grows or

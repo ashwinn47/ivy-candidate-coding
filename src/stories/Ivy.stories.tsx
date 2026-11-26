@@ -6,7 +6,7 @@ import { Row, Sheet } from './kit'
 import { runResult } from './desk'
 
 // Ivy as the candidate sees her, and the page the session ends on. Ivy is an agent, not a person: her mark is
-// Tessera's AI spark in the AI gradient, by itself (v133: no disc, no rings, no bars of sound). That she is
+// the Sparkle of the Tessera Chat header, by itself (no disc, no rings, no bars of sound). That she is
 // speaking shows in her line.
 const meta = { title: 'Candidate app/Ivy and the end page' } satisfies Meta
 export default meta
@@ -49,9 +49,11 @@ const SAID = 'Search works; task one passes. Next is task two.'
 export const InThread: Story = {
   name: 'Ivy in the thread, speaking',
   render: () => (
-    <div className="w-[328px]">
-      <ChatLine who="ivy">Some tests fail on purpose; they describe the tasks.</ChatLine>
-      <ChatLine who="ivy" speaking>
+    <div className="w-[328px] bg-[var(--tsr-bg-muted)] p-4">
+      <ChatLine who="ivy" t="10:20">
+        Some tests fail on purpose; they describe the tasks.
+      </ChatLine>
+      <ChatLine who="ivy" t="10:21" head={false} speaking>
         <Spoken text={SAID} upto={22} />
       </ChatLine>
     </div>

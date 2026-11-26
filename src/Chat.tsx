@@ -1,32 +1,53 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import { HELP_TOPICS, INVITE } from './task'
+import icSend from './assets/chat/send.svg'
 
-// The chat with Ivy, on Tessera Chat as Livy uses it (Chat file, V3 Agentic): her lines are plain text across the
-// pane, with no bubble, picture or name on each one; the candidate's are Sender bubbles on the right; the box at
-// the foot is the Livy input, a bordered box with the text on top and its actions in a row under it. What is added
-// here is the stream: Ivy's line is on screen whole from her first word and fills as she says it.
+// The chat with Ivy, after the chat panel of the Interview Rooms in the Tessera Chat file (page V5, node
+// 4946:29347; the frame read was 4946:29653). The panel is: a Chat Header (surface, a hairline under it, the
+// spark and the name in H3, actions at the right); the thread on bg-muted, 16 in from the sides, 8 between
+// messages; and the input on surface with a hairline over it, the text on top and a row of actions under it.
+// A message is the speaker's name in L1 over a bubble: 10 of padding, radius 12, the text in P2 and the time
+// under it in P4. Ivy's bubble is the Alvy bubble (the AI gradient, white text, on the left); the candidate's is
+// the Sender bubble (bg-accent-elevated, on the right, under "You"). A speaker's name is on the first of their
+// messages in a row only. What is added here is the stream: Ivy's line is in her bubble whole from her first word.
 
-// One line of the conversation. `speaking`: the one Ivy is on (the word she is on is marked inside it).
-export function ChatLine({ who, speaking = false, children }: { who: 'ivy' | 'you'; speaking?: boolean; children: ReactNode }) {
-  if (who === 'you')
-    return (
-      <div data-msg="you" className="mb-4 flex justify-end pl-8">
-        <div className="t-p2 rounded-xl bg-[var(--tsr-bg-accent-elevated)] px-3 py-2.5 text-[var(--tsr-text-primary)]">{children}</div>
-      </div>
-    )
+// The header of the chat pane. Its height follows the strip beside it, so the two hairlines are one line.
+// `quiet`: the pane is not in yet; the title and the hairline are held back, the actions are there.
+export function ChatHeader({ title, icon, actions, height = 52, quiet = false, className = '' }: { title: string; icon?: ReactNode; actions?: ReactNode; height?: number; quiet?: boolean; className?: string }) {
   return (
-    <div data-msg="ivy" {...(speaking ? { 'data-speaking': '' } : {})} className="mb-4 t-p2 text-[var(--tsr-text-primary)]">
-      {children}
+    <div data-chat-header className={`flex shrink-0 items-center justify-between gap-2 border-b bg-[var(--tsr-bg-surface)] pl-4 pr-1 transition-[height,border-color] duration-300 ease-out ${quiet ? 'border-transparent' : 'border-[var(--tsr-border-subtle)]'} ${className}`} style={{ height }}>
+      <div data-pane-title className={`flex min-w-0 items-center gap-2 transition-opacity duration-300 ${quiet ? 'invisible opacity-0' : ''}`}>
+        {icon}
+        <span className="t-h3 min-w-0 truncate text-[var(--tsr-text-primary)]">{title}</span>
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   )
 }
 
-// The input. Enter sends, Shift and Enter makes a new line; the box grows to five lines and then scrolls.
-// While Ivy is speaking and nothing is typed, the button stops her (the Livy input's Stop, while it works).
+// One message. `head`: the speaker's name goes over it (the first of a run). `t` is the time, under the text.
+// `speaking`: the one Ivy is on (the word she is on is marked inside it).
+export function ChatLine({ who, t, head = true, speaking = false, children }: { who: 'ivy' | 'you'; t?: string; head?: boolean; speaking?: boolean; children: ReactNode }) {
+  const mine = who === 'you'
+  return (
+    <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} className={`flex flex-col gap-2 ${head ? 'mt-2 first:mt-0' : 'mt-1'} ${mine ? 'items-end' : 'items-start'}`}>
+      {head && <span className="t-l1 text-[var(--tsr-text-primary)]">{mine ? 'You' : 'Ivy'}</span>}
+      <div className={`flex max-w-[min(306px,92%)] flex-col gap-1 rounded-xl p-2.5 ${mine ? 'items-end bg-[var(--tsr-bg-accent-elevated)] text-[var(--tsr-text-primary)]' : 'chat-ai items-start text-[var(--tsr-text-on-primary)]'}`}>
+        <div className="t-p2 min-w-14 [overflow-wrap:anywhere]">{children}</div>
+        {t && <span className={`t-p4 ${mine ? 'text-[var(--tsr-text-secondary)]' : ''}`}>{t}</span>}
+      </div>
+    </div>
+  )
+}
+
+// The input: surface, a hairline over it, 16 around (18 under). The text is on top; under it a row with what
+// the session has to say at the left (that Ivy is listening) and Send at the right, a 36 icon button that is at
+// half strength until there is something to send. Enter sends, Shift and Enter makes a new line; the text grows
+// to five lines and then scrolls. While Ivy is speaking and nothing is typed, the button stops her.
+// The design's Attach, Link and Code buttons are left out: nothing is behind them here.
 export const CHAT_MAX = 500
-// `status` sits at the left of the row of actions: that Ivy is listening, when she is.
-export function ChatInput({ onSend, placeholder, speaking = false, onStop, disabled = false, status }: { onSend: (text: string) => void; placeholder: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode }) {
+export function ChatInput({ onSend, placeholder = 'Write something', speaking = false, onStop, disabled = false, status }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -43,7 +64,7 @@ export function ChatInput({ onSend, placeholder, speaking = false, onStop, disab
   }
   const stop = speaking && !ready && !!onStop
   return (
-    <div data-chat-input className="mx-3 mb-1 rounded-lg border border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)] p-2 transition-colors duration-200 focus-within:border-[var(--tsr-interactive-primary)]">
+    <div data-chat-input className="flex flex-col gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-4 pb-[18px] pt-4">
       <textarea
         ref={box}
         id="chat-text"
@@ -57,22 +78,17 @@ export function ChatInput({ onSend, placeholder, speaking = false, onStop, disab
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) (e.preventDefault(), send())
         }}
-        className="t-p2 block w-full resize-none bg-transparent px-1 py-1 text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
+        className="t-p2 block w-full resize-none bg-transparent text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
       />
-      <div className="flex h-9 items-center gap-3 pl-1">
+      <div className="flex h-9 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-1 items-center">{status}</span>
-        {text.length > 0 && (
-          <span data-chat-count className="t-p3 tabular text-[var(--tsr-text-subtle)]">
-            {text.length}/{CHAT_MAX}
-          </span>
-        )}
         {stop ? (
-          <button type="button" data-act="chat-stop" title="Stop Ivy speaking" aria-label="Stop Ivy speaking" onClick={onStop} className="t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-body)] transition-colors duration-200 hover:bg-[var(--tsr-bg-muted)]">
-            <Fa name="o-stop" size={14} />
+          <button type="button" data-act="chat-stop" title="Stop Ivy speaking" aria-label="Stop Ivy speaking" onClick={onStop} className="t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--tsr-text-primary)] transition-colors duration-200 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
+            <Fa name="o-stop" size={16} />
           </button>
         ) : (
-          <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className="t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)] transition-colors duration-200 hover:bg-[var(--tsr-interactive-hover)] active:bg-[var(--tsr-interactive-click)] disabled:pointer-events-none disabled:opacity-50">
-            <Fa name="o-paper-airplane" size={16} />
+          <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className="t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] disabled:pointer-events-none disabled:opacity-50">
+            <img src={icSend} alt="" width={20} height={20} />
           </button>
         )}
       </div>

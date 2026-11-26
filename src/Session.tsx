@@ -6,12 +6,12 @@ import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken } from './Ivy'
-import { ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
+import { ChatHeader, ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { CallOut, LiveTimer, PushPaneHeader, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
+import { CallOut, LiveTimer, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -1499,28 +1499,28 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
           {(chatOpen || phase === 'hello' || !chatIn) && (
             <aside data-chat={chatIn ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l transition-colors duration-300 max-[1000px]:w-[300px] ${chatIn ? 'border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
-              {/* Tessera Real-Time Push Pane Header, as the Livy pane has it: her mark and her name. It is the chat
-                  with Ivy and nothing else (Progress is on the left). Its one action is Leave, which is here at the
-                  top right for the whole session, and stays while the rest of the pane is not in yet. */}
-              <PushPaneHeader title="Ivy" icon={<IvyMark size={24} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
+              {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
+                  nothing else (Progress is on the left). Its one action is Leave, which is here at the top right
+                  for the whole session, and stays while the rest of the pane is not in yet. */}
+              <ChatHeader title="Ivy" icon={<IvyMark size={18} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
               {phase !== 'hello' && !filesOpen && <div className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${chatIn ? '' : 'chat-out'}`}>{progress}</div>}
 
-              {/* The thread, as Livy's: Ivy's lines plain across the pane, the candidate's in bubbles on the right.
-                  Workspace events as one-line notes. */}
-              <div data-thread data-spot="chat" className={`min-h-0 flex-1 overflow-auto px-4 py-3 ${chatIn ? 'chat-in' : 'chat-out'}`}>
+              {/* The thread, on bg-muted: a name over each run of bubbles, Ivy's on the left in the AI gradient, the
+                  candidate's on the right. Workspace events as one-line notes between them. */}
+              <div data-thread data-spot="chat" className={`min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-4 ${chatIn ? 'chat-in' : 'chat-out'}`}>
                 {lines.map((l, i) =>
                   l.who === 'event' ? (
-                    <div key={i} className="mb-4 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
-                      <Fa name={l.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-1 shrink-0 ${l.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
+                    <div key={i} className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
+                      <Fa name={l.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-0.5 shrink-0 ${l.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
                       <span>
                         {l.text} <span className="text-[var(--tsr-text-subtle)]">· {l.t}</span>
                       </span>
                     </div>
                   ) : (
-                    <ChatLine key={i} who={l.who}>
+                    <ChatLine key={i} who={l.who} t={l.t} head={lines[i - 1]?.who !== l.who}>
                       {l.text}
                     </ChatLine>
                   ),
@@ -1528,25 +1528,25 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 {/* Ivy's line as she says it: it is there whole from her first word and fills with her voice.
                     On the call her words are on her own screen, in large type, and reach the thread when said. */}
                 {caption && phase !== 'hello' && (
-                  <ChatLine who="ivy" speaking={ivy === 'speaking' && !paused}>
+                  <ChatLine who="ivy" t={clock()} head={lines[lines.length - 1]?.who !== 'ivy'} speaking={ivy === 'speaking' && !paused}>
                     <Spoken text={saying || caption} upto={caption.length} />
                   </ChatLine>
                 )}
                 {/* The candidate's words as they are heard. */}
                 {voice && (
-                  <ChatLine who="you">
+                  <ChatLine who="you" t={clock()} head={caption ? true : lines[lines.length - 1]?.who !== 'you'}>
                     <span className="caret">{voice}</span>
                   </ChatLine>
                 )}
                 <div ref={threadEnd} />
               </div>
 
-              {/* The Livy input: what the candidate types goes to Ivy, as an answer when she is waiting for one,
+              {/* The input of the panel: what the candidate types goes to Ivy, as an answer when she is waiting for one,
                   as a question any other time. While she speaks, its button stops her. */}
               <div className={`shrink-0 ${chatIn ? 'chat-in' : 'chat-out'}`}>
                 <ChatInput
                   onSend={sendTyped}
-                  placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Ask Ivy anything'}
+                  placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Write something'}
                   speaking={ivy === 'speaking' && !paused}
                   onStop={() => stopSpeaking()}
                   // She is waiting for an answer. With the microphone muted or the camera off, the call-out says so.

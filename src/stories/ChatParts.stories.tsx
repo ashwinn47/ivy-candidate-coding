@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { ChatInput, ChatLine, ivyAnswer } from '../Chat'
+import { ChatHeader, ChatInput, ChatLine, ivyAnswer } from '../Chat'
 import { IvyMark, Spoken } from '../Ivy'
-import { CallOut, PushPaneHeader, VideoTile, type CallNotice } from '../RealTime'
+import { CallOut, VideoTile, type CallNotice } from '../RealTime'
 import { Fa, TsrButton, TsrIconButton } from '../tessera'
 import { CANDIDATE } from '../task'
 import { useCamera } from './desk'
 
-// The parts of the chat pane after the 25 November review (v132): the header that says whose chat it is, the
-// thread and the input in the shape of the Livy chat (Tessera Chat, V3 Agentic), and the call-out that holds the
-// candidate's tile and the call's controls as one object.
+// The parts of the chat pane: the header, the thread and the input after the chat panel of the Interview Rooms
+// (Tessera Chat file, page V5, node 4946:29347; v136), and the call-out that holds the candidate's tile and the
+// call's controls as one object (v132).
 const meta = { title: 'Candidate app/Chat parts', parameters: { layout: 'padded' } } satisfies Meta
 export default meta
 type Story = StoryObj
@@ -26,18 +26,18 @@ const leave = (
 )
 
 export const Header: Story = {
-  name: 'Header: Ivy, and Leave',
+  name: 'Header: beside the workspace (45), as drawn (52), and before the chat is in',
   render: () => (
     <div className="flex flex-col gap-6">
       <Pane>
-        <PushPaneHeader title="Ivy" icon={<IvyMark size={24} state="quiet" />} height={45} actions={leave} />
+        <ChatHeader title="Ivy" icon={<IvyMark />} height={45} actions={leave} />
       </Pane>
       <Pane>
-        <PushPaneHeader title="Ivy" icon={<IvyMark size={24} state="speaking" />} height={45} actions={leave} />
+        <ChatHeader title="Ivy" icon={<IvyMark />} actions={leave} />
       </Pane>
       {/* Before the chat is in: the title is held back, Leave is there. */}
       <Pane>
-        <PushPaneHeader title="Ivy" icon={<IvyMark size={24} state="quiet" />} height={45} quiet actions={leave} />
+        <ChatHeader title="Ivy" icon={<IvyMark />} height={45} quiet actions={leave} />
       </Pane>
     </div>
   ),
@@ -45,20 +45,30 @@ export const Header: Story = {
 
 const SAID = 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.'
 export const Thread: Story = {
-  name: 'Thread: her lines plain, yours in bubbles',
+  name: 'Thread: Ivy in the AI bubble, you on the right',
   render: () => (
     <Pane>
-      <div className="px-4 py-3">
-        <ChatLine who="ivy">Before we get to the code, tell me a little about yourself and the work you have been doing.</ChatLine>
-        <ChatLine who="you">I am a front-end developer with four years in React.</ChatLine>
-        <ChatLine who="ivy">Thank you, {CANDIDATE.first}. Good to have you here.</ChatLine>
-        <div className="mb-4 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
-          <Fa name="o-check-circle" size={14} className="mt-1 shrink-0 text-[var(--tsr-success-strong)]" />
+      <div className="bg-[var(--tsr-bg-muted)] p-4">
+        <ChatLine who="ivy" t="10:20">
+          Before we get to the code, tell me a little about yourself and the work you have been doing.
+        </ChatLine>
+        <ChatLine who="you" t="10:21">
+          I am a front-end developer with four years in React.
+        </ChatLine>
+        <ChatLine who="ivy" t="10:21">
+          Thank you, {CANDIDATE.first}. Good to have you here.
+        </ChatLine>
+        {/* The next one in a row from the same speaker has no name over it. */}
+        <ChatLine who="ivy" t="10:21" head={false}>
+          Now to the coding part.
+        </ChatLine>
+        <div className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
+          <Fa name="o-check-circle" size={14} className="mt-0.5 shrink-0 text-[var(--tsr-success-strong)]" />
           <span>
             Step done · Install the dependencies <span className="text-[var(--tsr-text-subtle)]">· 10:24</span>
           </span>
         </div>
-        <ChatLine who="ivy" speaking>
+        <ChatLine who="ivy" t="10:24" speaking>
           <Spoken text={SAID} upto={24} />
         </ChatLine>
       </div>
@@ -75,30 +85,24 @@ export const Input: Story = {
     return (
       <div className="flex flex-col gap-6">
         <Pane>
-          <div className="pt-3">
-            <ChatInput onSend={send} placeholder="Ask Ivy anything" />
-          </div>
+          <ChatInput onSend={send} />
         </Pane>
         <Pane>
-          <div className="pt-3">
-            <ChatInput onSend={send} placeholder="Ask Ivy anything" speaking onStop={() => {}} />
-          </div>
+          <ChatInput onSend={send} speaking onStop={() => {}} />
         </Pane>
         <Pane>
-          <div className="pt-3">
             <ChatInput
-              onSend={send}
-              placeholder="Say it, or type your answer"
-              status={
-                <span className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
-                  <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" />
-                  Ivy is listening
-                </span>
-              }
-            />
-          </div>
+            onSend={send}
+            placeholder="Say it, or type your answer"
+            status={
+              <span className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
+                <Fa name="o-microphone" size={13} className="text-[var(--tsr-success-strong)]" />
+                Ivy is listening
+              </span>
+            }
+          />
         </Pane>
-        <div className="w-[328px]">
+        <div className="w-[328px] bg-[var(--tsr-bg-muted)] p-4 empty:hidden">
           {sent.map((t, i) => (
             <div key={i}>
               <ChatLine who="you">{t}</ChatLine>

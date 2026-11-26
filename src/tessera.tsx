@@ -140,9 +140,6 @@ export type FaName = keyof typeof FA | keyof typeof HI
 // Icons render in outline: the app's glyph names resolve to the outline set first. Font Awesome 6 Free ships only a
 // handful of regular (outline) glyphs; the generated FA6 map stays as the fallback until the Pro regular set is licensed.
 // `solid` asks for the Font Awesome solid glyph where one exists: Tessera uses solid for emphasis (Send, for one).
-// The spark (the AI glyph), as a path on a 24 grid: Ivy's mark draws it in the AI gradient.
-export const SPARK = HI['o-sparkles']
-
 export function Fa({ name, size = 16, className = '', style, solid }: { name: FaName; size?: number; className?: string; style?: CSSProperties; solid?: boolean }) {
   if (name in HI && !(solid && FA6[name as string]))
     return (
