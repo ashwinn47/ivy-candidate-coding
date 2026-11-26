@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Point at the small picture to see it, press it to keep it in the corner (v147)
+
+The small picture in the top bar opened large when pressed (v144). Now:
+
+- **Pointing at it** (or reaching it with the keyboard) shows it large under the bar, for as long as the pointer is on it. Escape closes it too.
+- **Pressing it** takes the picture out of the bar and keeps it in the corner of the window, as a tile of its own, the way it was before it went into the bar (`SelfCard` in `src/RealTime.tsx`): bottom right, Tessera's S tile with the name on it, in a card. The microphone, camera and settings stay in the bar.
+- **Putting it back:** the place it had in the bar holds a mark (two arrows pointing in); pressing that, or the button with the same mark on the tile, puts the picture back in the bar.
+- **It covers nothing.** With the chat on screen the tile is at the foot of the chat's column, under the input, and the thread gives it the room. Without the chat the column is there for the tile alone and the workspace is that much narrower, so Run tests and Submit stay clear.
+- It is one choice for the session (`pinSelf`, `useSelfPinned`): kept in the corner on Ivy's screen, it is in the same place on the call and beside the workspace. In the set-up the picture travels between the bar and the corner.
+
 ## The chat opens at its latest line (v146)
 
 When the chat pane came on screen in the workspace it showed the top of the conversation (Ivy's welcome from the set-up), not the latest of it: the thread only went to its end when a new line arrived. It now goes to its end whenever the pane comes on screen as well: brought in by Ivy, shown again after being hidden, or there from the start. It is done before the pane is drawn, so the top is never shown first, and only the thread is scrolled.
@@ -161,7 +171,7 @@ The small picture in the top bar was 40 high and touched the bar's hairline. It 
 
 The candidate's own picture and the call's controls were a card at the foot of the chat (the call-out, v132; it could fold since v138). They are in the session's top bar now, after the recording timer: a small live picture, then microphone, camera and settings (`SelfView` in `src/RealTime.tsx`). The camera and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.
 
-- **Pressing the small picture** opens it large under the bar (Tessera's S tile, with the name on it). Pressing it again, a press anywhere else, or Escape closes it.
+- **Pressing the small picture** opens it large under the bar (Tessera's S tile, with the name on it). Pressing it again, a press anywhere else, or Escape closes it. (Since v147 pointing at it shows it, and pressing keeps it in the corner.)
 - **Notices** are in the bar beside the controls: "Your camera is off", "Turn your camera on to continue", "You are muted". With the camera off the small picture shows a struck camera.
 - **The chat has its whole column.** The input is at the foot of the pane. The chat pane is not on screen at all until Ivy brings it in; before that the workspace has the full width, and her subtitle runs across it.
 - **In the set-up** the picture goes into the bar when the camera check is done (it travels there, as it did to the corner), and it is in the same place through the call and over the workspace. Before the call starts the timer's room is kept empty, so the picture does not shift when the timer comes. On a narrow window the picture stays in the column, as before.

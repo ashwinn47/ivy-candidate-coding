@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Fa, type FaName } from './tessera'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
@@ -145,28 +145,54 @@ export function SessionBar({ timer, media, title, actions, className = '', ...re
 }
 
 // The candidate's own picture and its controls, in the top bar: a small picture (64 by 36, so it has the bar's
-// 4 of padding over and under it, as the buttons beside it do), then microphone,
-// camera and settings. The camera and the microphone are the session's, as the recording is, so they are with
-// the timer and not in the chat. Pressing the small picture opens it large under the bar (the S tile, 284 by
-// 172); pressing it again, a press anywhere else or Escape closes it.
+// 4 of padding over and under it, as the buttons beside it do), then microphone, camera and settings. The camera
+// and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.
+// Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
+// the pointer is on it. Pressing it takes the picture out of the bar and keeps it in the corner of the window,
+// as a tile of its own (`SelfCard`); the place it had in the bar then holds a mark, and pressing that, or the
+// button on the tile, puts it back.
 // `notice` is what the session has to say about the picture or the sound, beside the controls: a camera that is
 // off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
 export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
+
+// Whether the picture is kept in the corner. One choice for the session: made on Ivy's screen, it holds beside
+// the workspace.
+let pinnedSelf = false
+const pinSubs = new Set<() => void>()
+export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) => f()))
+export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
+
 export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const pinned = useSelfPinned()
+  const [peek, setPeek] = useState(false)
   useEffect(() => {
-    if (!open) return
-    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', out)
+    if (!peek) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setPeek(false)
     document.addEventListener('keydown', key)
-    return () => (document.removeEventListener('mousedown', out), document.removeEventListener('keydown', key))
-  }, [open])
+    return () => document.removeEventListener('keydown', key)
+  }, [peek])
   return (
-    <div ref={box} data-self-view={notice ? notice.tone : 'calm'} data-spot="call" className="relative flex min-w-0 items-center gap-1">
-      <button type="button" data-act="self-view" aria-expanded={open} title={open ? 'Close your camera' : 'Show your camera'} onClick={() => setOpen((v) => !v)} className="t-focus-gray flex shrink-0 rounded-md">
-        {thumb}
+    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className="relative flex min-w-0 items-center gap-1">
+      <button
+        type="button"
+        data-act="self-view"
+        aria-pressed={pinned}
+        title={pinned ? 'Put your camera back in the bar' : 'Keep your camera in the corner'}
+        onMouseEnter={() => setPeek(true)}
+        onMouseLeave={() => setPeek(false)}
+        onFocus={() => setPeek(true)}
+        onBlur={() => setPeek(false)}
+        onClick={() => (setPeek(false), pinSelf(!pinned))}
+        className="t-focus-gray flex shrink-0 rounded-md"
+      >
+        {pinned ? (
+          // The picture is in the corner: its place in the bar is kept, with a mark for bringing it back.
+          <span data-self-away className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-body)]">
+            <Fa name="o-arrows-pointing-in" size={16} />
+          </span>
+        ) : (
+          thumb
+        )}
       </button>
       {controls && (
         <div data-call-controls data-spot="controls" className="flex shrink-0 items-center gap-1">
@@ -179,11 +205,25 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
       )}
-      {open && (
-        <div data-self-preview role="dialog" aria-label="Your camera" className="tsr-tip absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
+      {peek && !pinned && (
+        <div data-self-preview role="tooltip" className="tsr-tip pointer-events-none absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
           {preview}
         </div>
       )}
+    </div>
+  )
+}
+
+// The picture kept in the corner: a tile of its own, the card it was before it went into the bar, without the
+// controls (those stay in the bar). 12 in from the edges of its column, 8 round the picture, which comes out at
+// Tessera's S tile (284 by 172) in a 328 column. The button on it puts the picture back in the bar.
+export function SelfCard({ children }: { children: ReactNode }) {
+  return (
+    <div data-self-card className="relative m-3 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-sm">
+      {children}
+      <button type="button" data-act="self-unpin" title="Put your camera back in the bar" aria-label="Put your camera back in the bar" onClick={() => pinSelf(false)} className="t-focus-gray absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-md bg-[rgb(24_24_27/0.8)] text-[var(--tsr-text-on-primary)] transition-colors duration-200 hover:bg-[rgb(24_24_27/0.95)]">
+        <Fa name="o-arrows-pointing-in" size={14} />
+      </button>
     </div>
   )
 }

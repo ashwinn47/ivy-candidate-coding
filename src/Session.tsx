@@ -11,7 +11,7 @@ import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { LiveTimer, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
+import { LiveTimer, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -172,6 +172,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [chatOpen, setChatOpen] = useState(true)
   // The chat is not there from the start of the walkthrough: Ivy's words are a subtitle until she brings it in.
   const [chatIn, setChatIn] = useState(start >= 5)
+  // Whether the candidate keeps their own picture in the corner, out of the top bar (their choice, by a press).
+  const pinned = useSelfPinned()
   const [pickedWalk, setPickedWalk] = useState<Walk>(firstWalk)
   const walk = fixedWalk ?? pickedWalk
   const walkRef = useRef(walk)
@@ -1445,7 +1447,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // What the top bar says, beside the candidate's picture, about that picture and the sound: a camera that is off (and, once Ivy has asked
   // for it, that the session waits on it), a microphone that is muted while she waits for an answer.
   const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
-  // The candidate's own picture and its controls, for the top bar: small, and large under the bar when pressed.
+  // The candidate's own picture and its controls, for the top bar: small, large under the bar while it is
+  // pointed at, and out of the bar into the corner when pressed.
+  const chatUp = chatOpen && chatIn
   const selfBar = (
     <SelfView
       notice={callNotice}
@@ -1525,9 +1529,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           </div>
           )}
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
-          {/* It is not there until Ivy brings it in: before that the workspace has the whole width. */}
-          {chatOpen && chatIn && phase !== 'hello' && (
-            <aside data-chat="in" className="chat-pane-in flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
+          {/* The chat is not there until Ivy brings it in: before that the workspace has the whole width. The
+              column is also there, without the chat, while the candidate keeps their picture in the corner:
+              the picture is a tile at its foot, and the workspace gives it the room, so it covers nothing. */}
+          {(chatUp || pinned) && phase !== 'hello' && (
+            <aside data-chat={chatUp ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
+              {chatUp ? (
+                <>
               {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
               <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
@@ -1589,6 +1597,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 />
               </div>
 
+                </>
+              ) : (
+                <div className="min-h-0 flex-1" />
+              )}
+              {/* The candidate's own picture, kept in the corner: pressed out of the top bar, and put back by the
+                  button on it or by the mark it left in the bar. */}
+              {pinned && (
+                <div className="shrink-0">
+                  <SelfCard>
+                    <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className="aspect-[284/172] w-full">
+                      <SelfVideo stream={selfView} />
+                    </VideoTile>
+                  </SelfCard>
+                </div>
+              )}
             </aside>
           )}
           {/* Before the chat is in, Ivy's words are a subtitle across the foot of the workspace, in the same large
@@ -1597,7 +1620,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {phase === 'coding' && !chatIn && (
             // It sits at the foot, and goes to the top for the one stop that is about the foot (the bar with Run
             // tests and Submit), so it never covers what she is pointing at.
-            <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute inset-x-0 z-[45] ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
+            <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 z-[45] ${pinned ? 'right-[328px] max-[1000px]:right-[300px]' : 'right-0'} ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
               <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
                 <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">

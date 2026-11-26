@@ -15,8 +15,10 @@ export const CameraOff = at('Camera off, Ivy asks for it', 5, { click: '[title="
 export const Settings = at('Settings: devices', 5, { click: '[title="Settings"]' })
 export const ChatHidden = at('Chat hidden: Leave stays at the top right', 5, { click: '[title="Show or hide the chat with Ivy"]' })
 export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, { wait: 1500, key: 'v' })
-// The candidate's own picture, opened large from the top bar (v144).
-export const SelfOpen = at('Your camera, opened from the top bar', 5, { wait: 1200, click: '[data-act="self-view"]' })
+// The candidate's own picture, pressed out of the top bar: kept in the corner as a tile of its own (v147).
+// Pointing at the small picture in the bar shows it large under the bar; that needs a real pointer.
+export const SelfPinned = at('Your camera, kept in the corner', 5, { wait: 1200, click: '[data-act="self-view"]' })
+export const SelfPinnedBack = at('Your camera, put back in the bar', 5, { wait: 1200, click: '[data-act="self-view"]' }, { wait: 900, click: '[data-act="self-unpin"]' })
 // Typed chat (v132). A how-to question: Ivy answers, and its help page opens.
 export const TypedHowTo = at('Typed: a how-to question opens its help page', 5, { wait: 1200, into: '#chat-text', type: 'how do I run the tests?{Enter}' })
 // Asking for the fix: she does not give it.

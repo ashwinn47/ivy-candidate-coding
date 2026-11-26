@@ -3,6 +3,7 @@ import { userEvent } from 'storybook/test'
 import { Workspace, TERMINAL, TESTS, type Hand } from '../Workspace'
 import { TestsPane } from '../Tests'
 import { Session, type Walk } from '../Session'
+import { pinSelf } from '../RealTime'
 import { ProjectMap } from '../ProjectMap'
 import { GuardBell, GuardStrip, guardFor, type GuardKind } from '../OffPath'
 import { DEMO_EDITS, DEMO_FILE, PROJECT_MAP, STARTER, STEPS, TASKS, type File, type RunResult } from '../task'
@@ -97,6 +98,8 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
 // The real session, opened at one step of its flow.
 // `walk` fixes which way the walkthrough goes: the chat opens when Ivy introduces it, or her words stay large to the end.
 export function Screen({ from, walk }: { from: number; walk?: Walk }) {
+  // A story that kept the picture in the corner does not leave it there for the next one.
+  useEffect(() => pinSelf(false), [from])
   return (
     <div className="h-screen">
       <Session key={from} demo={false} from={from} walk={walk} />

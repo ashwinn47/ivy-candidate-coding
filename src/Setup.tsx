@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { LiveTimer, SelfView, SessionBar, VideoTile } from './RealTime'
+import { LiveTimer, SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
 import { ASSESSMENT, CANDIDATE, COMPANY, ROLE } from './task'
@@ -369,14 +369,18 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const docked = wide && camUp && at.step === 'ready'
   // The top bar is there once the picture has somewhere to go in it, and for the whole of the call.
   const bar = docked || !!call
+  // Where the picture is: large in the column; small in the top bar; or, pressed out of the bar, a tile in the
+  // corner of the window.
+  const pinned = useSelfPinned()
+  const where: 'large' | 'bar' | 'corner' = !docked ? 'large' : pinned ? 'corner' : 'bar'
   // The picture travels there: it is drawn in its new place and played from where it was (300 ms).
   const tile = useRef<HTMLDivElement>(null)
-  const was = useRef<{ docked: boolean; box: DOMRect | null }>({ docked, box: null })
+  const was = useRef<{ where: string; box: DOMRect | null }>({ where, box: null })
   useLayoutEffect(() => {
     const el = tile.current
     const now = el?.getBoundingClientRect() ?? null
     const prev = was.current
-    if (el && now && prev.box && prev.docked !== docked && now.width > 0) {
+    if (el && now && prev.box && prev.where !== where && now.width > 0) {
       el.animate(
         [
           { transformOrigin: 'top left', transform: `translate(${prev.box.left - now.left}px, ${prev.box.top - now.top}px) scale(${prev.box.width / now.width}, ${prev.box.height / now.height})` },
@@ -385,7 +389,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
       )
     }
-    was.current = { docked, box: now }
+    was.current = { where, box: now }
   })
   // What changes from step to step fades out before the change and in after it.
   const turn = `transition-opacity duration-200 ease-out ${leaving ? 'opacity-0' : 'opacity-100'}`
@@ -422,12 +426,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
   const picture = (
-    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'flex' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
-      {/* In the top bar it is the small picture (64 by 36), with no name on it; in the column it is the large one. */}
+    <div ref={tile} data-setup-tile={where === 'large' ? 'large' : where === 'bar' ? 'docked' : 'corner'} data-look={at.step === 'camera' ? at.look : undefined} className={where === 'bar' ? 'flex' : where === 'corner' ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
+      {/* In the top bar it is the small picture (64 by 36), with no name on it; in the column it is the large
+          one; in the corner it is the S tile. */}
       <VideoTile
         on={!!pic}
-        {...(docked ? { avatar: <Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" /> } : { name: CANDIDATE.name, initials: CANDIDATE.initials, avatarPx: 64, ...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {}) })}
-        className={docked ? 'h-9 w-16 rounded-md!' : 'aspect-[16/10] w-full'}
+        {...(where === 'bar' ? { avatar: <Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" /> } : { name: CANDIDATE.name, initials: CANDIDATE.initials, avatarPx: 64, ...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {}) })}
+        className={where === 'bar' ? 'h-9 w-16 rounded-md!' : where === 'corner' ? 'aspect-[284/172] w-full' : 'aspect-[16/10] w-full'}
         data-setup-picture=""
       >
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
@@ -554,7 +559,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             docked && (
               <SelfView
                 controls={tools?.controls}
-                thumb={picture}
+                thumb={where === 'bar' ? picture : null}
                 preview={
                   <VideoTile on={!!pic} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} className="aspect-[284/172] w-full">
                     <SelfVideo stream={pic} />
@@ -625,6 +630,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         <div className={call ? 'mt-4' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
+      {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom
+          right, in a column 328 wide, 300 on a window under 1000), so it does not move when the workspace comes. */}
+      {where === 'corner' && (
+        <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
+          <SelfCard>{picture}</SelfCard>
+        </div>
+      )}
     </div>
   )
 }
