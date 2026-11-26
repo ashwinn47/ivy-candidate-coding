@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Copy and paste: inside the workspace only (v153)
+
+Copy and paste work inside the workspace: within the code, a command from the README to the terminal, a line of test output into the editor. Text copied anywhere else (another tab, another program) cannot be pasted into the code or into the terminal's prompt (`src/pasteGuard.ts`).
+
+- The page remembers what was copied or cut on it. A paste into the code or the terminal goes through only if the clipboard holds one of those texts; otherwise it is stopped before the editor sees it. The same for text dragged in from another window, and for the editor's own Paste command, which reads the clipboard directly.
+- When a paste is stopped: a line at the foot of the workspace says so for a few seconds ("Pasting from outside the workspace is off. Copy and paste inside it work."), the thread keeps a note, Ivy says it the first time, and the event `Paste Blocked` is reported (where, and how many characters; not the text).
+- The chat box and the feedback box are not guarded.
+- It is on from the moment the workspace is up to the end of the session, in the prototype and in the application.
+
+It is a guard on the page, not on the computer: typing the same text by hand is not stopped, and a browser extension could get round it. It deters and it records; it does not prove.
+
 ## The links
 
 | Link | What it is | Version |
@@ -205,7 +216,7 @@ So that a test with people shows what they did: named events and a replay of eac
 | Call and walkthrough | Call Started, Workspace Opened, Brief Part Confirmed (which part), Chat Introduced, Walkthrough Finished (seconds, skipped or not) |
 | Work | Step Completed (install, dev, preview; seconds in the workspace), Tests Run (task, passed, total, compiled), Task Passed, Moved To Next Task, Off Path (kind, where it sends back to), Way Back Pressed |
 | Talking to Ivy | Answered By Voice, Answered By Typing, Question Typed (number of words, the help page it opened) |
-| The page | Camera Turned On or Off, Microphone Muted or Unmuted, Camera Kept In Corner or Put Back In Bar, Chat Shown or Hidden, Settings Opened, Presenter Strip Toggled |
+| The page | Paste Blocked (v153), Camera Turned On or Off, Microphone Muted or Unmuted, Camera Kept In Corner or Put Back In Bar, Chat Shown or Hidden, Settings Opened, Presenter Strip Toggled |
 | The end | Submit Opened (tasks open), Work Submitted (tests, tasks, seconds), Session Left, Feedback Sent (rating 1 to 5, issues, the comment) or Feedback Skipped, Session Completed |
 
 Nothing else is sent as an event: PostHog's automatic capture of clicks, page views and errors is off.

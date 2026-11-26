@@ -18,6 +18,7 @@ import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
+import { usePasteGuard } from './pasteGuard'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
@@ -1089,6 +1090,27 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const nudge = () => {
     if (ivyRef.current !== 'speaking' && joined && where.current.phase !== 'done') void runAsides.current()
   }
+  // Text copied somewhere else cannot be pasted into the code or the terminal (copy and paste inside the workspace
+  // work). When one is stopped: a line at the foot of the workspace says so for a few seconds, the thread keeps a
+  // note, and Ivy says it the first time.
+  const [pasteStop, setPasteStop] = useState(0)
+  const pasteSaid = useRef(false)
+  usePasteGuard(joined && (phase === 'coding' || phase === 'wrap'), (place, chars) => {
+    setPasteStop((n) => n + 1)
+    track('Paste Blocked', { where: place, chars })
+    add('event', `Paste stopped · text copied outside the workspace, into the ${place === 'terminal' ? 'terminal' : 'code'}`, 'warn')
+    if (!pasteSaid.current && !demo) {
+      pasteSaid.current = true
+      pathSay.current.push('You can copy and paste inside the workspace. Text copied from somewhere else cannot be pasted in.')
+      nudge()
+    }
+  })
+  useEffect(() => {
+    if (!pasteStop) return
+    const t = window.setTimeout(() => setPasteStop(0), 4500)
+    return () => window.clearTimeout(t)
+  }, [pasteStop])
+
   // Reported as they happen: the call starting, the workspace coming up, each set-up step of the project done
   // (with how long after the workspace opened), and the camera, the microphone and the chat turned off and on.
   const workT0 = useRef(Date.now())
@@ -1760,6 +1782,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
       <Spotlight sel={spot ? `[data-spot="${spot}"]` : pointSel} />
       <IvyPointer at={ivyAt} click={ivyClick} />
+      {/* A paste that was stopped: said at the foot of the workspace, over the bar, for a few seconds. */}
+      {pasteStop > 0 && (
+        <div key={pasteStop} role="status" data-paste-stopped className="tsr-tip pointer-events-none fixed bottom-16 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-[var(--tsr-bg-tooltip)] px-3 py-2 t-l1 text-[var(--tsr-text-on-primary)] shadow-lg">
+          <Fa name="o-exclamation-circle" size={16} className="shrink-0" />
+          Pasting from outside the workspace is off. Copy and paste inside it work.
+        </div>
+      )}
       {/* The S switch: which way the walkthrough goes. */}
       {switching && !fixedWalk && (
         <div role="dialog" aria-label="Walkthrough" data-walk-switch className="fade-in fixed bottom-16 left-1/2 z-[70] -translate-x-1/2 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1 shadow-xl">
