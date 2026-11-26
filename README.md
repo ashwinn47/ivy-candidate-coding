@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The chat header's name at 16 (v139)
+
+"Ivy" in the chat header was 20 (H3, as the design draws it). It is 16 now (H5), and the Sparkle beside it is 16 to match.
+
 ## The call-out folds (v138)
 
 The call-out (the candidate's tile over the call's controls) can be folded. An arrow at the end of its controls puts the picture away; in its place is one line, "Your video is on", and the chat has the room the picture took (about 150 more for the thread). The arrow, turned up, brings the picture back.
@@ -172,7 +176,7 @@ Measured at 1440 by 900, 1280 by 680, 1024 by 620 and 390 by 780: one height for
 
 The chat pane is rebuilt after the chat panel of the Interview Rooms in the Tessera Chat file (page "V5 Interview Rooms", node 4946:29347; the frame read was 4946:29653). It replaces the Livy shape from v132. All of it is in `src/Chat.tsx`.
 
-- **Header** (`ChatHeader`): surface, a hairline under it, 16 in from the left; the Sparkle and "Ivy" in H3. The design draws it 52 high; beside the workspace it is 45, so its hairline is one line with the tab strip's. Its one action is Leave. The design's Search, Pin and Close are left out: nothing is behind them here.
+- **Header** (`ChatHeader`): surface, a hairline under it, 16 in from the left; the Sparkle and "Ivy" in H3 (16 since v139). The design draws it 52 high; beside the workspace it is 45, so its hairline is one line with the tab strip's. Its one action is Leave. The design's Search, Pin and Close are left out: nothing is behind them here.
 - **Thread:** on bg-muted, 16 in from the sides. A message is the speaker's name in L1 over a bubble (10 of padding, radius 12, text in P2, the time under it in P4). Ivy's is the Alvy bubble: the blue to purple gradient with white text, on the left. The candidate's is the Sender bubble: bg-accent-elevated, on the right, under "You". The name is on the first of a speaker's messages in a row only; the next ones sit 4 under it. Workspace events stay one-line notes; the design has nothing for them.
 - **Her line as she says it** is in her bubble whole from her first word: what is still to come is fainter white, and the word she is on has a light mark behind it.
 - **Input** (`ChatInput`): surface with a hairline over it, 16 around and 18 under, "Write something", and under the text a row with Send at the right: a 36 icon button with the design's paper plane, at half strength until there is something to send. No box round it and no counter. "Ivy is listening" sits at the left of that row. While she speaks and nothing is typed, the button stops her. The design's Attach, Link and Code are left out: nothing is behind them here.

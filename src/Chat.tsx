@@ -5,7 +5,8 @@ import icSend from './assets/chat/send.svg'
 
 // The chat with Ivy, after the chat panel of the Interview Rooms in the Tessera Chat file (page V5, node
 // 4946:29347; the frame read was 4946:29653). The panel is: a Chat Header (surface, a hairline under it, the
-// spark and the name in H3, actions at the right); the thread on bg-muted, 16 in from the sides, 8 between
+// spark and the name, actions at the right; the design sets the name in H3, 20, and here it is H5, 16, as
+// Aswin asked); the thread on bg-muted, 16 in from the sides, 8 between
 // messages; and the input on surface with a hairline over it, the text on top and a row of actions under it.
 // A message is the speaker's name in L1 over a bubble: 10 of padding, radius 12, the text in P2 and the time
 // under it in P4. Ivy's bubble is the Alvy bubble (the AI gradient, white text, on the left); the candidate's is
@@ -19,7 +20,7 @@ export function ChatHeader({ title, icon, actions, height = 52, quiet = false, c
     <div data-chat-header className={`flex shrink-0 items-center justify-between gap-2 border-b bg-[var(--tsr-bg-surface)] pl-4 pr-1 transition-[height,border-color] duration-300 ease-out ${quiet ? 'border-transparent' : 'border-[var(--tsr-border-subtle)]'} ${className}`} style={{ height }}>
       <div data-pane-title className={`flex min-w-0 items-center gap-2 transition-opacity duration-300 ${quiet ? 'invisible opacity-0' : ''}`}>
         {icon}
-        <span className="t-h3 min-w-0 truncate text-[var(--tsr-text-primary)]">{title}</span>
+        <span data-chat-title className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]">{title}</span>
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>

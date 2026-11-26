@@ -1502,7 +1502,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left). Its one action is Leave, which is here at the top right
                   for the whole session, and stays while the rest of the pane is not in yet. */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={18} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
+              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} actions={phase === 'hello' ? undefined : leaveButton} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
