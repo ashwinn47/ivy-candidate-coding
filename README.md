@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The call's header has 4 of padding (v142)
+
+The header on the opening call (the recording timer and Leave) had 12 above and below and 16 and 12 at the sides, 60 high. It has 4 all round now, which makes it 45 high, the height of the workspace's top strip. Leave is in exactly the same place on the call as beside the workspace (4 from the top, 4 from the right), so it does not move when the workspace comes up.
+
 ## A divider under the call's header (v141)
 
 On the opening call the recording timer and Leave sat across the top with nothing under them. The header's own hairline is back under them, across the page. The page's colour still shows through the header.

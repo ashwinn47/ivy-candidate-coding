@@ -533,8 +533,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
       {/* On the call: the recording timer and Leave, across the top, with the header's hairline under them. The
-          page's own colour shows through. */}
-      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 bg-transparent!" timer={call.timer} title="" actions={call.leave} />}
+          page's own colour shows through. It has 4 of padding all round, which makes it as high as the
+          workspace's top strip (45), so Leave is exactly where it will be beside the workspace. */}
+      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 h-[45px]! bg-transparent! p-1!" timer={call.timer} title="" actions={call.leave} />}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
           longest (three lines, four on a phone) from the start, so what comes under it starts at one height
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
