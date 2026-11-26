@@ -97,11 +97,39 @@ export function ChatInput({ onSend, placeholder = 'Write something', speaking = 
   )
 }
 
-// What Ivy says to something typed that is not an answer to her own question. She explains the project and how
-// the workspace works; she does not give the fix. A how-to question opens its help page (`open`).
-// The first match wins, so the narrower ones come first.
-export function ivyAnswer(text: string): { say: string; open?: string } {
+// Where things are. When the candidate asks where something is (or cannot find it, or asks to be shown it), Ivy
+// says where and points at it: her pointer goes to it and it is ringed while she speaks. `at` is the thing to
+// point at, as selectors in order of preference: the first one that is on screen is used (a tab may be closed,
+// a pane hidden). The narrower things come first.
+const PLACES: { match: RegExp; say: string; at: string[] }[] = [
+  { match: /run (the )?tests?|test button|run button/, say: 'Run tests is here, in the bar at the bottom.', at: ['[data-act="run"]'] },
+  { match: /submit|hand ?in|finish|done button/, say: 'Submit is here, at the bottom right. It asks you to confirm.', at: ['[data-act="submit"]'] },
+  { match: /terminal|command line|console|shell|npm|install|where do i type/, say: 'The Terminal is this tab. Commands go on its prompt.', at: ['[data-act="tab:terminal:1"]', '[data-spot="editor"]'] },
+  { match: /test results?|tests? tab|failing tests?|which tests?|test output/, say: 'The Tests tab is here. It shows every test and why a failing one fails.', at: ['[data-act="tab:tests"]', '[data-act="run"]'] },
+  { match: /test file|app\.test|write (a|my) test|add (a|my) test/, say: 'The tests are in App dot test dot jsx, here. Yours go in the same file.', at: ['[data-spot="file:src/App.test.jsx"]', '[data-spot="dir:src"]'] },
+  { match: /app\.jsx|the code|source|which file|where do i (code|edit|work|write)|editor/, say: 'You work in App dot jsx, here.', at: ['[data-act="tab:src/App.jsx"]', '[data-spot="file:src/App.jsx"]', '[data-spot="dir:src"]'] },
+  { match: /preview|the app|running app|browser|bookshelf|see (it|my changes)/, say: 'The Preview is this tab. It shows the app from your code, and reloads when you save.', at: ['[data-act="tab:preview"]', '[data-spot="editor"]'] },
+  { match: /readme|brief|instructions?|task (description|list|details)|the tasks?|requirements?|what to do/, say: 'The brief is the README, here. Every task is written out in it.', at: ['[data-act="tab:README.md"]', '[data-spot="file:README.md"]'] },
+  { match: /help( pages?)?|guide|how-?to/, say: 'The help pages are in this folder: installing, running, the Preview, the tests and submitting.', at: ['[data-spot="dir:help"]', '[data-spot="files"]'] },
+  { match: /files?|folders?|project tree|explorer/, say: 'The project files are here, on the left.', at: ['[data-spot="files"]'] },
+  { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
+  { match: /camera|my (video|picture)|microphone|\bmic\b|mute|settings|speaker|sound/, say: 'Your camera, microphone and settings are here, at the top left.', at: ['[data-self-view]'] },
+  { match: /timer|clock|time( left)?|recording/, say: 'The clock is here, at the top left. The session is recorded while it runs.', at: ['[data-recording]'] },
+  { match: /leave|exit|quit|end (the )?(session|call)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
+  { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
+]
+// A line that asks where something is: "where is...", "I cannot find...", "show me...", "which tab...".
+const asksWhere = (q: string) => /\bwhere\b|\bwhere's\b|can ?not find|can't find|cannot see|can't see|\bfind\b|\blocate\b|show me|point (me )?(to|at)|which (tab|button|file|pane|one)|how do i (open|get to|see|find)/.test(q)
+
+// What Ivy says to something typed or said that is not an answer to her own question. She explains the project
+// and how the workspace works; she does not give the fix. A question about where something is gets it pointed at
+// (`point`); a how-to question opens its help page (`open`). The first match wins, so the narrower ones come first.
+export function ivyAnswer(text: string): { say: string; open?: string; point?: string[] } {
   const q = text.toLowerCase()
+  if (asksWhere(q)) {
+    const place = PLACES.find((p) => p.match.test(q))
+    if (place) return { say: place.say, point: place.at }
+  }
   if (/\bhint\b|\bstuck\b|the answer|solution|solve it|fix it for|do it for|what is wrong|what's wrong/.test(q)) return { say: 'I cannot give you the fix. Run the tests: the name of each failing test says what is expected, and the task in the README says the same in words.' }
   if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The clock is at the top left.` }
   if (/\bgoogle\b|\bsearch the web\b|\bdocs?\b|\bmdn\b|stack ?overflow|look (it|things) up/.test(q)) return { say: 'Yes. The browser, the console, the React docs and MDN are all fine to use.' }

@@ -19,6 +19,9 @@ export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, 
 // Pointing at the small picture in the bar shows it large under the bar; that needs a real pointer.
 export const SelfPinned = at('Your camera, kept in the corner', 5, { wait: 1200, click: '[data-act="self-view"]' })
 export const SelfPinnedBack = at('Your camera, put back in the bar', 5, { wait: 1200, click: '[data-act="self-view"]' }, { wait: 900, click: '[data-act="self-unpin"]' })
+// Asked where something is, Ivy points at it and rings it while she says where (v151).
+export const WhereTerminal = at('Asked where the terminal is: Ivy points at it', 5, { wait: 1200, into: '#chat-text', type: 'where is the terminal?{Enter}' })
+export const WhereRun = at('Asked where to run the tests: Ivy points at the button', 5, { wait: 1200, into: '#chat-text', type: 'where do I run the tests?{Enter}' })
 // Typed chat (v132). A how-to question: Ivy answers, and its help page opens.
 export const TypedHowTo = at('Typed: a how-to question opens its help page', 5, { wait: 1200, into: '#chat-text', type: 'how do I run the tests?{Enter}' })
 // Asking for the fix: she does not give it.

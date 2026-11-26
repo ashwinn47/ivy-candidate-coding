@@ -9,6 +9,7 @@ import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
+import { ChatInput } from './Chat'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -72,7 +73,9 @@ export type SetupControl = { next: () => void; back: () => void }
 // talking where she is: she greets the candidate and asks her first question, in the same large type, with the
 // candidate's picture still under her line. The session does the talking and the listening; this is what it
 // hands over to be shown. The chat is not on screen yet, so every line of Ivy's shows once.
+// `answer` takes what the candidate types on the call, for when they would rather not, or cannot, say it.
 export type SetupCall = {
+  answer?: (text: string) => void
   // What Ivy is saying as far as she has got, or her last line. `full` is the whole of the line she is on, while
   // she is on it: it stands on screen from her first word, with the part still to come quiet.
   line: string
@@ -636,7 +639,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           {camUp && !docked && picture}
           {camUp && at.step === 'camera' && pickCam && camField}
           {call ? (
-            // Two lines of room, always: a long answer shows its newest words.
+            <>
+            {/* Two lines of room, always: a long answer shows its newest words. */}
             <div className="flex h-12 flex-col justify-end overflow-hidden">
               {call.voice ? (
                 <p data-call-voice className="t-p1 text-[var(--tsr-text-body)]">
@@ -646,6 +650,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
                 <div className="flex h-full items-start">{waiting}</div>
               )}
             </div>
+            {/* While she waits, the answer can be typed as well: the same box as in the chat, on a card here. */}
+            {call.answer && call.state && call.state !== 'camera' && (
+              <div data-call-type className="fade-in max-w-[440px] overflow-hidden rounded-lg border border-[var(--tsr-border-primary)] [&>[data-chat-input]]:border-t-0">
+                <ChatInput onSend={call.answer} placeholder="Or type your answer" />
+              </div>
+            )}
+            </>
           ) : (
             replies
           )}

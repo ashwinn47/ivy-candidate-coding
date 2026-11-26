@@ -17,6 +17,7 @@ import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { remember, secondsSince, track } from './analytics'
+import { LIVE } from './mode'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
@@ -127,7 +128,7 @@ const filesAt = (step: number): File[] => {
 export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boolean; from?: number; t0?: number; onBack?: (step: number, clock: number) => void; walk?: Walk }) {
   // `?at=task` opens straight into the unlocked workspace, `?at=wrap` at the questions, `?at=9` at step 9 of the
   // flow: for checking parts without playing what comes before.
-  const jump = new URLSearchParams(window.location.search).get('at')
+  const jump = LIVE ? null : new URLSearchParams(window.location.search).get('at')
   // The step the session opens at; 0 is the Join screen.
   const start = from ?? (jump === 'wrap' ? 12 : jump === 'task' ? 5 : Math.max(0, Math.min(Number(jump) || 0, 13)))
   const [phase, setPhase] = useState<Phase>(start >= 13 ? 'done' : start >= 12 ? 'wrap' : start >= 4 ? 'coding' : 'hello')
@@ -176,7 +177,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Whether the candidate keeps their own picture in the corner, out of the top bar (their choice, by a press).
   const pinned = useSelfPinned()
   const [pickedWalk, setPickedWalk] = useState<Walk>(firstWalk)
-  const walk = fixedWalk ?? pickedWalk
+  const walk = fixedWalk ?? (LIVE ? 'chat' : pickedWalk)
   const walkRef = useRef(walk)
   walkRef.current = walk
   const [switching, setSwitching] = useState(false)
@@ -211,9 +212,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
+    // Said while Ivy waits for an answer. If it asks something instead, she answers it (and points, if it asks
+    // where something is) and goes back to waiting, as she does for a typed question.
+    if (listenResolve.current && isQuestion(text) && text !== 'Answered by voice.') return askRef.current(text, 'voice')
     if (listenResolve.current) track('Answered By Voice', { phase: where.current.phase, words: text.split(/\s+/).length })
     listenResolve.current?.(text)
   }
+  const askRef = useRef<(text: string, how: 'typed' | 'voice') => void>(() => {})
   useDictation(hearing && canDictate, (final, interim) => {
     const text = [final, interim].filter(Boolean).join(' ')
     setVoice(text)
@@ -248,14 +253,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // out from it when she presses something. It goes with the part she is talking about, and it is what does the
   // work when she shows the way back onto the path.
   const [ivyAt, setIvyAt] = useState<IvyAt | null>(null)
+  // What Ivy is pointing at in answer to "where is it?": a selector, ringed like a part of the walkthrough.
+  const [pointSel, setPointSel] = useState<string | null>(null)
   const [ivyClick, setIvyClick] = useState(0)
   const ivyBusy = useRef(false)
   // With nothing to point at, the pointer stays a moment where it was and then goes.
   useEffect(() => {
-    if (spot || brief || !ivyAt || ivyBusy.current) return
+    if (spot || brief || pointSel || !ivyAt || ivyBusy.current) return
     const t = window.setTimeout(() => !ivyBusy.current && setIvyAt(null), 1200)
     return () => window.clearTimeout(t)
-  }, [spot, brief, ivyAt])
+  }, [spot, brief, pointSel, ivyAt])
   // The set-up, for the presenter's bar: how to move through it, and what the moves on either side are called.
   const setupCtl = useRef<SetupControl | null>(null)
   const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Sound check', prev: null })
@@ -327,6 +334,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     window.addEventListener('offline', off)
     window.addEventListener('online', on)
     const key = (e: KeyboardEvent) => {
+      // The application has none of the presenter's keys: no strip, no walkthrough switch, no made-up outage.
+      if (LIVE) return
       if (e.key === 'o' && (e.metaKey || e.ctrlKey)) (e.preventDefault(), setOffline((v) => !v))
       const el = e.target as HTMLElement | null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || !!el.closest('.monaco-editor'))
@@ -1035,7 +1044,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   useEffect(() => {
     if (guard || mapFresh) setMapFolded(false)
   }, [guard, mapFresh])
-  const pathSay = useRef<string[]>([])
+  const pathSay = useRef<(string | { say: string; at: string[] })[]>([])
   const pathSaid = useRef<Set<string>>(new Set())
   const misses = useRef(0)
   const editWarned = useRef(false)
@@ -1055,7 +1064,20 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await sayNow(CAMERA_THANKS)
     }
     // Off the path: she says what is missing.
-    while (pathSay.current.length && alive.current) await sayNow(pathSay.current.shift()!)
+    while (pathSay.current.length && alive.current) {
+      const next = pathSay.current.shift()!
+      if (typeof next === 'string') await sayNow(next)
+      else {
+        // Where something is: her pointer goes to it and it is ringed for as long as she says where.
+        const sel = next.at.find((x) => {
+          const r = document.querySelector(x)?.getBoundingClientRect()
+          return !!r && r.width > 0 && r.height > 0
+        })
+        if (sel) (setPointSel(sel), setIvyAt({ sel, ms: 650, edge: true }))
+        await sayNow(next.say)
+        if (sel) (await wait(600), setPointSel(null))
+      }
+    }
     if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
   }
   runAsides.current = () => {
@@ -1178,14 +1200,19 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const sendTyped = (text: string) => {
     lastActivity.current = Date.now()
     if (listenResolve.current && !isQuestion(text)) return (track('Answered By Typing', { phase: where.current.phase, words: text.split(/\s+/).length }), listenResolve.current(text))
+    ask(text, 'typed')
+  }
+  const ask = (text: string, how: 'typed' | 'voice') => {
     add('you', text)
     const a = ivyAnswer(text)
     // What was asked is not sent, only what kind of answer it got and whether a help page opened for it.
-    track('Question Typed', { phase: where.current.phase, words: text.split(/\s+/).length, help_page: a.open ?? null, while_ivy_waited: !!listenResolve.current })
+    track(how === 'voice' ? 'Question Asked By Voice' : 'Question Typed', { phase: where.current.phase, words: text.split(/\s+/).length, help_page: a.open ?? null, pointed_at: a.point?.[0] ?? null, while_ivy_waited: !!listenResolve.current })
     if (a.open && where.current.phase === 'coding' && where.current.started) setActive(a.open)
-    pathSay.current.push(a.say)
+    // Where something is: she points at it while she says it (in the workspace; there is nothing to point at before).
+    pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
     nudge()
   }
+  askRef.current = ask
   offPathRef.current = offPath
   // Submit with tasks open: allowed. The dialog lists them, and Ivy says it the first time.
   sayOpenRef.current = () => {
@@ -1715,6 +1742,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     micOn,
                     timer: recording,
                     leave: leaveButton,
+                    answer: sendTyped,
                     controls: callControls,
                   }
                 : undefined
@@ -1730,7 +1758,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         )}
       </div>
 
-      <Spotlight id={spot} />
+      <Spotlight sel={spot ? `[data-spot="${spot}"]` : pointSel} />
       <IvyPointer at={ivyAt} click={ivyClick} />
       {/* The S switch: which way the walkthrough goes. */}
       {switching && !fixedWalk && (
@@ -1835,15 +1863,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 }
 
 // The part of the screen Ivy is talking about, drawn over everything so no pane clips it.
-function Spotlight({ id }: { id: Spot }) {
+function Spotlight({ sel }: { sel: string | null }) {
   const [box, setBox] = useState<DOMRect | null>(null)
+  const id = sel
   useEffect(() => {
     if (!id) {
       setBox(null)
       return
     }
     const measure = () => {
-      const el = document.querySelector<HTMLElement>(`[data-spot="${id}"]`)
+      const el = document.querySelector<HTMLElement>(id)
       setBox(el ? el.getBoundingClientRect() : null)
     }
     measure()
@@ -1868,11 +1897,14 @@ function Spotlight({ id }: { id: Spot }) {
 // Ivy's pointer. It sits on an element and follows it as the page moves under it (a README that scrolls, a pane
 // that opens). On something small it is on its centre; on something large, in the upper middle; on a part of the
 // brief (`corner`), in its top right corner, where there are no words to cover. It stays inside the window.
-type IvyAt = { sel: string; ms: number; corner?: boolean }
+type IvyAt = { sel: string; ms: number; corner?: boolean; edge?: boolean }
 function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const sel = at?.sel
   const corner = !!at?.corner
+  const edge = !!at?.edge
+  // Near the foot of the window her name goes over the pointer, not under it, so it stays on screen.
+  const [up, setUp] = useState(false)
   useEffect(() => {
     if (!sel) return setPos(null)
     const measure = () => {
@@ -1880,15 +1912,19 @@ function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
       if (!el) return
       const r = el.getBoundingClientRect()
       const big = r.width > 260 && r.height > 180
-      const x = corner ? r.right - 76 : big ? r.left + r.width * 0.42 : r.left + Math.min(r.width / 2, 160)
-      const y = corner ? Math.max(r.top + 10, 56) : big ? r.top + Math.min(r.height * 0.3, 140) : r.top + r.height / 2
-      setPos({ x: Math.max(4, Math.min(window.innerWidth - 64, x)), y: Math.max(4, Math.min(window.innerHeight - 56, y)) })
+      // Pointing at one small thing (a tab, a button) in answer to "where is it?": the tip is on its right end,
+      // so the words on it stay readable.
+      const tip = edge && !big
+      const x = corner ? r.right - 76 : big ? r.left + r.width * 0.42 : tip ? r.right - 12 : r.left + Math.min(r.width / 2, 160)
+      const y = corner ? Math.max(r.top + 10, 56) : big ? r.top + Math.min(r.height * 0.3, 140) : tip ? r.top + Math.min(r.height / 2, 14) : r.top + r.height / 2
+      setUp(y > window.innerHeight - 90)
+      setPos({ x: Math.max(4, Math.min(window.innerWidth - 64, x)), y: Math.max(4, Math.min(window.innerHeight - 40, y)) })
     }
     measure()
     const t = window.setInterval(measure, 250)
     window.addEventListener('resize', measure)
     return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
-  }, [sel, corner])
+  }, [sel, corner, edge])
   if (!at || !pos) return null
   return (
     <div className="ivy-ptr" data-ivy-ptr={at.sel} style={{ transform: `translate(${pos.x}px, ${pos.y}px)`, ['--ptr-ms' as string]: `${at.ms}ms` }} aria-hidden>
@@ -1896,7 +1932,7 @@ function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
       <svg width="26" height="32" viewBox="0 0 18 22" className="drop-shadow-md">
         <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-ai-purple)" stroke="var(--tsr-bg-surface)" strokeWidth="1.25" strokeLinejoin="round" />
       </svg>
-      <span className="ivy-ptr-tag">Ivy</span>
+      <span className={`ivy-ptr-tag ${up ? 'is-up' : ''}`}>Ivy</span>
     </div>
   )
 }

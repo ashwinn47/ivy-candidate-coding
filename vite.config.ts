@@ -73,6 +73,8 @@ export default defineConfig(({ mode }) => {
     // names the project events go to and can read nothing. It is taken under either name, with or without the
     // VITE_ prefix, because Vercel offers to store it as POSTHOG_KEY. Only these two values are put in the page.
     define: {
+      // The application, as against the prototype (see src/mode.ts).
+      __LIVE__: JSON.stringify(!!(env.VITE_LIVE || env.LIVE)),
       __POSTHOG_KEY__: JSON.stringify(env.VITE_POSTHOG_KEY || env.POSTHOG_KEY || ''),
       __POSTHOG_HOST__: JSON.stringify(env.VITE_POSTHOG_HOST || env.POSTHOG_HOST || ''),
     },

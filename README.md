@@ -149,6 +149,23 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The application, and Ivy pointing at what is asked for (v151)
+
+Until now there was one way to publish this: the prototype, which can be driven for a showing. There are two now, from the same code (`src/mode.ts`).
+
+**The prototype** (the first link) is as it was: the presenter's strip on `v`, which can play the candidate's part; `?demo`, which plays the whole session; `?at=`, which opens it at a step; the S key, which switches the walkthrough.
+
+**The application** (`LIVE`, a second link) has none of that. It is chosen when the page is built, by `VITE_LIVE` (or `LIVE`) in the environment; while developing, `?live` in the address turns it on for that visit.
+
+- No presenter's strip, no played candidate, no `?demo`, no `?at=`, no walkthrough switch, no made-up outage: those keys and links do nothing. The only way in is the landing page.
+- The candidate does every step and Ivy answers what they do: she waits for Got it on each part of the brief, checks in when a step is done, stops what is off the path and shows the way back, and asks her questions at the end.
+- Ivy's voice is on from the start (in the prototype she starts muted and the strip turns her on). With no ElevenLabs key on the server it is the browser's own voice.
+- The candidate is still Ashwin Nair (`CANDIDATE` in `src/task.ts`).
+
+**Asked where something is, Ivy points at it** (in both). "Where is the terminal?", "I can't find the Preview", "show me the progress", "which file do I edit?": she says where it is, her pointer goes to it and it is ringed while she speaks, then both go. She knows the Terminal, Run tests, Submit, the Tests tab, the Preview, the README, App.jsx, the test file, the help pages, the files, Progress, the camera and its controls, the clock, Leave and the chat (`PLACES` in `src/Chat.tsx`). If the thing is not on screen (a closed tab, a hidden pane) she points at the next best: its file in the tree, or its folder. On a small thing her pointer's tip is on its right end and her name is clear of its label. The question can be typed, or said while she is waiting for an answer; either way she goes back to waiting afterwards.
+
+**On the opening call an answer can be typed.** There was no chat there, so a candidate whose speech the browser could not hear had no way on but the presenter's Next. While Ivy waits, a box under her line takes a typed answer.
+
 ## Analytics for test sessions (v148; PostHog since v149)
 
 So that a test with people shows what they did: named events and a replay of each session go to PostHog (`src/analytics.ts`, the `posthog-js` library). It is for sessions with testers who have been told; the first use is with people inside the company. v148 built this on Mixpanel; v149 moved it to PostHog, whose free plan has events, funnels, replay and heat maps and needs no administrator to open a project. The events are the same.

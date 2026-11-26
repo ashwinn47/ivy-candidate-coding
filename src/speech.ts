@@ -1,3 +1,4 @@
+import { LIVE } from './mode'
 // Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server. Sarah, a warm female voice.
 // Without a key, or if a call fails, the browser's own voice speaks. Her words are typed as she says them: a word
 // shows at the moment she starts it. With an ElevenLabs clip the moments are the engine's own timings; otherwise
@@ -104,8 +105,9 @@ export async function elevenReady(): Promise<boolean> {
 }
 
 // Mute keeps the pacing and captions but no sound: the clip plays silent, the browser voice is not started.
-// Ivy starts muted on every load; only the mute control in the presenter's bar (the v bar) turns her sound on.
-let muted = true
+// In the prototype Ivy starts muted on every load, and only the mute control in the presenter's strip turns her
+// sound on. In the application she speaks from the start: there is no strip there, and she is a voice.
+let muted = !LIVE
 export function setMuted(v: boolean) {
   muted = v
   if (audio) audio.volume = v ? 0 : 1

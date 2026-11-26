@@ -6,6 +6,7 @@ import { Landing } from './Landing'
 import { Entrance } from './Entrance'
 import { Preview } from './Preview'
 import { STARTER, type File } from './task'
+import { LIVE } from './mode'
 
 // The email link opens on the landing page; Start goes on to Ivy's set-up and the session. `?demo` plays the whole
 // session on its own and `?at=` opens it at a step, so both go past the landing page. `?invite=closed` shows the
@@ -43,7 +44,8 @@ export function PhoneFlow() {
 export default function App() {
   const params = new URLSearchParams(window.location.search)
   if (params.has('preview')) return <PreviewWindow />
-  const demo = params.has('demo')
+  // The application has no played session and no way in but the landing page.
+  const demo = !LIVE && params.has('demo')
   const [narrow, setNarrow] = useState(window.innerWidth < 820)
   // The flow control's Previous opens the session again at an earlier step; the clock carries over.
   const [go, setGo] = useState<{ n: number; from?: number; clock?: number }>({ n: 0 })
@@ -52,11 +54,11 @@ export default function App() {
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  if (params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
+  if (!LIVE && params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
   // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
   // `?demo` and `?at=` go past it.
   return (
-    <Entrance skip={demo || params.has('at')}>
+    <Entrance skip={demo || (!LIVE && params.has('at'))}>
       {/* On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so. */}
       {narrow ? <PhoneFlow /> : <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />}
     </Entrance>
