@@ -342,7 +342,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 
 ## The Storybook link (v117)
 
-The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v147 (published 26 November 2026; first published at v116): 237 stories, with the working prototype as its first section. The app itself is at https://ivy-candidate-stage.vercel.app, also at v147 since the same day (it was v73 before). It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
+The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v147 (published 26 November 2026; first published at v116): 237 stories, with the working prototype as its first section. The app itself is at https://ivy-candidate-stage.vercel.app, at v148 since the same day (it was v73 before). No Mixpanel token is set on that Vercel project yet, so the live app sends no analytics. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
 
 To publish it again, only when asked:
 
