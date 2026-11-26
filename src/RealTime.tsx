@@ -1,5 +1,5 @@
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { Fa, TsrIconButton, type FaName } from './tessera'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fa, type FaName } from './tessera'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
 // microphone glyphs from the lobby design instead, shown white at 14: solid when on, slashed when muted.
@@ -126,17 +126,64 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
 
 // The session's top bar: one bar across the window for the whole session, the same on the opening call and over
 // the workspace, so nothing in it moves when the workspace comes up. 45 high (the workspace's strip), 4 of
-// padding, a hairline under it. The recording timer is at the left, the name of the assessment in the middle,
-// and the session's one action, Leave, at the right. The name is cut short before it reaches either side.
-export function SessionBar({ timer, title, actions, className = '', ...rest }: { timer?: ReactNode; title: string; actions?: ReactNode; className?: string; inert?: boolean }) {
+// padding, a hairline under it. At the left, what is being recorded: the timer, then the candidate's own picture
+// and its controls (`media`). The name of the assessment is in the middle, and the session's one action, Leave,
+// at the right. The name is cut short before it reaches either side.
+export function SessionBar({ timer, media, title, actions, className = '', ...rest }: { timer?: ReactNode; media?: ReactNode; title: string; actions?: ReactNode; className?: string; inert?: boolean }) {
   return (
     <header data-session-bar className={`grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-[var(--tsr-border-subtle)] p-1 ${className}`} style={{ height: WORKSPACE_STRIP }} {...rest}>
-      <div className="flex min-w-0 items-center justify-self-start">{timer}</div>
+      <div className="flex min-w-0 items-center gap-2 justify-self-start">
+        {timer}
+        {media}
+      </div>
       <h1 data-session-title className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]" title={title}>
         {title}
       </h1>
       <div className="flex items-center justify-self-end">{actions}</div>
     </header>
+  )
+}
+
+// The candidate's own picture and its controls, in the top bar: a small picture (64 by 40), then microphone,
+// camera and settings. The camera and the microphone are the session's, as the recording is, so they are with
+// the timer and not in the chat. Pressing the small picture opens it large under the bar (the S tile, 284 by
+// 172); pressing it again, a press anywhere else or Escape closes it.
+// `notice` is what the session has to say about the picture or the sound, beside the controls: a camera that is
+// off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
+export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
+export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', out)
+    document.addEventListener('keydown', key)
+    return () => (document.removeEventListener('mousedown', out), document.removeEventListener('keydown', key))
+  }, [open])
+  return (
+    <div ref={box} data-self-view={notice ? notice.tone : 'calm'} data-spot="call" className="relative flex min-w-0 items-center gap-1">
+      <button type="button" data-act="self-view" aria-expanded={open} title={open ? 'Close your camera' : 'Show your camera'} onClick={() => setOpen((v) => !v)} className="t-focus-gray flex shrink-0 rounded-md">
+        {thumb}
+      </button>
+      {controls && (
+        <div data-call-controls data-spot="controls" className="flex shrink-0 items-center gap-1">
+          {controls}
+        </div>
+      )}
+      {notice && (
+        <p data-self-notice role="status" className={`ml-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
+          <Fa name={notice.icon} size={13} className="shrink-0" />
+          <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
+        </p>
+      )}
+      {open && (
+        <div data-self-preview role="dialog" aria-label="Your camera" className="tsr-tip absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
+          {preview}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -153,62 +200,6 @@ export function PushPaneHeader({ title, icon, chip, actions, height = 44, quiet 
         {chip && <span className="t-l2 inline-flex shrink-0 items-start rounded-2xl bg-[var(--tsr-gray-fill)] px-2 py-0.5 text-[var(--tsr-gray-text)]">{chip}</span>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
-    </div>
-  )
-}
-
-// The call-out: the candidate's own tile and the call's controls as one object, the way a proctored session shows
-// the test taker their picture. It is 12 in from the pane's edges; inside, 8 around the tile (which comes out at
-// Tessera's S tile, 284 by 172, in a 328 pane) and the controls in a row shaped like the Dock (52 high, 8 around).
-// `notice` is the line over the top of the picture where the session says something about the picture or the sound: a camera
-// that is off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
-export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
-
-// Folded: the picture is put away and one line stands in its place, "Your camera is on", so the chat has the
-// room. It is the candidate's choice, by the arrow at the end of the controls, and one choice for every call-out
-// on the page: the one on Ivy's screen and the one beside the workspace are the same object to them.
-let folded = false
-const foldSubs = new Set<() => void>()
-export const foldCallOut = (v: boolean) => ((folded = v), foldSubs.forEach((f) => f()))
-const useFolded = () => useSyncExternalStore((f) => (foldSubs.add(f), () => void foldSubs.delete(f)), () => folded)
-
-// `camOn` is for the line that stands in for the picture. `shut` fixes the fold (for a story); left out, the
-// call-out follows the candidate's choice.
-export function CallOut({ tile, controls, notice, camOn = true, shut, className = '', ...rest }: { tile: ReactNode; controls?: ReactNode; notice?: CallNotice | null; camOn?: boolean; shut?: boolean; className?: string } & Record<`data-${string}`, string | undefined>) {
-  const chosen = useFolded()
-  const fold = !!controls && (shut ?? chosen)
-  const tone = notice ? (notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]') : camOn ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-text-body)]'
-  return (
-    <div data-callout={notice ? notice.tone : 'calm'} {...(fold ? { 'data-folded': '' } : {})} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'} ${className}`} {...rest}>
-      {/* The notice lies over the top of the picture, so the tile and the controls never move when it comes.
-          Folded, the picture stays where it is in the page (so it does not start again when it comes back) but
-          is not shown. */}
-      <div className={`relative p-2 pb-0 ${fold ? 'hidden' : ''}`}>
-        {tile}
-        {notice && (
-          <p data-callout-notice role="status" className={`absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg px-2 py-1.5 t-p3 shadow-sm ${notice.tone === 'error' ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-warning-strong)]'}`}>
-            <Fa name={notice.icon} size={13} className="shrink-0" />
-            <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice.text}</span>
-          </p>
-        )}
-      </div>
-      {/* Folded: what the picture would show, in a line. A notice takes its place when there is one. */}
-      {fold && (
-        <p data-callout-line role="status" className={`flex items-center gap-2 px-4 pt-3 t-p2 ${tone}`}>
-          <Fa name={notice ? notice.icon : camOn ? 'o-video-camera' : 'o-video-camera-slash'} size={16} className="shrink-0" />
-          <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice ? notice.text : camOn ? 'Your camera is on' : 'Your camera is off'}</span>
-        </p>
-      )}
-      {controls ? (
-        <div data-call-controls data-spot="controls" className="flex h-13 items-center gap-3 p-2">
-          <div className="flex min-w-0 flex-1 items-center justify-between">{controls}</div>
-          <span data-act="callout-fold" className="flex">
-            <TsrIconButton icon={fold ? 'o-chevron-up' : 'o-chevron-down'} title={fold ? 'Show your camera' : 'Hide your camera'} onClick={() => foldCallOut(!fold)} />
-          </span>
-        </div>
-      ) : (
-        <div className="h-2" />
-      )}
     </div>
   )
 }

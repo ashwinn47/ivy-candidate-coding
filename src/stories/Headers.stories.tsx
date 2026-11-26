@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
-import { LiveTimer, PageHeader, PushPaneHeader, SessionBar } from '../RealTime'
+import { LiveTimer, PageHeader, PushPaneHeader, SelfView, SessionBar, VideoTile, type CallNotice } from '../RealTime'
+import { Fa } from '../tessera'
+import { CANDIDATE } from '../task'
 import { TsrButton, TsrIconButton } from '../tessera'
 import { Row, Sheet } from './kit'
 
@@ -82,16 +84,34 @@ const leave = (
     Leave
   </TsrButton>
 )
+const controls = (
+  <>
+    <TsrIconButton icon="o-microphone" title="Mute" />
+    <TsrIconButton icon="o-video-camera" title="Turn the camera off" />
+    <TsrIconButton icon="o-cog-6-tooth" title="Settings" />
+  </>
+)
+// The candidate's own picture and its controls, as they are in the bar. With no camera in a story the small
+// picture is the camera-off one. Press it to open the large one.
+const media = (notice: CallNotice | null = null) => (
+  <SelfView
+    notice={notice}
+    controls={controls}
+    thumb={<VideoTile on={false} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} className="h-10 w-16 rounded-md!" />}
+    preview={<VideoTile on={false} name={CANDIDATE.name} mic="on" initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full" />}
+  />
+)
+const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <LiveTimer time="02:15" label="Recording" /> : undefined} media={media(notice)} title="Front-end developer coding assessment" actions={leave} />
 export const SessionBars: Story = {
   name: "The session's top bar",
   render: () => (
-    <div className="flex flex-col gap-6">
-      <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={<LiveTimer time="02:15" label="Recording" />} title="Front-end developer coding assessment" actions={leave} />
+    <div className="flex min-h-[280px] flex-col gap-6">
+      {bar()}
+      {bar({ tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' })}
+      {bar({ tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' })}
+      {bar({ tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' })}
       {/* On a narrow window the name is cut short before it reaches either side. */}
-      <div className="w-[390px]">
-        <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={<LiveTimer time="02:15" label="Recording" />} title="Front-end developer coding assessment" actions={leave} />
-      </div>
+      <div className="w-[640px]">{bar({ tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' })}</div>
     </div>
   ),
 }
-

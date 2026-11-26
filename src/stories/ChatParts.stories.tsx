@@ -2,14 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
 import { ChatHeader, ChatInput, ChatLine, ivyAnswer } from '../Chat'
 import { IvyMark, Spoken } from '../Ivy'
-import { CallOut, VideoTile, type CallNotice } from '../RealTime'
-import { Fa, TsrButton, TsrIconButton } from '../tessera'
+import { Fa, TsrButton } from '../tessera'
 import { CANDIDATE } from '../task'
-import { useCamera } from './desk'
 
 // The parts of the chat pane: the header, the thread and the input after the chat panel of the Interview Rooms
-// (Tessera Chat file, page V5, node 4946:29347; v136), and the call-out that holds the candidate's tile and the
-// call's controls as one object (v132).
+// (Tessera Chat file, page V5, node 4946:29347; v136).
 const meta = { title: 'Candidate app/Chat parts', parameters: { layout: 'padded' } } satisfies Meta
 export default meta
 type Story = StoryObj
@@ -111,56 +108,6 @@ export const Input: Story = {
           ))}
         </div>
       </div>
-    )
-  },
-}
-
-const controls = (
-  <>
-    <div className="flex items-center gap-3">
-      <TsrIconButton icon="o-microphone" title="Mute" />
-      <TsrIconButton icon="o-video-camera" title="Turn the camera off" />
-    </div>
-    <TsrIconButton icon="o-cog-6-tooth" title="Settings" />
-  </>
-)
-const tile = (on: boolean, children?: ReactNode, mic: 'on' | 'off' = 'on') => (
-  <VideoTile on={on} name={CANDIDATE.name} mic={mic} initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full">
-    {children}
-  </VideoTile>
-)
-const callOut = (name: string, notice: CallNotice | null, mic: 'on' | 'off' = 'on', shut = false, camOn = true): Story => ({
-  name,
-  render: () => (
-    <Pane>
-      <CallOut tile={tile(false, undefined, mic)} controls={controls} notice={notice} shut={shut} camOn={camOn} />
-    </Pane>
-  ),
-})
-export const CallOutCalm = callOut('Call-out: nothing to say', null)
-export const CallOutCameraOff = callOut('Call-out: the camera is off', { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' })
-export const CallOutHeld = callOut('Call-out: the session waits for the camera', { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' })
-export const CallOutMuted = callOut('Call-out: muted while Ivy listens', { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' }, 'off')
-// What an integrity check would say here once those join the call-out. Not wired to a real check.
-export const CallOutIntegrity = callOut('Call-out: an integrity notice (example)', { tone: 'warning', icon: 'o-eye-slash', text: 'Stay in the picture' })
-// Folded by the arrow at the end of the controls: the picture is put away and a line stands in for it.
-export const CallOutFolded = callOut('Call-out, folded: your camera is on', null, 'on', true)
-export const CallOutFoldedOff = callOut('Call-out, folded: the camera is off', { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' }, 'on', true, false)
-export const CallOutFoldedHeld = callOut('Call-out, folded: the session waits for the camera', { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' }, 'on', true, false)
-export const CallOutLive: Story = {
-  name: 'Call-out: with this camera',
-  render: () => {
-    const stream = useCamera()
-    return (
-      <Pane>
-        <CallOut
-          controls={controls}
-          tile={tile(
-            !!stream,
-            <video autoPlay muted playsInline ref={(v) => void (v && stream && v.srcObject !== stream && (v.srcObject = stream))} className="h-full w-full object-cover [transform:scaleX(-1)]" />,
-          )}
-        />
-      </Pane>
     )
   },
 }

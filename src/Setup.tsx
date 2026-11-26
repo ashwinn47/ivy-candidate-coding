@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { CallOut, SessionBar, VideoTile } from './RealTime'
+import { LiveTimer, SelfView, SessionBar, VideoTile } from './RealTime'
+import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
 import { ASSESSMENT, CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
@@ -366,6 +367,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     return () => ro.disconnect()
   }, [])
   const docked = wide && camUp && at.step === 'ready'
+  // The top bar is there once the picture has somewhere to go in it, and for the whole of the call.
+  const bar = docked || !!call
   // The picture travels there: it is drawn in its new place and played from where it was (300 ms).
   const tile = useRef<HTMLDivElement>(null)
   const was = useRef<{ docked: boolean; box: DOMRect | null }>({ docked, box: null })
@@ -419,8 +422,14 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
   const picture = (
-    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
-      <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
+    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'flex' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
+      {/* In the top bar it is the small picture (64 by 40), with no name on it; in the column it is the large one. */}
+      <VideoTile
+        on={!!pic}
+        {...(docked ? { avatar: <Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" /> } : { name: CANDIDATE.name, initials: CANDIDATE.initials, avatarPx: 64, ...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {}) })}
+        className={docked ? 'h-10 w-16 rounded-md!' : 'aspect-[16/10] w-full'}
+        data-setup-picture=""
+      >
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
       </VideoTile>
       {/* While Ivy is looking: where the face goes. It leaves once she has seen the candidate. */}
@@ -521,7 +530,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </p>
   )
   const controls = tools && (
-    <div data-call-controls className="flex h-13 items-center justify-between">
+    <div data-call-controls className="flex h-13 items-center gap-3">
       {tools.controls}
     </div>
   )
@@ -532,17 +541,40 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
-      {/* On the call: the session's top bar, the one the workspace has: the recording timer, the name of the
-          assessment, Leave. The page's own colour shows through it. */}
-      {call && <SessionBar className="absolute inset-x-0 top-0 z-10" timer={call.timer} title={ASSESSMENT} actions={call.leave} />}
+      {/* The session's top bar, the one the workspace has. It comes when the camera check is done: the picture
+          goes into it, small, with the microphone, camera and settings beside it, where it stays for the rest
+          of the session. On the call it has the recording timer and Leave as well; before the call the timer's
+          room is kept, so the picture does not shift when the timer starts. On a narrow window the picture
+          stays in the column and the bar comes with the call. The page's own colour shows through it. */}
+      {bar && (
+        <SessionBar
+          className="absolute inset-x-0 top-0 z-10"
+          timer={call ? call.timer : <span aria-hidden className="invisible flex"><LiveTimer time="00:00" label="" /></span>}
+          media={
+            docked && (
+              <SelfView
+                controls={tools?.controls}
+                thumb={picture}
+                preview={
+                  <VideoTile on={!!pic} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} className="aspect-[284/172] w-full">
+                    <SelfVideo stream={pic} />
+                  </VideoTile>
+                }
+              />
+            )
+          }
+          title={ASSESSMENT}
+          actions={call?.leave}
+        />
+      )}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
           longest (three lines, four on a phone) from the start, so what comes under it starts at one height
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
       <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
-        {/* On the call the bar at the top names the assessment; this line keeps its room, so nothing moves. */}
-        <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${call ? 'invisible' : ''}`}>
+        {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
+        <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
           {ROLE} assessment · {COMPANY}
         </p>
         <div className="mb-4">{head}</div>
@@ -592,15 +624,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
         <div className={call ? 'mt-4' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
-      {/* The corner: the call-out (the candidate's tile and the call's controls as one object), exactly where it
-          is at the foot of the chat beside the workspace: bottom right, in the chat's width (328, or 300 on a
-          window under 1000 wide) with its one pixel of border. When the workspace comes up it does not move. */}
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
-      {docked && (
-        <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
-          <CallOut tile={picture} controls={tools?.controls} camOn={!camOff} />
-        </div>
-      )}
     </div>
   )
 }

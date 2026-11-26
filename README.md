@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The candidate's picture is in the top bar (v144)
+
+The candidate's own picture and the call's controls were a card at the foot of the chat (the call-out, v132; it could fold since v138). They are in the session's top bar now, after the recording timer: a small live picture, then microphone, camera and settings (`SelfView` in `src/RealTime.tsx`). The camera and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.
+
+- **Pressing the small picture** opens it large under the bar (Tessera's S tile, with the name on it). Pressing it again, a press anywhere else, or Escape closes it.
+- **Notices** are in the bar beside the controls: "Your camera is off", "Turn your camera on to continue", "You are muted". With the camera off the small picture shows a struck camera.
+- **The chat has its whole column.** The input is at the foot of the pane. The chat pane is not on screen at all until Ivy brings it in; before that the workspace has the full width, and her subtitle runs across it.
+- **In the set-up** the picture goes into the bar when the camera check is done (it travels there, as it did to the corner), and it is in the same place through the call and over the workspace. Before the call starts the timer's room is kept empty, so the picture does not shift when the timer comes. On a narrow window the picture stays in the column, as before.
+- The call-out card, its fold and its "Your camera is on" line are gone (`CallOut` is deleted): the small picture is the folded state.
+
 ## One top bar for the session (v143)
 
 The bar across the top of the opening call (the recording timer and Leave, 45 high, a hairline under it) is across the top of the workspace as well, and it has the name of the assessment in the middle: "Front-end developer coding assessment" (`ASSESSMENT` in `src/task.ts`). It is one component, `SessionBar` in `src/RealTime.tsx`, and it is in the same place with the same things in it on both screens, so nothing in it changes when the workspace comes up.
@@ -173,7 +183,7 @@ On the opening call the recording timer and Leave sat across the top with nothin
 
 "Ivy" in the chat header was 20 (H3, as the design draws it). It is 16 now (H5), and the Sparkle beside it is 16 to match.
 
-## The call-out folds (v138)
+## The call-out folds (v138; the call-out went in v144)
 
 The call-out (the candidate's tile over the call's controls) can be folded. An arrow at the end of its controls puts the picture away; in its place is one line, "Your camera is on", and the chat has the room the picture took (about 150 more for the thread). The arrow, turned up, brings the picture back.
 
@@ -236,7 +246,7 @@ Nine points from the review, on the workspace.
 - **What to press (18).** Built in v132 as a ring going out from the one thing to press, and taken out in v134: Aswin asked for the waves to go. The button to press is the one primary button on the screen, and nothing moves round it.
 - **Tasks, not tickets (19).** Every "ticket" is a "task": the README, the map, the Tests tab, the dialogs, Ivy's lines, the help pages. The whole thing is no longer called a "project task" anywhere.
 - **Typed chat (20).** (Its look was redone in v136 after the Interview Rooms panel; this is how it was first built.) The chat takes typed text, built in the shape of the Livy chat (Tessera Chat file, page V3 Agentic): Ivy's lines are plain text across the pane, the candidate's are bubbles on the right, and the input is a bordered box with the text on top and its actions in a row under it (`src/Chat.tsx`). Enter sends, Shift and Enter makes a new line, 500 characters at most. While Ivy waits for an answer, what is typed is the answer, unless it asks something; then she answers and goes back to waiting. Any other time she answers when she is free. A how-to question opens its help page. She does not give the fix. Her line streams: it is on screen whole from her first word and fills as she says it. While she speaks, the button in the input stops her.
-- **The call-out (21).** The candidate's tile and the call's controls are one object, a card at the foot of the chat (`CallOut` in `src/RealTime.tsx`), the same on the opening call and beside the workspace, in the same place. The tile inside it is Tessera's S tile (284 by 172). It has a place for a notice over the top of the picture: the camera is off, the session waits for the camera, muted while Ivy listens. Integrity checks would speak there. Raise hand has not come back.
+- **The call-out (21).** (Replaced in v144: the picture and the controls are in the top bar.) The candidate's tile and the call's controls are one object, a card at the foot of the chat (`CallOut` in `src/RealTime.tsx`), the same on the opening call and beside the workspace, in the same place. The tile inside it is Tessera's S tile (284 by 172). It has a place for a notice over the top of the picture: the camera is off, the session waits for the camera, muted while Ivy listens. Integrity checks would speak there. Raise hand has not come back.
 - **Ivy's pointer (22).** Ivy has her own pointer, larger than the candidate's, in her colours, with her name on it. It goes to the part she is talking about in the walkthrough (the ring no longer carries her name). On Show me in an off-path notice, it goes to the Terminal tab, a ring is drawn, the tab opens, it types the command a key at a time and stops; she says "Press Enter to run it" and the candidate presses Enter. On Run tests in a notice, it goes to the button, the ring is drawn, and then the tests run.
 - **States in Progress (23).** An item is done (a tick), in progress (a half filled disc, yellow), to do (a dashed ring), skipped (two arrows, with the word) or not needed (a dash, struck through, with the words). None of them is a ring with a dot in it. Skipped: the Preview once the tests have run without it, and what was left open when the work was handed in. Not needed: a task that was never opened, and "Move on" where there was no moving on.
 - **Donuts, not counts (24).** A group shows how far it has got as a ring that fills, and a tick when it is whole. The "3/4" beside a group and the "3 of 21" on the grey line are gone.

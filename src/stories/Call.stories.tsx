@@ -15,8 +15,8 @@ export const CameraOff = at('Camera off, Ivy asks for it', 5, { click: '[title="
 export const Settings = at('Settings: devices', 5, { click: '[title="Settings"]' })
 export const ChatHidden = at('Chat hidden: Leave stays at the top right', 5, { click: '[title="Show or hide the chat with Ivy"]' })
 export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, { wait: 1500, key: 'v' })
-// The call-out folded (v138): the picture is put away, the chat has the room, and a line says the camera is on.
-export const Folded = at('Call-out folded: "Your camera is on"', 5, { wait: 1200, click: '[data-act="callout-fold"] button' })
+// The candidate's own picture, opened large from the top bar (v144).
+export const SelfOpen = at('Your camera, opened from the top bar', 5, { wait: 1200, click: '[data-act="self-view"]' })
 // Typed chat (v132). A how-to question: Ivy answers, and its help page opens.
 export const TypedHowTo = at('Typed: a how-to question opens its help page', 5, { wait: 1200, into: '#chat-text', type: 'how do I run the tests?{Enter}' })
 // Asking for the fix: she does not give it.
@@ -24,4 +24,4 @@ export const TypedNoFix = at('Typed: asking for the answer', 8, { wait: 1200, in
 // Her closing questions can be answered in writing.
 export const TypedAnswer = at('Typed: answering Ivy in writing', 12, { click: '[data-listening]', within: 30000 }, { into: '#chat-text', type: 'Three changes in App.jsx: search, favorites and sorting.{Enter}' })
 // While she waits and the microphone is muted, the call-out says so.
-export const MutedWhileListening = at('Muted while Ivy listens: the call-out says so', 12, { click: '[data-listening]', within: 30000 }, { click: '[title="Mute"]' })
+export const MutedWhileListening = at('Muted while Ivy listens: the top bar says so', 12, { click: '[data-listening]', within: 30000 }, { click: '[title="Mute"]' })

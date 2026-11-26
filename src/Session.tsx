@@ -11,7 +11,7 @@ import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { CallOut, LiveTimer, SessionBar, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
+import { LiveTimer, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, type CallNotice } from './RealTime'
 import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -1415,8 +1415,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <LiveTimer time={mmss(elapsed)} label="Recording" />
     </span>
   )
-  // Leave, at the right of the top bar. And the call's controls: microphone and camera, with settings at the far
-  // end; they sit in the call-out beside the workspace, and on Ivy's screen during the opening call.
+  // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
+  // the top bar beside the candidate's own picture, on the opening call and over the workspace.
   const leaveButton = (
     <span data-leave className="flex">
       <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
@@ -1426,21 +1426,36 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   )
   const callControls = (
     <>
-                <div className="flex items-center gap-3">
       <span className="relative flex">
         <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMicOn((v) => !v)} />
         {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
       </span>
       <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-    </div>
-    <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
+      <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
     </>
   )
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
   const onCall = joined && phase === 'hello'
-  // What the call-out says about the candidate's picture and sound: a camera that is off (and, once Ivy has asked
+  // What the top bar says, beside the candidate's picture, about that picture and the sound: a camera that is off (and, once Ivy has asked
   // for it, that the session waits on it), a microphone that is muted while she waits for an answer.
   const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
+  // The candidate's own picture and its controls, for the top bar: small, and large under the bar when pressed.
+  const selfBar = (
+    <SelfView
+      notice={callNotice}
+      controls={callControls}
+      thumb={
+        <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-10 w-16 rounded-md!">
+          <SelfVideo stream={selfView} />
+        </VideoTile>
+      }
+      preview={
+        <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full">
+          <SelfVideo stream={selfView} />
+        </VideoTile>
+      }
+    />
+  )
   return (
     <div className="flex h-full flex-col">
     <div className="flex min-h-0 flex-1 bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
@@ -1449,7 +1464,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
             It is the bar the opening call has, in the same place, so it does not change when the workspace
             comes up. During the call it is on the call's own screen, which lies over this one. */}
-        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} title={ASSESSMENT} actions={leaveButton} />}
+        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} title={ASSESSMENT} actions={leaveButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
@@ -1504,19 +1519,20 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           </div>
           )}
           {/* On the right: the channel with Ivy: header, the thread, Progress, the call's two tiles, the controls. */}
-          {(chatOpen || phase === 'hello' || !chatIn) && (
-            <aside data-chat={chatIn ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l transition-colors duration-300 max-[1000px]:w-[300px] ${chatIn ? 'border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
+          {/* It is not there until Ivy brings it in: before that the workspace has the whole width. */}
+          {chatOpen && chatIn && phase !== 'hello' && (
+            <aside data-chat="in" className="chat-pane-in flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] max-[1000px]:w-[300px]">
               {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} quiet={!chatIn} className={fr('call')} />
+              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
-              {phase !== 'hello' && !filesOpen && <div className={`flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)] ${chatIn ? '' : 'chat-out'}`}>{progress}</div>}
+              {!filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
               {/* The thread, on bg-muted: a name over each run of bubbles, Ivy's on the left in the AI gradient, the
                   candidate's on the right. Workspace events as one-line notes between them. */}
-              <div data-thread data-spot="chat" className={`min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-4 ${chatIn ? 'chat-in' : 'chat-out'}`}>
+              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-4">
                 {lines.map((l, i) =>
                   l.who === 'event' ? (
                     <div key={i} className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
@@ -1533,7 +1549,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 )}
                 {/* Ivy's line as she says it: it is there whole from her first word and fills with her voice.
                     On the call her words are on her own screen, in large type, and reach the thread when said. */}
-                {caption && phase !== 'hello' && (
+                {caption && (
                   <ChatLine who="ivy" t={clock()} head={lines[lines.length - 1]?.who !== 'ivy'} speaking={ivy === 'speaking' && !paused}>
                     <Spoken text={saying || caption} upto={caption.length} />
                   </ChatLine>
@@ -1549,13 +1565,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
               {/* The input of the panel: what the candidate types goes to Ivy, as an answer when she is waiting for one,
                   as a question any other time. While she speaks, its button stops her. */}
-              <div className={`shrink-0 ${chatIn ? 'chat-in' : 'chat-out'}`}>
+              <div className="shrink-0">
                 <ChatInput
                   onSend={sendTyped}
                   placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Write something'}
                   speaking={ivy === 'speaking' && !paused}
                   onStop={() => stopSpeaking()}
-                  // She is waiting for an answer. With the microphone muted or the camera off, the call-out says so.
+                  // She is waiting for an answer. With the microphone muted or the camera off, the top bar says so.
                   status={
                     ivy === 'listening' && !voice && micOn && !camHold && (
                       <span data-listening className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
@@ -1567,21 +1583,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 />
               </div>
 
-              {/* The call-out: the candidate's own tile and the call's controls as one object, for the whole
-                  session. It is here on the opening call and here beside the workspace, same place and same
-                  size, so it never moves. Ivy has no tile: she is in the header and in the thread. */}
-              <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`shrink-0 ${fr('call')}`}>
-                <CallOut
-                  camOn={camOn}
-                  notice={callNotice}
-                  controls={callControls}
-                  tile={
-                    <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className={`aspect-[284/172] w-full min-w-0 ${fr('self')}`}>
-                      <SelfVideo stream={selfView} />
-                    </VideoTile>
-                  }
-                />
-              </div>
             </aside>
           )}
           {/* Before the chat is in, Ivy's words are a subtitle across the foot of the workspace, in the same large
@@ -1590,7 +1591,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {phase === 'coding' && !chatIn && (
             // It sits at the foot, and goes to the top for the one stop that is about the foot (the bar with Run
             // tests and Submit), so it never covers what she is pointing at.
-            <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 right-[328px] z-[45] max-[1000px]:right-[300px] ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
+            <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute inset-x-0 z-[45] ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
               <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
                 <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
