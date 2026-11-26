@@ -129,11 +129,11 @@ const tile = (on: boolean, children?: ReactNode, mic: 'on' | 'off' = 'on') => (
     {children}
   </VideoTile>
 )
-const callOut = (name: string, notice: CallNotice | null, mic: 'on' | 'off' = 'on'): Story => ({
+const callOut = (name: string, notice: CallNotice | null, mic: 'on' | 'off' = 'on', shut = false, camOn = true): Story => ({
   name,
   render: () => (
     <Pane>
-      <CallOut tile={tile(false, undefined, mic)} controls={controls} notice={notice} />
+      <CallOut tile={tile(false, undefined, mic)} controls={controls} notice={notice} shut={shut} camOn={camOn} />
     </Pane>
   ),
 })
@@ -143,6 +143,10 @@ export const CallOutHeld = callOut('Call-out: the session waits for the camera',
 export const CallOutMuted = callOut('Call-out: muted while Ivy listens', { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' }, 'off')
 // What an integrity check would say here once those join the call-out. Not wired to a real check.
 export const CallOutIntegrity = callOut('Call-out: an integrity notice (example)', { tone: 'warning', icon: 'o-eye-slash', text: 'Stay in the picture' })
+// Folded by the arrow at the end of the controls: the picture is put away and a line stands in for it.
+export const CallOutFolded = callOut('Call-out, folded: your video is on', null, 'on', true)
+export const CallOutFoldedOff = callOut('Call-out, folded: the camera is off', { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' }, 'on', true, false)
+export const CallOutFoldedHeld = callOut('Call-out, folded: the session waits for the camera', { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' }, 'on', true, false)
 export const CallOutLive: Story = {
   name: 'Call-out: with this camera',
   render: () => {

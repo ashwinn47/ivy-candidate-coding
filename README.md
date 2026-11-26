@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The call-out folds (v138)
+
+The call-out (the candidate's tile over the call's controls) can be folded. An arrow at the end of its controls puts the picture away; in its place is one line, "Your video is on", and the chat has the room the picture took (about 150 more for the thread). The arrow, turned up, brings the picture back.
+
+- The line says what the picture would: "Your video is on", "Your video is off", or the notice when there is one ("Your camera is off", "Turn your camera on to continue", "You are muted"), in the notice's colour.
+- The microphone, camera and settings buttons stay where they are, folded or not.
+- It is one choice for the whole session (`foldCallOut` in `src/RealTime.tsx`): folded on Ivy's screen, it is folded beside the workspace.
+- The picture is hidden, not removed, so it does not start again when it comes back.
+
 ## Nothing moves in the set-up (v137)
 
 In Ivy's set-up the button and the row of checks went up and down from step to step: Ivy's line is one, two or three lines long, and everything under it followed.

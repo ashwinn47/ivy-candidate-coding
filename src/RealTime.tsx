@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { Fa, type FaName } from './tessera'
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { Fa, TsrIconButton, type FaName } from './tessera'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
 // microphone glyphs from the lobby design instead, shown white at 14: solid when on, slashed when muted.
@@ -147,11 +147,27 @@ export function PushPaneHeader({ title, icon, chip, actions, height = 44, quiet 
 // `notice` is the line over the top of the picture where the session says something about the picture or the sound: a camera
 // that is off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
 export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
-export function CallOut({ tile, controls, notice, className = '', ...rest }: { tile: ReactNode; controls?: ReactNode; notice?: CallNotice | null; className?: string } & Record<`data-${string}`, string | undefined>) {
+
+// Folded: the picture is put away and one line stands in its place, "Your video is on", so the chat has the
+// room. It is the candidate's choice, by the arrow at the end of the controls, and one choice for every call-out
+// on the page: the one on Ivy's screen and the one beside the workspace are the same object to them.
+let folded = false
+const foldSubs = new Set<() => void>()
+export const foldCallOut = (v: boolean) => ((folded = v), foldSubs.forEach((f) => f()))
+const useFolded = () => useSyncExternalStore((f) => (foldSubs.add(f), () => void foldSubs.delete(f)), () => folded)
+
+// `camOn` is for the line that stands in for the picture. `shut` fixes the fold (for a story); left out, the
+// call-out follows the candidate's choice.
+export function CallOut({ tile, controls, notice, camOn = true, shut, className = '', ...rest }: { tile: ReactNode; controls?: ReactNode; notice?: CallNotice | null; camOn?: boolean; shut?: boolean; className?: string } & Record<`data-${string}`, string | undefined>) {
+  const chosen = useFolded()
+  const fold = !!controls && (shut ?? chosen)
+  const tone = notice ? (notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]') : camOn ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-text-body)]'
   return (
-    <div data-callout={notice ? notice.tone : 'calm'} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'} ${className}`} {...rest}>
-      {/* The notice lies over the top of the picture, so the tile and the controls never move when it comes. */}
-      <div className="relative p-2 pb-0">
+    <div data-callout={notice ? notice.tone : 'calm'} {...(fold ? { 'data-folded': '' } : {})} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'} ${className}`} {...rest}>
+      {/* The notice lies over the top of the picture, so the tile and the controls never move when it comes.
+          Folded, the picture stays where it is in the page (so it does not start again when it comes back) but
+          is not shown. */}
+      <div className={`relative p-2 pb-0 ${fold ? 'hidden' : ''}`}>
         {tile}
         {notice && (
           <p data-callout-notice role="status" className={`absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg px-2 py-1.5 t-p3 shadow-sm ${notice.tone === 'error' ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-warning-strong)]'}`}>
@@ -160,9 +176,19 @@ export function CallOut({ tile, controls, notice, className = '', ...rest }: { t
           </p>
         )}
       </div>
+      {/* Folded: what the picture would show, in a line. A notice takes its place when there is one. */}
+      {fold && (
+        <p data-callout-line role="status" className={`flex items-center gap-2 px-4 pt-3 t-p2 ${tone}`}>
+          <Fa name={notice ? notice.icon : camOn ? 'o-video-camera' : 'o-video-camera-slash'} size={16} className="shrink-0" />
+          <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice ? notice.text : camOn ? 'Your video is on' : 'Your video is off'}</span>
+        </p>
+      )}
       {controls ? (
-        <div data-call-controls data-spot="controls" className="flex h-13 items-center justify-between p-2">
-          {controls}
+        <div data-call-controls data-spot="controls" className="flex h-13 items-center gap-3 p-2">
+          <div className="flex min-w-0 flex-1 items-center justify-between">{controls}</div>
+          <span data-act="callout-fold" className="flex">
+            <TsrIconButton icon={fold ? 'o-chevron-up' : 'o-chevron-down'} title={fold ? 'Show your video' : 'Hide your video'} onClick={() => foldCallOut(!fold)} />
+          </span>
         </div>
       ) : (
         <div className="h-2" />

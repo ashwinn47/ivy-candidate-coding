@@ -1566,6 +1566,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   size, so it never moves. Ivy has no tile: she is in the header and in the thread. */}
               <div data-spot="call" data-ivy-state={paused ? 'paused' : ivy} className={`shrink-0 ${fr('call')}`}>
                 <CallOut
+                  camOn={camOn}
                   notice={callNotice}
                   controls={callControls}
                   tile={

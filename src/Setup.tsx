@@ -596,7 +596,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {docked && (
         <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
-          <CallOut tile={picture} controls={tools?.controls} />
+          <CallOut tile={picture} controls={tools?.controls} camOn={!camOff} />
         </div>
       )}
     </div>

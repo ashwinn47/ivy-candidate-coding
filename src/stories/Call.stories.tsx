@@ -15,6 +15,8 @@ export const CameraOff = at('Camera off, Ivy asks for it', 5, { click: '[title="
 export const Settings = at('Settings: devices', 5, { click: '[title="Settings"]' })
 export const ChatHidden = at('Chat hidden: Leave stays at the top right', 5, { click: '[title="Show or hide the chat with Ivy"]' })
 export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, { wait: 1500, key: 'v' })
+// The call-out folded (v138): the picture is put away, the chat has the room, and a line says the video is on.
+export const Folded = at('Call-out folded: "Your video is on"', 5, { wait: 1200, click: '[data-act="callout-fold"] button' })
 // Typed chat (v132). A how-to question: Ivy answers, and its help page opens.
 export const TypedHowTo = at('Typed: a how-to question opens its help page', 5, { wait: 1200, into: '#chat-text', type: 'how do I run the tests?{Enter}' })
 // Asking for the fix: she does not give it.
