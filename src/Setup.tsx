@@ -532,8 +532,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
-      {/* On the call: the recording timer and Leave, across the top. No bar under them; the page stays as it was. */}
-      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 border-b-0! bg-transparent!" timer={call.timer} title="" actions={call.leave} />}
+      {/* On the call: the recording timer and Leave, across the top, with the header's hairline under them. The
+          page's own colour shows through. */}
+      {call && <PageHeader className="absolute inset-x-0 top-0 z-10 bg-transparent!" timer={call.timer} title="" actions={call.leave} />}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
           longest (three lines, four on a phone) from the start, so what comes under it starts at one height
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The

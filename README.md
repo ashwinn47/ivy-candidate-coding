@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## A divider under the call's header (v141)
+
+On the opening call the recording timer and Leave sat across the top with nothing under them. The header's own hairline is back under them, across the page. The page's colour still shows through the header.
+
 ## The chat header's name at 16 (v139)
 
 "Ivy" in the chat header was 20 (H3, as the design draws it). It is 16 now (H5), and the Sparkle beside it is 16 to match.
