@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { track, trackOnce } from './analytics'
 import { COMPANY, INVITE, ROLE, inviteDay } from './task'
 import { CompanyLogo } from './Brand'
 import { IvyMark } from './Ivy'
@@ -51,15 +52,24 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
   const prior = priorConsent === undefined ? givenBefore() : priorConsent
   const asksBiometric = INVITE.captures.length > 0 && !prior
   const [doc, setDoc] = useState<null | 'Privacy Policy' | 'Terms and Conditions'>(null)
-  const refuse = () => (setMissed(true), box.current?.focus())
+  const refuse = () => (setMissed(true), box.current?.focus(), track('Continue Pressed Without Agreeing', { page: view }))
+  // Reported: that the page was seen (or seen after the invitation closed), each agreement, and the start.
+  useEffect(() => {
+    trackOnce('Landing Viewed', { expired: closedDays !== undefined, prior_biometric_consent: !!prior })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const start = () => {
     if (!terms) return refuse()
     setMissed(false)
-    if (asksBiometric) return go('biometric')
+    track('Terms Agreed')
+    if (asksBiometric) return (track('Biometric Consent Asked'), go('biometric'))
+    track('Assessment Started', { biometric_consent: 'given before' })
     onStart()
   }
   const consent = () => {
     if (!bio) return refuse()
+    track('Biometric Consent Given')
+    track('Assessment Started', { biometric_consent: 'given now' })
     try {
       window.localStorage.setItem(CONSENT_KEY, new Date().toISOString())
     } catch {
@@ -163,7 +173,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                     {check(bio, () => setBio((v) => !v), 'landing-biometric-agree', 'Give your consent to continue.', <>I consent to this being recorded.</>)}
                     <div className="mt-6 flex items-center gap-3">
                       {!narrow && button}
-                      <TsrButton data-act="landing-decline" onClick={() => go('declined')}>
+                      <TsrButton data-act="landing-decline" onClick={() => (track('Biometric Consent Declined'), go('declined'))}>
                         I do not consent
                       </TsrButton>
                     </div>

@@ -8,6 +8,7 @@ import { ASSESSMENT, CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
+import { secondsSince, track } from './analytics'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -350,7 +351,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watching, at.look])
   const [diag, setDiag] = useState(false)
-  const trouble = <Trouble onDiagnostics={() => setDiag(true)} />
+  const trouble = <Trouble onDiagnostics={() => (track('Diagnostics Opened', { step: at.step }), setDiag(true))} />
   // In the corner: from the end of the camera check on, through the call. Not on a narrow screen (a phone has no
   // room for it), and not in the layout that keeps the picture in its own half.
   // It is the screen's own width that counts, not the window's, so the set-up in a phone-sized frame behaves as
@@ -366,6 +367,32 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // Reported: that the set-up opened, each check as it passes or fails (with why), and that it is done, with how
+  // long it took. Only what changes is reported, so a set-up opened part-way (a story, a step back) says nothing
+  // about the steps before it. Not during the call: the set-up's screen is only the place it is held.
+  const seen = useRef<SetupAt | null>(null)
+  const opened = useRef(Date.now())
+  useEffect(() => {
+    const was = seen.current
+    seen.current = at
+    if (call) return
+    if (!was) return void track('Setup Opened', { step: at.step })
+    if (was.step !== at.step) {
+      if (was.step === 'sound') track('Setup Check Passed', { check: 'sound', needed_help: was.sound === 'help' })
+      if (at.step === 'ready') track('Setup Completed', { seconds: secondsSince(opened.current), camera_seen: was.look === 'seen' })
+    }
+    if (was.sound !== at.sound && at.sound === 'help') track('Setup Check Failed', { check: 'sound', reason: 'not heard' })
+    if (was.mic !== at.mic) {
+      if (at.mic === 'heard') track('Setup Check Passed', { check: 'microphone' })
+      if (at.mic === 'blocked' || at.mic === 'none' || at.mic === 'quiet') track('Setup Check Failed', { check: 'microphone', reason: at.mic })
+    }
+    if (was.cam !== at.cam && (at.cam === 'blocked' || at.cam === 'none')) track('Setup Check Failed', { check: 'camera', reason: at.cam })
+    if (was.look !== at.look) {
+      if (at.look === 'seen') track('Setup Check Passed', { check: 'camera' })
+      if (at.look === 'dark' || at.look === 'still') track('Setup Check Failed', { check: 'camera', reason: at.look })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at])
   const docked = wide && camUp && at.step === 'ready'
   // The top bar is there once the picture has somewhere to go in it, and for the whole of the call.
   const bar = docked || !!call

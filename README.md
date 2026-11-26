@@ -149,6 +149,34 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Analytics for test sessions (v148)
+
+So that a test with people shows what they did: named events and a replay of each session go to Mixpanel (`src/analytics.ts`, the `mixpanel-browser` library). It is for sessions with testers who have been told; the first use is with people inside the company.
+
+**It is off until there is a token.** Nothing is sent unless the page was built with `VITE_MIXPANEL_TOKEN` (the project token from Mixpanel's Project Settings; add `VITE_MIXPANEL_API_HOST=https://api-eu.mixpanel.com` for a project kept in the EU). On Vercel that is an environment variable of the project, and the page has to be deployed again after it is set. It is started only by the app's entry (`main.tsx`), so Storybook sends nothing.
+
+**Who.** A tester's link carries their name: `...vercel.app/?u=priya`. The name is kept in that browser, so a second visit is the same person. Without it the visitor is anonymous. `?track=off` sends nothing for that visit (a demo, or a check against the live link), and neither does `?demo`.
+
+**Events** (28 kinds; every one carries `since_open`, the seconds since the page opened, the tester, the app's version and the window's size):
+
+| When | Events |
+|---|---|
+| Landing page | Landing Viewed, Continue Pressed Without Agreeing, Terms Agreed, Biometric Consent Asked, Given or Declined, Assessment Started |
+| Set-up | Setup Opened, Setup Check Passed and Setup Check Failed (which check, and why it failed: not heard, blocked, none, quiet, dark, still), Diagnostics Opened, Setup Completed (seconds) |
+| Call and walkthrough | Call Started, Workspace Opened, Brief Part Confirmed (which part), Chat Introduced, Walkthrough Finished (seconds, skipped or not) |
+| Work | Step Completed (install, dev, preview; seconds in the workspace), Tests Run (task, passed, total, compiled), Task Passed, Moved To Next Task, Off Path (kind, where it sends back to), Way Back Pressed |
+| Talking to Ivy | Answered By Voice, Answered By Typing, Question Typed (number of words, the help page it opened) |
+| The page | Camera Turned On or Off, Microphone Muted or Unmuted, Camera Kept In Corner or Put Back In Bar, Chat Shown or Hidden, Settings Opened, Presenter Strip Toggled |
+| The end | Submit Opened (tasks open), Work Submitted (tests, tasks, seconds), Session Left, Feedback Sent (rating 1 to 5, issues, the comment) or Feedback Skipped, Session Completed |
+
+**What is not sent in an event:** what the tester typed or said, and their code. The one exception is the comment on the feedback page, which is written for us to read. The feedback form saved nowhere before; this is now where it goes.
+
+**The replay** records every session (and clicks, for heat maps), with three things kept out: the camera picture and sound (video and audio are blocked), whatever is typed into a field (the terminal, the chat box, the feedback box), and the text of the code editor and of the tester's own chat messages (masked). Ivy's words and the rest of the page read as they are.
+
+`window.__events` holds the events of the visit in order, sent or not, for checks.
+
+Checked with a build that had a made-up token and every request to Mixpanel caught and answered on this machine: events go out with the tester's name; the replay goes out; the replay has Ivy's words and the page's, and has neither the code nor a typed question nor a video picture; with `?track=off` no request is made. Not checked: a real Mixpanel project (there is no token yet), so that the events and replays show up there is still to be seen.
+
 ## Point at the small picture to see it, press it to keep it in the corner (v147)
 
 The small picture in the top bar opened large when pressed (v144). Now:

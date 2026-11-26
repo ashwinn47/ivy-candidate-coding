@@ -16,6 +16,7 @@ import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJE
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
+import { remember, secondsSince, track } from './analytics'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
@@ -210,6 +211,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
+    if (listenResolve.current) track('Answered By Voice', { phase: where.current.phase, words: text.split(/\s+/).length })
     listenResolve.current?.(text)
   }
   useDictation(hearing && canDictate, (final, interim) => {
@@ -328,7 +330,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (e.key === 'o' && (e.metaKey || e.ctrlKey)) (e.preventDefault(), setOffline((v) => !v))
       const el = e.target as HTMLElement | null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable || !!el.closest('.monaco-editor'))
-      if (e.key === 'v' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) setBar((v) => !v)
+      if (e.key === 'v' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) (setBar((v) => !v), remember({ presenter: true }), track('Presenter Strip Toggled'))
       if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !e.altKey && !typing) setSwitching((v) => !v)
       if (e.key === 'Escape') setSwitching(false)
       if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing && barRef.current) flowRef.current?.go()
@@ -628,6 +630,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
   // A run: the tests really execute at once, the Tests tab shows the steps running together for a moment, and when the run
   // is done the result counts: the steps update, Ivy checks in and the thread notes the outcome.
+  const passedSeen = useRef<Set<number>>(new Set())
   const doRun = useCallback((): Promise<RunResult> => {
     if (pendingRun.current) return pendingRun.current
     lastActivity.current = Date.now()
@@ -657,6 +660,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         const c = counted(r, at)
         const passed = c.filter((t) => t.pass).length
         add('event', r.error ? `Ran the tests · ${r.error}` : `Ran the tests · ${passed} of ${c.length} pass`, r.error || passed < c.length ? 'warn' : 'ok')
+        track('Tests Run', { task: at + 1, passed, total: c.length, compiled: !r.error, tasks_done: TASKS.filter((_t, i) => taskPass(r, i)).length })
+        // The first run in which a task passes.
+        TASKS.forEach((_t, i) => i <= at && taskPass(r, i) && !passedSeen.current.has(i) && (passedSeen.current.add(i), track('Task Passed', { task: i + 1, seconds_in_workspace: secondsSince(workT0.current) })))
       }
       return r
     })()
@@ -677,12 +683,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (!alive.current) return
     setConfirm(true)
     const r = lastRef.current?.result
+    track('Submit Opened', { open_tasks: r ? TASKS.filter((_t, i) => !taskPass(r, i)).length : TASKS.length })
     if (r && TASKS.some((_t, i) => !taskPass(r, i))) sayOpenRef.current()
   }, [doRun])
   // The task in hand passes: the next one opens, with the file to work in.
   const proceed = () => {
     if (taskAt >= TASKS.length - 1 || !taskPass(run, taskAt)) return
     setTaskAt(taskAt + 1)
+    track('Moved To Next Task', { task: taskAt + 2 })
     add('event', `Moved on to task ${taskAt + 2} · ${TASKS[taskAt + 1].title}`, 'ok')
     setActive('src/App.jsx')
   }
@@ -861,6 +869,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         await say(stop.say)
         await readIt()
         if (!on) return
+        if (!skip.current) track('Brief Part Confirmed', { part: stop.sections[0] })
         if (stop.group) {
           await land(stop.group)
           // The first time something lands, Ivy says where it went.
@@ -874,6 +883,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setMapFresh(null)
       // The chat comes in when she introduces it: here, after the brief, or at the very end (see WALKS).
       const introduce = async () => {
+        if (!skip.current) track('Chat Introduced', { walk: walkRef.current })
         setChatOpen(true)
         setChatIn(true)
         await wait(350)
@@ -903,6 +913,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setReveal(null)
       setIvy('quiet')
       setStarted(true)
+      track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: !!skip.current, walk: walkRef.current })
       skip.current = null
       setSpot(null)
       setCaption('')
@@ -1001,6 +1012,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }, [phase, started, demo, ivy, say])
 
   const submit = () => {
+    const r = lastRef.current?.result
+    track('Work Submitted', { tests_passed: r && !r.error ? r.tests.filter((t) => t.pass).length : 0, tests_total: r?.tests.length ?? 0, tasks_done: r ? TASKS.filter((_t, i) => taskPass(r, i)).length : 0, seconds_in_workspace: secondsSince(workT0.current) })
     setConfirm(false)
     setSubmitted(true)
     add('event', 'Submitted your work · the code is read only now', 'ok')
@@ -1054,6 +1067,37 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const nudge = () => {
     if (ivyRef.current !== 'speaking' && joined && where.current.phase !== 'done') void runAsides.current()
   }
+  // Reported as they happen: the call starting, the workspace coming up, each set-up step of the project done
+  // (with how long after the workspace opened), and the camera, the microphone and the chat turned off and on.
+  const workT0 = useRef(Date.now())
+  useEffect(() => {
+    if (joined && phase === 'hello') track('Call Started')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joined])
+  useEffect(() => {
+    if (phase !== 'coding' || !joined) return
+    workT0.current = Date.now()
+    remember({ walk: walkRef.current })
+    track('Workspace Opened', { walk: walkRef.current })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, joined])
+  const stepSeen = useRef({ install: installed, dev: devRunning, preview: previewSeen })
+  useEffect(() => {
+    const now = { install: installed, dev: devRunning, preview: previewSeen }
+    ;(Object.keys(now) as (keyof typeof now)[]).forEach((k) => now[k] && !stepSeen.current[k] && track('Step Completed', { step: k, seconds_in_workspace: secondsSince(workT0.current) }))
+    stepSeen.current = now
+  }, [installed, devRunning, previewSeen])
+  const toggles = useRef({ camOn, micOn, chatOpen })
+  useEffect(() => {
+    const was = toggles.current
+    toggles.current = { camOn, micOn, chatOpen }
+    if (!joined) return
+    if (was.camOn !== camOn) track(camOn ? 'Camera Turned On' : 'Camera Turned Off', { phase })
+    if (was.micOn !== micOn) track(micOn ? 'Microphone Unmuted' : 'Microphone Muted', { phase })
+    if (was.chatOpen !== chatOpen && chatIn) track(chatOpen ? 'Chat Shown' : 'Chat Hidden')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camOn, micOn, chatOpen])
+
   // The candidate left the path. Every time: the strip, the step lit in Progress, a note in the thread. Ivy says
   // it the first time for each kind. A mistyped command is only a slip: the terminal shows the closest command,
   // and the rest follows if the next command is wrong as well.
@@ -1065,6 +1109,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     const g = guardFor(kind, next.id)
     setGuard(g)
     setGuardShut(false)
+    track('Off Path', { kind, level: g.level, sent_back_to: g.step })
     add('event', guardEvent(g), 'warn')
     if (!pathSaid.current.has(kind) && !demo) {
       pathSaid.current.add(kind)
@@ -1121,6 +1166,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     }
   }
   const backOnPath = (g: Guard) => {
+    track('Way Back Pressed', { kind: g.kind, action: g.action?.cmd ? 'Show me' : 'Run tests' })
     if (g.action?.cmd) void ivyShow(g.action.cmd)
     else if (!installed) offPath('needs-install')
     else if (!devRunning) offPath('needs-dev')
@@ -1131,9 +1177,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // is on. A how-to question opens its help page as well.
   const sendTyped = (text: string) => {
     lastActivity.current = Date.now()
-    if (listenResolve.current && !isQuestion(text)) return listenResolve.current(text)
+    if (listenResolve.current && !isQuestion(text)) return (track('Answered By Typing', { phase: where.current.phase, words: text.split(/\s+/).length }), listenResolve.current(text))
     add('you', text)
     const a = ivyAnswer(text)
+    // What was asked is not sent, only what kind of answer it got and whether a help page opened for it.
+    track('Question Typed', { phase: where.current.phase, words: text.split(/\s+/).length, help_page: a.open ?? null, while_ivy_waited: !!listenResolve.current })
     if (a.open && where.current.phase === 'coding' && where.current.started) setActive(a.open)
     pathSay.current.push(a.say)
     nudge()
@@ -1401,7 +1449,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   if (phase === 'done')
     return (
       <div className="flex h-full flex-col">
-        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={() => setFed(true)} />}</div>
+        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
         {barEl}
       </div>
     )
@@ -1439,7 +1487,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
       </span>
       <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-      <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => setSettings(true)} />
+      <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
     </>
   )
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
@@ -1729,7 +1777,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           footer={
             <>
               <TsrButton onClick={() => setLeaving(false)}>Stay</TsrButton>
-              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (setLeaving(false), stopSpeaking(), setPhase('done'))}>
+              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (track('Session Left', { phase, submitted, seconds_in_workspace: phase === 'hello' ? 0 : secondsSince(workT0.current) }), setLeaving(false), stopSpeaking(), setPhase('done'))}>
                 Leave
               </TsrButton>
             </>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Fa, type FaName } from './tessera'
+import { track } from './analytics'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
 // microphone glyphs from the lobby design instead, shown white at 14: solid when on, slashed when muted.
@@ -182,7 +183,7 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
         onMouseLeave={() => setPeek(false)}
         onFocus={() => setPeek(true)}
         onBlur={() => setPeek(false)}
-        onClick={() => (setPeek(false), pinSelf(!pinned))}
+        onClick={() => (setPeek(false), track(pinned ? 'Camera Put Back In Bar' : 'Camera Kept In Corner', { by: 'bar' }), pinSelf(!pinned))}
         className="t-focus-gray flex shrink-0 rounded-md"
       >
         {pinned ? (
@@ -221,7 +222,7 @@ export function SelfCard({ children }: { children: ReactNode }) {
   return (
     <div data-self-card className="relative m-3 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-sm">
       {children}
-      <button type="button" data-act="self-unpin" title="Put your camera back in the bar" aria-label="Put your camera back in the bar" onClick={() => pinSelf(false)} className="t-focus-gray absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-md bg-[rgb(24_24_27/0.8)] text-[var(--tsr-text-on-primary)] transition-colors duration-200 hover:bg-[rgb(24_24_27/0.95)]">
+      <button type="button" data-act="self-unpin" title="Put your camera back in the bar" aria-label="Put your camera back in the bar" onClick={() => (track('Camera Put Back In Bar', { by: 'tile' }), pinSelf(false))} className="t-focus-gray absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-md bg-[rgb(24_24_27/0.8)] text-[var(--tsr-text-on-primary)] transition-colors duration-200 hover:bg-[rgb(24_24_27/0.95)]">
         <Fa name="o-arrows-pointing-in" size={14} />
       </button>
     </div>
