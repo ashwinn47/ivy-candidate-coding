@@ -419,7 +419,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
   const picture = (
-    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,52vh)]'}`}>
+    <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
       <VideoTile on={!!pic} name={CANDIDATE.name} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} initials={CANDIDATE.initials} avatarPx={64} className={`w-full ${docked ? 'aspect-[284/172]' : 'aspect-[16/10]'}`} data-setup-picture="">
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
       </VideoTile>
@@ -534,7 +534,12 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           whatever is under her line. */}
       {/* On the call: the recording timer and Leave, across the top. No bar under them; the page stays as it was. */}
       {call && <PageHeader className="absolute inset-x-0 top-0 z-10 border-b-0! bg-transparent!" timer={call.timer} title="" actions={call.leave} />}
-      <div className="relative mx-auto flex w-full max-w-[560px] flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
+      {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
+          longest (three lines, four on a phone) from the start, so what comes under it starts at one height
+          whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
+          camera's picture is as large as leaves room for the button under it and that row, so the page does
+          not grow when the button comes. */}
+      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
         <p className="t-p3 mb-6 text-[var(--tsr-text-body)]">
           {ROLE} assessment · {COMPANY}
         </p>
@@ -547,10 +552,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             {call.ivy === 'speaking' && call.full ? <Spoken text={call.full} upto={call.line.length} /> : call.line}
           </p>
         ) : (
-          <p data-setup-line className={`setup-line text-[var(--tsr-text-primary)] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
+          <p data-setup-line className={`setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
-        <div className={`mt-6 flex min-h-[132px] flex-col gap-4 ${turn}`}>
+        <div data-setup-body className={`mt-6 flex flex-col gap-4 ${turn}`}>
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
           {at.step === 'sound' && at.sound === 'help' && speakerField}
           {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
@@ -583,7 +588,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
-        <div className={call ? 'mt-4' : 'mt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
+        <div className={call ? 'mt-4' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {/* The corner: the call-out (the candidate's tile and the call's controls as one object), exactly where it
           is at the foot of the chat beside the workspace: bottom right, in the chat's width (328, or 300 on a

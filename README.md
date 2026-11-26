@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Nothing moves in the set-up (v137)
+
+In Ivy's set-up the button and the row of checks went up and down from step to step: Ivy's line is one, two or three lines long, and everything under it followed.
+
+- Ivy's line has the room of its longest from the start (three lines, four on a phone), so what is under it starts at one height on every step: the button of each step is in the same place.
+- The row of checks (Sound, Microphone, Camera) is held at the foot of the page, whatever is over it.
+- The camera's picture is as large as leaves room for Continue under it and for that row (520 wide at most, smaller on a short window), so the page does not grow, and nothing shifts, when Continue comes.
+
+Measured at 1440 by 900, 1280 by 680, 1024 by 620 and 390 by 780: one height for the line, one for what is under it and one for the row of checks, through every step.
+
 ## The chat, after the Interview Rooms panel (v136)
 
 The chat pane is rebuilt after the chat panel of the Interview Rooms in the Tessera Chat file (page "V5 Interview Rooms", node 4946:29347; the frame read was 4946:29653). It replaces the Livy shape from v132. All of it is in `src/Chat.tsx`.
