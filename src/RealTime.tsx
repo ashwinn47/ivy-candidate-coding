@@ -144,7 +144,8 @@ export function SessionBar({ timer, media, title, actions, className = '', ...re
   )
 }
 
-// The candidate's own picture and its controls, in the top bar: a small picture (64 by 40), then microphone,
+// The candidate's own picture and its controls, in the top bar: a small picture (64 by 36, so it has the bar's
+// 4 of padding over and under it, as the buttons beside it do), then microphone,
 // camera and settings. The camera and the microphone are the session's, as the recording is, so they are with
 // the timer and not in the chat. Pressing the small picture opens it large under the bar (the S tile, 284 by
 // 172); pressing it again, a press anywhere else or Escape closes it.

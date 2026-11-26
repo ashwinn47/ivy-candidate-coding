@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## 4 of padding round the small picture (v145)
+
+The small picture in the top bar was 40 high and touched the bar's hairline. It is 36 high (64 by 36), the height of the buttons beside it, so it has the bar's 4 of padding over it and under it.
+
 ## The candidate's picture is in the top bar (v144)
 
 The candidate's own picture and the call's controls were a card at the foot of the chat (the call-out, v132; it could fold since v138). They are in the session's top bar now, after the recording timer: a small live picture, then microphone, camera and settings (`SelfView` in `src/RealTime.tsx`). The camera and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.

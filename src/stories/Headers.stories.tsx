@@ -97,7 +97,7 @@ const media = (notice: CallNotice | null = null) => (
   <SelfView
     notice={notice}
     controls={controls}
-    thumb={<VideoTile on={false} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} className="h-10 w-16 rounded-md!" />}
+    thumb={<VideoTile on={false} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} className="h-9 w-16 rounded-md!" />}
     preview={<VideoTile on={false} name={CANDIDATE.name} mic="on" initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full" />}
   />
 )

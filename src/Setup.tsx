@@ -423,11 +423,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   )
   const picture = (
     <div ref={tile} data-setup-tile={docked ? 'docked' : 'large'} data-look={at.step === 'camera' ? at.look : undefined} className={docked ? 'flex' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
-      {/* In the top bar it is the small picture (64 by 40), with no name on it; in the column it is the large one. */}
+      {/* In the top bar it is the small picture (64 by 36), with no name on it; in the column it is the large one. */}
       <VideoTile
         on={!!pic}
         {...(docked ? { avatar: <Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" /> } : { name: CANDIDATE.name, initials: CANDIDATE.initials, avatarPx: 64, ...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {}) })}
-        className={docked ? 'h-10 w-16 rounded-md!' : 'aspect-[16/10] w-full'}
+        className={docked ? 'h-9 w-16 rounded-md!' : 'aspect-[16/10] w-full'}
         data-setup-picture=""
       >
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />

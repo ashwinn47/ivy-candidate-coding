@@ -1445,7 +1445,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       notice={callNotice}
       controls={callControls}
       thumb={
-        <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-10 w-16 rounded-md!">
+        <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-9 w-16 rounded-md!">
           <SelfVideo stream={selfView} />
         </VideoTile>
       }
