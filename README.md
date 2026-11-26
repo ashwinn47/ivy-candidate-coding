@@ -149,11 +149,13 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
-## Analytics for test sessions (v148)
+## Analytics for test sessions (v148; PostHog since v149)
 
-So that a test with people shows what they did: named events and a replay of each session go to Mixpanel (`src/analytics.ts`, the `mixpanel-browser` library). It is for sessions with testers who have been told; the first use is with people inside the company.
+So that a test with people shows what they did: named events and a replay of each session go to PostHog (`src/analytics.ts`, the `posthog-js` library). It is for sessions with testers who have been told; the first use is with people inside the company. v148 built this on Mixpanel; v149 moved it to PostHog, whose free plan has events, funnels, replay and heat maps and needs no administrator to open a project. The events are the same.
 
-**It is off until there is a token.** Nothing is sent unless the page was built with `VITE_MIXPANEL_TOKEN` (the project token from Mixpanel's Project Settings; add `VITE_MIXPANEL_API_HOST=https://api-eu.mixpanel.com` for a project kept in the EU). On Vercel that is an environment variable of the project, and the page has to be deployed again after it is set. It is started only by the app's entry (`main.tsx`), so Storybook sends nothing.
+**It is off until there is a key.** Nothing is sent unless the page was built with `VITE_POSTHOG_KEY` (the Project API key from PostHog's project settings; it starts with `phc_` and is a public key). A project on PostHog's EU cloud also needs `VITE_POSTHOG_HOST=https://eu.i.posthog.com`; the default is the US cloud. On Vercel these are environment variables of the project, and the page has to be deployed again after they are set. Analytics is started only by the app's entry (`main.tsx`), so Storybook sends nothing.
+
+**In PostHog, turn on** session replay and heat maps in the project's settings: the page asks the project whether to record, and records nothing if it says no.
 
 **Who.** A tester's link carries their name: `...vercel.app/?u=priya`. The name is kept in that browser, so a second visit is the same person. Without it the visitor is anonymous. `?track=off` sends nothing for that visit (a demo, or a check against the live link), and neither does `?demo`.
 
@@ -169,13 +171,17 @@ So that a test with people shows what they did: named events and a replay of eac
 | The page | Camera Turned On or Off, Microphone Muted or Unmuted, Camera Kept In Corner or Put Back In Bar, Chat Shown or Hidden, Settings Opened, Presenter Strip Toggled |
 | The end | Submit Opened (tasks open), Work Submitted (tests, tasks, seconds), Session Left, Feedback Sent (rating 1 to 5, issues, the comment) or Feedback Skipped, Session Completed |
 
+Nothing else is sent as an event: PostHog's automatic capture of clicks, page views and errors is off.
+
 **What is not sent in an event:** what the tester typed or said, and their code. The one exception is the comment on the feedback page, which is written for us to read. The feedback form saved nowhere before; this is now where it goes.
 
-**The replay** records every session (and clicks, for heat maps), with three things kept out: the camera picture and sound (video and audio are blocked), whatever is typed into a field (the terminal, the chat box, the feedback box), and the text of the code editor and of the tester's own chat messages (masked). Ivy's words and the rest of the page read as they are.
+**The replay** records the session (and clicks, for heat maps), with three things kept out: the camera picture and sound (video and audio are blocked), whatever is typed into a field (the terminal, the chat box, the feedback box), and the text of the code editor and of the tester's own chat messages (masked). Ivy's words and the rest of the page read as they are.
+
+PostHog drops what an automated browser sends, so a headless check has to pass as a person's browser to see anything go out; real testers are not affected.
 
 `window.__events` holds the events of the visit in order, sent or not, for checks.
 
-Checked with a build that had a made-up token and every request to Mixpanel caught and answered on this machine: events go out with the tester's name; the replay goes out; the replay has Ivy's words and the page's, and has neither the code nor a typed question nor a video picture; with `?track=off` no request is made. Not checked: a real Mixpanel project (there is no token yet), so that the events and replays show up there is still to be seen.
+Checked with a build that had a made-up key and every request to PostHog caught and answered on this machine: events go out with the tester's name; the replay goes out; the replay has Ivy's words and the page's, and has neither the code nor a typed question; with `?track=off` no request is made. Not checked: a real PostHog project (there is no key yet), so that the events and replays show up there is still to be seen.
 
 ## Point at the small picture to see it, press it to keep it in the corner (v147)
 
@@ -342,7 +348,7 @@ During the camera check the candidate's picture is large, under Ivy's line, so t
 
 ## The Storybook link (v117)
 
-The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v147 (published 26 November 2026; first published at v116): 237 stories, with the working prototype as its first section. The app itself is at https://ivy-candidate-stage.vercel.app, at v148 since the same day (it was v73 before). No Mixpanel token is set on that Vercel project yet, so the live app sends no analytics. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
+The Storybook is published at https://ivy-candidate-stage-storybook.vercel.app as it stood at v147 (published 26 November 2026; first published at v116): 237 stories, with the working prototype as its first section. The app itself is at https://ivy-candidate-stage.vercel.app, at v148 since the same day (it was v73 before). That live build is v148 (the Mixpanel version) with no token, so it sends no analytics; the PostHog version is v149 and is not deployed yet. It is its own Vercel project, `ivy-candidate-stage-storybook`, so publishing it does not touch the app's link.
 
 To publish it again, only when asked:
 
