@@ -2,7 +2,7 @@ import posthog from 'posthog-js'
 
 // What testers do, sent to PostHog: named events with a few facts each, and a replay of the session.
 // It is for test sessions with people who have been told. It is off unless the page was built with a project
-// key (`VITE_POSTHOG_KEY`), and it is started only by the app itself (main.tsx), so Storybook and the checks
+// key (`VITE_POSTHOG_KEY`, or `POSTHOG_KEY`), and it is started only by the app itself (main.tsx), so Storybook and the checks
 // that run the components send nothing.
 //
 // Who: a tester's link carries their name, `?u=priya`. It is kept in this browser, so a second visit is the same
@@ -18,12 +18,15 @@ import posthog from 'posthog-js'
 // What is never sent in an event: what the tester typed or said, and their code. The one exception is the
 // comment they write on the feedback page, which is written for us to read.
 
-const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined
+// Both are put in by the build (vite.config.ts), from VITE_POSTHOG_KEY or POSTHOG_KEY, and the same for the host.
+declare const __POSTHOG_KEY__: string
+declare const __POSTHOG_HOST__: string
+const KEY = __POSTHOG_KEY__ || undefined
 // PostHog keeps a project in the US or in the EU: https://us.i.posthog.com (the default here) or
 // https://eu.i.posthog.com.
-const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || 'https://us.i.posthog.com'
+const HOST = __POSTHOG_HOST__ || 'https://us.i.posthog.com'
 const WHO_KEY = 'ivy-tester'
-export const APP_VERSION = 'v149'
+export const APP_VERSION = 'v150'
 
 type Props = Record<string, string | number | boolean | null | string[] | undefined>
 type Sent = { event: string; props: Props; at: number }

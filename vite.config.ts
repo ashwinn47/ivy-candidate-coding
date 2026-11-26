@@ -69,6 +69,13 @@ function tts(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
+    // The PostHog project key and host, for the page (see src/analytics.ts). The key is PostHog's public one: it
+    // names the project events go to and can read nothing. It is taken under either name, with or without the
+    // VITE_ prefix, because Vercel offers to store it as POSTHOG_KEY. Only these two values are put in the page.
+    define: {
+      __POSTHOG_KEY__: JSON.stringify(env.VITE_POSTHOG_KEY || env.POSTHOG_KEY || ''),
+      __POSTHOG_HOST__: JSON.stringify(env.VITE_POSTHOG_HOST || env.POSTHOG_HOST || ''),
+    },
     plugins: [react(), tailwindcss(), tts(env)],
     server: { port: 4212, strictPort: true },
   }
