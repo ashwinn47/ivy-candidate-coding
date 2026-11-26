@@ -144,7 +144,7 @@ export const CallOutMuted = callOut('Call-out: muted while Ivy listens', { tone:
 // What an integrity check would say here once those join the call-out. Not wired to a real check.
 export const CallOutIntegrity = callOut('Call-out: an integrity notice (example)', { tone: 'warning', icon: 'o-eye-slash', text: 'Stay in the picture' })
 // Folded by the arrow at the end of the controls: the picture is put away and a line stands in for it.
-export const CallOutFolded = callOut('Call-out, folded: your video is on', null, 'on', true)
+export const CallOutFolded = callOut('Call-out, folded: your camera is on', null, 'on', true)
 export const CallOutFoldedOff = callOut('Call-out, folded: the camera is off', { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' }, 'on', true, false)
 export const CallOutFoldedHeld = callOut('Call-out, folded: the session waits for the camera', { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' }, 'on', true, false)
 export const CallOutLive: Story = {

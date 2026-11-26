@@ -148,7 +148,7 @@ export function PushPaneHeader({ title, icon, chip, actions, height = 44, quiet 
 // that is off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
 export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
 
-// Folded: the picture is put away and one line stands in its place, "Your video is on", so the chat has the
+// Folded: the picture is put away and one line stands in its place, "Your camera is on", so the chat has the
 // room. It is the candidate's choice, by the arrow at the end of the controls, and one choice for every call-out
 // on the page: the one on Ivy's screen and the one beside the workspace are the same object to them.
 let folded = false
@@ -180,14 +180,14 @@ export function CallOut({ tile, controls, notice, camOn = true, shut, className 
       {fold && (
         <p data-callout-line role="status" className={`flex items-center gap-2 px-4 pt-3 t-p2 ${tone}`}>
           <Fa name={notice ? notice.icon : camOn ? 'o-video-camera' : 'o-video-camera-slash'} size={16} className="shrink-0" />
-          <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice ? notice.text : camOn ? 'Your video is on' : 'Your video is off'}</span>
+          <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice ? notice.text : camOn ? 'Your camera is on' : 'Your camera is off'}</span>
         </p>
       )}
       {controls ? (
         <div data-call-controls data-spot="controls" className="flex h-13 items-center gap-3 p-2">
           <div className="flex min-w-0 flex-1 items-center justify-between">{controls}</div>
           <span data-act="callout-fold" className="flex">
-            <TsrIconButton icon={fold ? 'o-chevron-up' : 'o-chevron-down'} title={fold ? 'Show your video' : 'Hide your video'} onClick={() => foldCallOut(!fold)} />
+            <TsrIconButton icon={fold ? 'o-chevron-up' : 'o-chevron-down'} title={fold ? 'Show your camera' : 'Hide your camera'} onClick={() => foldCallOut(!fold)} />
           </span>
         </div>
       ) : (
