@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -335,9 +335,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     window.addEventListener('keydown', key)
     return () => (window.removeEventListener('offline', off), window.removeEventListener('online', on), window.removeEventListener('keydown', key))
   }, [])
-  useEffect(() => {
-    threadEnd.current?.scrollIntoView({ block: 'end' })
-  }, [lines, caption, voice])
+  // The thread is always at its latest line: when a line comes, as Ivy's line fills, and when the chat pane
+  // itself comes on screen (brought in by Ivy, or opened again) with a conversation already behind it. It is
+  // done before the pane is drawn, so the pane never shows the top of the thread first. Only the thread is
+  // scrolled, never the page round it.
+  useLayoutEffect(() => {
+    const end = threadEnd.current
+    const thread = end?.parentElement
+    if (thread) thread.scrollTop = thread.scrollHeight
+  }, [lines, caption, voice, chatIn, chatOpen, phase])
 
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
 

@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The chat opens at its latest line (v146)
+
+When the chat pane came on screen in the workspace it showed the top of the conversation (Ivy's welcome from the set-up), not the latest of it: the thread only went to its end when a new line arrived. It now goes to its end whenever the pane comes on screen as well: brought in by Ivy, shown again after being hidden, or there from the start. It is done before the pane is drawn, so the top is never shown first, and only the thread is scrolled.
+
 ## 4 of padding round the small picture (v145)
 
 The small picture in the top bar was 40 high and touched the bar's hairline. It is 36 high (64 by 36), the height of the buttons beside it, so it has the bar's 4 of padding over it and under it.
