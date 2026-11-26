@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Kept in the corner, the picture takes its controls with it (v152)
+
+Pressing the small picture in the top bar kept the picture in the corner and left the microphone, camera and settings in the bar (v147). Now they go with it: the corner tile is the picture with its controls in a row under it, and at the end of that row the button that puts it all back. The bar then holds only the mark where the picture was (pressing it also puts everything back). Notices ("Your camera is off") are over the top of the picture on the tile while it is in the corner, and in the bar while it is not. Asked where the camera is, Ivy points at whichever of the two is on screen.
+
 ## The application, and Ivy pointing at what is asked for (v151)
 
 Until now there was one way to publish this: the prototype, which can be driven for a showing. There are two now, from the same code (`src/mode.ts`).

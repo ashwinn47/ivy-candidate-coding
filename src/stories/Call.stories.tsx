@@ -17,8 +17,8 @@ export const ChatHidden = at('Chat hidden: Leave stays at the top right', 5, { c
 export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, { wait: 1500, key: 'v' })
 // The candidate's own picture, pressed out of the top bar: kept in the corner as a tile of its own (v147).
 // Pointing at the small picture in the bar shows it large under the bar; that needs a real pointer.
-export const SelfPinned = at('Your camera, kept in the corner', 5, { wait: 1200, click: '[data-act="self-view"]' })
-export const SelfPinnedBack = at('Your camera, put back in the bar', 5, { wait: 1200, click: '[data-act="self-view"]' }, { wait: 900, click: '[data-act="self-unpin"]' })
+export const SelfPinned = at('Your camera, kept in the corner with its controls', 5, { wait: 1200, click: '[data-act="self-view"]' })
+export const SelfPinnedBack = at('Your camera, put back in the bar', 5, { wait: 1200, click: '[data-act="self-view"]' }, { wait: 900, click: '[data-act="self-unpin"] button' })
 // Asked where something is, Ivy points at it and rings it while she says where (v151).
 export const WhereTerminal = at('Asked where the terminal is: Ivy points at it', 5, { wait: 1200, into: '#chat-text', type: 'where is the terminal?{Enter}' })
 export const WhereRun = at('Asked where to run the tests: Ivy points at the button', 5, { wait: 1200, into: '#chat-text', type: 'where do I run the tests?{Enter}' })

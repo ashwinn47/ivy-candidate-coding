@@ -113,7 +113,7 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /help( pages?)?|guide|how-?to/, say: 'The help pages are in this folder: installing, running, the Preview, the tests and submitting.', at: ['[data-spot="dir:help"]', '[data-spot="files"]'] },
   { match: /files?|folders?|project tree|explorer/, say: 'The project files are here, on the left.', at: ['[data-spot="files"]'] },
   { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
-  { match: /camera|my (video|picture)|microphone|\bmic\b|mute|settings|speaker|sound/, say: 'Your camera, microphone and settings are here, at the top left.', at: ['[data-self-view]'] },
+  { match: /camera|my (video|picture)|microphone|\bmic\b|mute|settings|speaker|sound/, say: 'Your camera, microphone and settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?|recording/, say: 'The clock is here, at the top left. The session is recorded while it runs.', at: ['[data-recording]'] },
   { match: /leave|exit|quit|end (the )?(session|call)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },

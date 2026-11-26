@@ -672,7 +672,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           right, in a column 328 wide, 300 on a window under 1000), so it does not move when the workspace comes. */}
       {where === 'corner' && (
         <div data-setup-dock className="absolute bottom-0 right-0 z-10 w-[328px] border-l border-transparent max-[1000px]:w-[300px]">
-          <SelfCard>{picture}</SelfCard>
+          <SelfCard controls={tools?.controls}>{picture}</SelfCard>
         </div>
       )}
     </div>

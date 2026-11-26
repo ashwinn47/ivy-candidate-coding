@@ -1676,11 +1676,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               ) : (
                 <div className="min-h-0 flex-1" />
               )}
-              {/* The candidate's own picture, kept in the corner: pressed out of the top bar, and put back by the
-                  button on it or by the mark it left in the bar. */}
+              {/* The candidate's own picture, kept in the corner with its controls: pressed out of the top bar, and
+                  put back by the button at the end of its controls or by the mark it left in the bar. */}
               {pinned && (
                 <div className="shrink-0">
-                  <SelfCard>
+                  <SelfCard controls={callControls} notice={callNotice}>
                     <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className="aspect-[284/172] w-full">
                       <SelfVideo stream={selfView} />
                     </VideoTile>

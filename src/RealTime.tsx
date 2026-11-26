@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { Fa, type FaName } from './tessera'
+import { Fa, TsrIconButton, type FaName } from './tessera'
 import { track } from './analytics'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
@@ -149,9 +149,9 @@ export function SessionBar({ timer, media, title, actions, className = '', ...re
 // 4 of padding over and under it, as the buttons beside it do), then microphone, camera and settings. The camera
 // and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.
 // Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
-// the pointer is on it. Pressing it takes the picture out of the bar and keeps it in the corner of the window,
-// as a tile of its own (`SelfCard`); the place it had in the bar then holds a mark, and pressing that, or the
-// button on the tile, puts it back.
+// the pointer is on it. Pressing it takes the picture, with its controls and its notices, out of the bar and
+// keeps them in the corner of the window as a tile of their own (`SelfCard`); the place the picture had in the
+// bar then holds a mark, and pressing that, or the button on the tile, puts it all back.
 // `notice` is what the session has to say about the picture or the sound, beside the controls: a camera that is
 // off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
 export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
@@ -195,12 +195,13 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
           thumb
         )}
       </button>
-      {controls && (
+      {/* Kept in the corner, the picture takes its controls and its notices with it: the bar holds only the mark. */}
+      {controls && !pinned && (
         <div data-call-controls data-spot="controls" className="flex shrink-0 items-center gap-1">
           {controls}
         </div>
       )}
-      {notice && (
+      {notice && !pinned && (
         <p data-self-notice role="status" className={`ml-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
@@ -215,16 +216,29 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
   )
 }
 
-// The picture kept in the corner: a tile of its own, the card it was before it went into the bar, without the
-// controls (those stay in the bar). 12 in from the edges of its column, 8 round the picture, which comes out at
-// Tessera's S tile (284 by 172) in a 328 column. The button on it puts the picture back in the bar.
-export function SelfCard({ children }: { children: ReactNode }) {
+// The picture kept in the corner: a tile of its own with its controls under it, the card it was before it went
+// into the bar. 12 in from the edges of its column, 8 round the picture, which comes out at Tessera's S tile (284
+// by 172) in a 328 column; under it a row shaped like the Dock (52 high, 8 around) with microphone, camera and
+// settings, and at its end the button that puts it all back in the bar. A notice lies over the top of the
+// picture, so nothing moves when it comes.
+export function SelfCard({ children, controls, notice }: { children: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
   return (
-    <div data-self-card className="relative m-3 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-sm">
-      {children}
-      <button type="button" data-act="self-unpin" title="Put your camera back in the bar" aria-label="Put your camera back in the bar" onClick={() => (track('Camera Put Back In Bar', { by: 'tile' }), pinSelf(false))} className="t-focus-gray absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-md bg-[rgb(24_24_27/0.8)] text-[var(--tsr-text-on-primary)] transition-colors duration-200 hover:bg-[rgb(24_24_27/0.95)]">
-        <Fa name="o-arrows-pointing-in" size={14} />
-      </button>
+    <div data-self-card={notice ? notice.tone : 'calm'} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'}`}>
+      <div className="relative p-2 pb-0">
+        {children}
+        {notice && (
+          <p data-self-notice role="status" className={`absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg px-2 py-1.5 t-p3 shadow-sm ${notice.tone === 'error' ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-warning-strong)]'}`}>
+            <Fa name={notice.icon} size={13} className="shrink-0" />
+            <span className="min-w-0 text-[var(--tsr-text-primary)]">{notice.text}</span>
+          </p>
+        )}
+      </div>
+      <div data-call-controls data-spot="controls" className="flex h-13 items-center justify-between gap-1 p-2">
+        <div className="flex items-center gap-1">{controls}</div>
+        <span data-act="self-unpin" className="flex">
+          <TsrIconButton icon="o-arrows-pointing-in" title="Put your camera back in the bar" onClick={() => (track('Camera Put Back In Bar', { by: 'tile' }), pinSelf(false))} />
+        </span>
+      </div>
     </div>
   )
 }
