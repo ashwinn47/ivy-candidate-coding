@@ -6,13 +6,12 @@ import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken } from './Ivy'
-import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
+import { LiveTimer, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -119,6 +118,7 @@ const LINES = [
 // The code a run is about: everything the tests can see.
 const codeOf = (files: File[]) => files.filter((f) => f.language === 'javascript').map((f) => `${f.name}\n${f.value}`).join('\n')
 const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const mmss = (s: number) => `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
 
 // The task in Replit's shape: Ivy in the agent pane on the left, the workspace in the middle, files on the
 // right. Ivy drives the script; the candidate works and answers. With `demo` on, the candidate's part is
@@ -1571,10 +1571,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
-  // The time left, in the middle of the top bar: the timer of the existing candidate experience, counting the
-  // assessment's minutes down. That the session is recorded is a red mark on the candidate's own picture.
-  const sessionSeconds = INVITE.minutes * 60
-  const recording = <TimeLeft left={Math.max(0, timeLeft)} total={sessionSeconds} />
+  // The session is recorded: Tessera's live timer, at the left of the top bar on the call and over the workspace.
+  const recording = (
+    <span data-recording className="flex">
+      <LiveTimer time={mmss(elapsed)} label="Recording" />
+    </span>
+  )
   // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
   const leaveButton = (
@@ -1615,7 +1617,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const lastIvyTurn = caption && openTurn < 0 ? -1 : turns.map((x) => x.who).lastIndexOf('ivy')
   const selfBar = (
     <SelfView
-      recording
       notice={callNotice}
       controls={callControls}
       thumb={
@@ -1828,7 +1829,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
-            dock={{ controls: callControls, camOn, micOn, timer: <TimeLeft left={sessionSeconds} total={sessionSeconds} />, leave: leaveButton }}
+            dock={{ controls: callControls, camOn, micOn }}
             call={
               onCall
                 ? {

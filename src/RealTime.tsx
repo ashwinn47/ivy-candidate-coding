@@ -127,22 +127,20 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
 
 // The session's top bar: one bar across the window for the whole session, the same on the opening call and over
 // the workspace, so nothing in it moves when the workspace comes up. 45 high (the workspace's strip), 4 of
-// padding, a hairline under it. It is laid out as the top bar of the existing candidate experience is: what
-// this is at the left (there the logo, here the name of the assessment), the timer in the middle, and what the
-// candidate can do at the right. At the right, then: the candidate's own picture and its controls (`media`), and
-// the session's one action, Leave, at the end, so Leave does not move when the picture's notices come and go.
-// The name is cut short before it reaches the timer.
+// padding, a hairline under it. At the left, what is being recorded: the timer, then the candidate's own picture
+// and its controls (`media`). The name of the assessment is in the middle, and the session's one action, Leave,
+// at the right. The name is cut short before it reaches either side.
 export function SessionBar({ timer, media, title, actions, className = '', ...rest }: { timer?: ReactNode; media?: ReactNode; title: string; actions?: ReactNode; className?: string; inert?: boolean }) {
   return (
-    <header data-session-bar className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[var(--tsr-border-subtle)] p-1 ${className}`} style={{ height: WORKSPACE_STRIP }} {...rest}>
-      <h1 data-session-title className="t-h5 min-w-0 max-w-full truncate justify-self-start pl-3 text-[var(--tsr-text-primary)]" title={title}>
+    <header data-session-bar className={`grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-[var(--tsr-border-subtle)] p-1 ${className}`} style={{ height: WORKSPACE_STRIP }} {...rest}>
+      <div className="flex min-w-0 items-center gap-2 justify-self-start">
+        {timer}
+        {media}
+      </div>
+      <h1 data-session-title className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]" title={title}>
         {title}
       </h1>
-      <div className="flex items-center justify-self-center">{timer}</div>
-      <div className="flex min-w-0 max-w-full items-center gap-2 justify-self-end">
-        {media}
-        {actions}
-      </div>
+      <div className="flex items-center justify-self-end">{actions}</div>
     </header>
   )
 }
@@ -165,8 +163,7 @@ const pinSubs = new Set<() => void>()
 export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) => f()))
 export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
 
-// `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
-export function SelfView({ thumb, preview, controls, notice, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean }) {
+export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
   const pinned = useSelfPinned()
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -187,9 +184,8 @@ export function SelfView({ thumb, preview, controls, notice, recording }: { thum
         onFocus={() => setPeek(true)}
         onBlur={() => setPeek(false)}
         onClick={() => (setPeek(false), track(pinned ? 'Camera Put Back In Bar' : 'Camera Kept In Corner', { by: 'bar' }), pinSelf(!pinned))}
-        className="t-focus-gray relative flex shrink-0 rounded-md"
+        className="t-focus-gray flex shrink-0 rounded-md"
       >
-        {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-1 top-1 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}
         {pinned ? (
           // The picture is in the corner: its place in the bar is kept, with a mark for bringing it back.
           <span data-self-away className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-body)]">
@@ -206,13 +202,13 @@ export function SelfView({ thumb, preview, controls, notice, recording }: { thum
         </div>
       )}
       {notice && !pinned && (
-        <p data-self-notice role="status" className={`order-first mr-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
+        <p data-self-notice role="status" className={`ml-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
       )}
       {peek && !pinned && (
-        <div data-self-preview role="tooltip" className="tsr-tip pointer-events-none absolute right-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
+        <div data-self-preview role="tooltip" className="tsr-tip pointer-events-none absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
           {preview}
         </div>
       )}
