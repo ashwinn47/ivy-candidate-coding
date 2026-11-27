@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The timer is the Test Taker's (v155)
+
+Aswin: "bring the timer in ivy coding as it is test taker". The timer of the existing candidate experience (Figma "V8 | Test Taker Experience", Top Nav, Timer, Device Web, Time Left; frame 125:17449) is in the session's top bar, in the middle, as it is there. It is also what the weekly connect of 26 Nov asked for: the count up at the top left was called not standard for a timed test.
+
+- **`TimeLeft` in `src/TimeLeft.tsx`:** the switch with its label "Hide Timer", then a block 105 wide with a 4 px bar over the time left in N2 (24 px), as hours, minutes and seconds. It counts the assessment's 60 minutes down from the moment the candidate is in, so it agrees with what Ivy says ("ten minutes left"). The bar is the share of the time that is left. Hidden, the block keeps its room. One thing differs from the design: the time's line is 32 high, not 36, so the timer fits the 36 this bar has for it (the bar there is 64 high, this one 45).
+- **The bar is laid out as the Test Taker bar is** (`SessionBar` in `src/RealTime.tsx`): what this is at the left (there the logo, here the name of the assessment, which was in the middle since v143), the timer in the middle, and what the candidate can do at the right: their own picture with microphone, camera and settings, then Leave at the end.
+- **Recording** was said by the live timer. It is now a red mark on the candidate's own picture, from the moment the call starts.
+- **Nothing moves.** The picture's notices ("Your camera is off") come before the picture, so the picture, its controls and Leave stay where they are. Before the call the bar already has the timer, with all of its time on it and not running, and Leave's room is kept, so the picture does not shift when the call starts.
+- The picture's large preview opens under it, to its left, so it stays inside the window.
+- Ivy's answers follow: asked where the timer is, she points at it in the middle of the bar; asked about recording, at the mark on the picture. The ring she points with now sits on a thing that is inside the bar (it used to be pushed under the bar and came out as a line).
+- Events: `Timer Hidden`, `Timer Shown`.
+
+Checked at 1440 by 900 and 1024 by 700: the timer in the middle through set-up, call and workspace, the same place in each; 01:00:00 and still before the call, counting from it; hiding and showing; the camera notice coming without moving the picture or Leave; the preview inside the window; the ring on the timer.
+
 ## The chat is readable, and Ivy says the time (v154)
 
 Both come from the Ivy weekly connect of 26 Nov 2026, where the published Storybook (v147) was shown. The chat was called "very difficult to read ... the size or the text or the colour, something is off". The timer at the top left was questioned, and the answer given in the meeting was that Ivy says "ten minutes left, five minutes left". She did not. A machine transcript of the meeting is in `Exp/meeting-notes/`.
@@ -172,7 +186,7 @@ Both come from the Ivy weekly connect of 26 Nov 2026, where the published Storyb
 - Not for the played candidate (`?demo`). The warnings wait until the workspace is unlocked, and are not said during her closing questions.
 - `?left=640` (the prototype only) opens the session with that many seconds left, for looking at this.
 
-Not changed: the timer in the top bar still counts up. Showing the time left there instead is its own change.
+The timer in the top bar still counted up in this version; from v155 it is the time left.
 
 Checked at 1440 by 900: the walkthrough's thread as turns (white bubble, dark text, 14 px, older turns in the body colour); a typed question answered inside a bubble as she speaks; the ten minute line with the chat closed (it opens); 5:18, 3:20 and 10:12 left on the way in; and the end of the time, with the note, the read only code and her closing line.
 

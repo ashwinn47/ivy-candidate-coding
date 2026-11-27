@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
-import { LiveTimer, SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
+import { SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
 import { ASSESSMENT, CANDIDATE, COMPANY, ROLE } from './task'
@@ -97,7 +97,10 @@ export type SetupCall = {
 // Once the camera check is done the candidate's picture leaves the middle of the screen for the corner, with the
 // call's controls under it, built as it is beside the workspace: the same tile, the same row of controls.
 // `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
-export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean }
+// `timer`: the assessment's timer, with all of its time on it: none of it runs before the call starts.
+// `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
+// shift when the call starts and Leave comes.
+export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; timer?: ReactNode; leave?: ReactNode }
 export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
@@ -584,10 +587,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       {bar && (
         <SessionBar
           className="absolute inset-x-0 top-0 z-10"
-          timer={call ? call.timer : <span aria-hidden className="invisible flex"><LiveTimer time="00:00" label="" /></span>}
+          timer={tools?.timer}
           media={
             docked && (
               <SelfView
+                recording={!!call}
                 controls={tools?.controls}
                 thumb={where === 'bar' ? picture : null}
                 preview={
@@ -599,7 +603,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             )
           }
           title={ASSESSMENT}
-          actions={call?.leave}
+          actions={call ? call.leave : dock?.leave && <span aria-hidden className="invisible flex">{dock.leave}</span>}
         />
       )}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its

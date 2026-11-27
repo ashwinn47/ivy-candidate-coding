@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
+import { TimeLeft } from '../TimeLeft'
 import { LiveTimer, PageHeader, PushPaneHeader, SelfView, SessionBar, VideoTile, type CallNotice } from '../RealTime'
 import { Fa } from '../tessera'
 import { CANDIDATE } from '../task'
@@ -95,13 +96,14 @@ const controls = (
 // picture is the camera-off one. Press it to open the large one.
 const media = (notice: CallNotice | null = null) => (
   <SelfView
+    recording
     notice={notice}
     controls={controls}
     thumb={<VideoTile on={false} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} className="h-9 w-16 rounded-md!" />}
     preview={<VideoTile on={false} name={CANDIDATE.name} mic="on" initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full" />}
   />
 )
-const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <LiveTimer time="02:15" label="Recording" /> : undefined} media={media(notice)} title="Front-end developer coding assessment" actions={leave} />
+const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <TimeLeft left={3465} total={3600} /> : undefined} media={media(notice)} title="Front-end developer coding assessment" actions={leave} />
 export const SessionBars: Story = {
   name: "The session's top bar",
   render: () => (
