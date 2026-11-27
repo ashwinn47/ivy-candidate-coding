@@ -149,6 +149,33 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The chat is readable, and Ivy says the time (v154)
+
+Both come from the Ivy weekly connect of 26 Nov 2026, where the published Storybook (v147) was shown. The chat was called "very difficult to read ... the size or the text or the colour, something is off". The timer at the top left was questioned, and the answer given in the meeting was that Ivy says "ten minutes left, five minutes left". She did not. A machine transcript of the meeting is in `Exp/meeting-notes/`.
+
+**The chat** (`ChatLine` in `src/Chat.tsx`, the thread in `src/Session.tsx`).
+
+- Ivy's bubble is the page's surface with a hairline round it and the text colour on it. The Alvy gradient with 14 px white text is gone from her bubbles, and with it the words still to come at 62% white. That it is her is said by her name over the turn and by her mark in the chat's header. This leaves the Tessera Chat frame the pane was built after (v136); it is to be agreed with the owners of the shared chat.
+- A run of her lines is one bubble, a paragraph a line, with one time under it: one turn, not a bubble a sentence. The end of the walkthrough was six gradient bubbles in a row; it is one bubble of six paragraphs.
+- A turn of hers ends when she stops to wait for the candidate (for an answer, or for a part of the brief to be read), so what she says after the wait starts a new bubble even when nothing was said back in the thread. A note of the workspace (a step done, a paste stopped) also ends it.
+- Her latest turn is in the primary text colour and the turns behind it are in the body colour, so the eye goes to what she said last. The size is the same for all of them, so nothing moves when a new turn comes.
+- The line she is saying fills inside her turn: the word she is on has the same mark as on her own screen, and what is still to come is in the subtle text colour.
+- The candidate's bubble is as it was.
+
+**The time** (`src/Session.tsx`). The assessment has the 60 minutes the landing page promises, counted from the moment the candidate is in.
+
+- With ten minutes left Ivy says "Ten minutes left, Ashwin." With five she says "Five minutes left. Submit when you are ready. When the time is up, your work is handed in as it stands."
+- She says it at once if she is not speaking, else after the line she is on. If the chat was closed it opens, so the line is seen as well as heard.
+- She names a number only while it is true. A candidate who starts working with less than nine and a half minutes left is not told "ten", and one who starts with less than four and a half hears "The time is nearly up. When it is, your work is handed in as it stands." instead of "five".
+- When the time is out the work is handed in as it stands: an open Submit dialog closes, the code becomes read only, the thread notes "Time is up", and Ivy opens her closing questions with "That is time, Ashwin. Your work is handed in as it stands." No tests are run for it; the report has the last run.
+- Events: `Time Warning Said` (minutes_left, seconds_left), `Time Ran Out`, and `timed_out` on `Work Submitted`.
+- Not for the played candidate (`?demo`). The warnings wait until the workspace is unlocked, and are not said during her closing questions.
+- `?left=640` (the prototype only) opens the session with that many seconds left, for looking at this.
+
+Not changed: the timer in the top bar still counts up. Showing the time left there instead is its own change.
+
+Checked at 1440 by 900: the walkthrough's thread as turns (white bubble, dark text, 14 px, older turns in the body colour); a typed question answered inside a bubble as she speaks; the ten minute line with the chat closed (it opens); 5:18, 3:20 and 10:12 left on the way in; and the end of the time, with the note, the read only code and her closing line.
+
 ## Copy and paste: inside the workspace only (v153)
 
 Copy and paste work inside the workspace: within the code, a command from the README to the terminal, a line of test output into the editor. Text copied anywhere else (another tab, another program) cannot be pasted into the code or into the terminal's prompt (`src/pasteGuard.ts`).
@@ -307,7 +334,7 @@ Measured at 1440 by 900, 1280 by 680, 1024 by 620 and 390 by 780: one height for
 The chat pane is rebuilt after the chat panel of the Interview Rooms in the Tessera Chat file (page "V5 Interview Rooms", node 4946:29347; the frame read was 4946:29653). It replaces the Livy shape from v132. All of it is in `src/Chat.tsx`.
 
 - **Header** (`ChatHeader`): surface, a hairline under it, 16 in from the left; the Sparkle and "Ivy" in H3 (16 since v139). The design draws it 52 high; beside the workspace it is 45, so its hairline is one line with the tab strip's. Its one action is Leave. The design's Search, Pin and Close are left out: nothing is behind them here.
-- **Thread:** on bg-muted, 16 in from the sides. A message is the speaker's name in L1 over a bubble (10 of padding, radius 12, text in P2, the time under it in P4). Ivy's is the Alvy bubble: the blue to purple gradient with white text, on the left. The candidate's is the Sender bubble: bg-accent-elevated, on the right, under "You". The name is on the first of a speaker's messages in a row only; the next ones sit 4 under it. Workspace events stay one-line notes; the design has nothing for them.
+- **Thread:** on bg-muted, 16 in from the sides. A message is the speaker's name in L1 over a bubble (10 of padding, radius 12, text in P2, the time under it in P4). Ivy's was the Alvy bubble, the blue to purple gradient with white text, on the left (from v154 it is a surface bubble with dark text, and a run of her lines is one bubble: see "The chat is readable, and Ivy says the time"). The candidate's is the Sender bubble: bg-accent-elevated, on the right, under "You". The name is on the first of a speaker's messages in a row only; the next ones sit 4 under it. Workspace events stay one-line notes; the design has nothing for them.
 - **Her line as she says it** is in her bubble whole from her first word: what is still to come is fainter white, and the word she is on has a light mark behind it.
 - **Input** (`ChatInput`): surface with a hairline over it, 16 around and 18 under, "Write something", and under the text a row with Send at the right: a 36 icon button with the design's paper plane, at half strength until there is something to send. No box round it and no counter. "Ivy is listening" sits at the left of that row. While she speaks and nothing is typed, the button stops her. The design's Attach, Link and Code are left out: nothing is behind them here.
 - **Ivy's mark** is now the design's Sparkle (`src/assets/chat/sparkle.svg`, exported from Figma with its white background square removed), everywhere she is named: the chat header, her own screen, beside her subtitle, the landing page. Send is `src/assets/chat/send.svg`.

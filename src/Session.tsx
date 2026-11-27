@@ -12,7 +12,7 @@ import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type G
 import { DeviceSettings } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { LiveTimer, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
-import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
+import { ASSESSMENT, CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
@@ -23,7 +23,8 @@ import { usePasteGuard } from './pasteGuard'
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
-type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
+// `turn`: which of Ivy's turns a line of hers belongs to. A turn ends when she stops to wait for the candidate.
+type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; turn?: number }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'chat' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
@@ -43,6 +44,14 @@ const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four year
 // What Ivy says off script: when the candidate's camera has been off for a while.
 const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
 const CAMERA_THANKS = 'Thank you. Let us continue.'
+// The time: Ivy says when ten and when five minutes are left, and what happens when none is. When the time is
+// out the work is handed in as it stands, and she says so before her closing questions.
+const TEN_LEFT = `Ten minutes left, ${CANDIDATE.first}.`
+const FIVE_LEFT = 'Five minutes left. Submit when you are ready. When the time is up, your work is handed in as it stands.'
+// Said in place of the five minute line when the candidate only starts working with less than that left.
+const NEARLY_UP = 'The time is nearly up. When it is, your work is handed in as it stands.'
+const WRAP_OPEN = 'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.'
+const WRAP_OPEN_TIMED = `That is time, ${CANDIDATE.first}. Your work is handed in as it stands. Four short questions, then we are done. First: summarise the changes you made and the problem they address.`
 // The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
 // candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
 // what was read in the middle of the screen becomes the checklist on the right.
@@ -83,6 +92,10 @@ const LINES = [
   ...Object.values(PATH_SAY),
   CAMERA_ASK,
   CAMERA_THANKS,
+  TEN_LEFT,
+  FIVE_LEFT,
+  NEARLY_UP,
+  WRAP_OPEN_TIMED,
   GREET,
   AI_NOTE,
   ASK_INTRO,
@@ -96,7 +109,7 @@ const LINES = [
   'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.',
   'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
   'The workspace is yours. I will check in after each step.',
-  'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.',
+  WRAP_OPEN,
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
   'And what would you improve next, and why?',
@@ -191,7 +204,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     }
   }
   const [leaving, setLeaving] = useState(false)
-  const startedAt = useRef(t0 ?? Date.now())
+  // `?left=640` (the prototype only) opens the session with that many seconds of the assessment's time left, for
+  // looking at what Ivy says near the end of it and at what happens when it is out.
+  const leftAsked = LIVE ? 0 : Number(new URLSearchParams(window.location.search).get('left')) || 0
+  const gone = leftAsked > 0 ? Math.max(0, INVITE.minutes * 60 - leftAsked) * 1000 : 0
+  const startedAt = useRef(t0 ?? Date.now() - gone)
   // Below 1100px the files pane goes; the tree is reachable through the tabs.
   const [narrow, setNarrow] = useState(window.innerWidth < 1100)
   useEffect(() => {
@@ -359,7 +376,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (thread) thread.scrollTop = thread.scrollHeight
   }, [lines, caption, voice, chatIn, chatOpen, phase])
 
-  const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }])
+  // Ivy's turn in hand: it moves on each time she stops to wait (for an answer, or for a part of the brief to be
+  // read), so what she says after the wait starts a new bubble even when nothing was said back in the thread.
+  const turnNo = useRef(0)
+  const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone, turn: turnNo.current }])
 
   // Ivy says a line: each word is typed as she says it, and the line stays in the thread when done.
   const sayNow = useCallback(async (text: string) => {
@@ -396,6 +416,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const listen = useCallback(
     async (demoAnswer: string, demoAfter = 3000): Promise<string | undefined> => {
       if (!alive.current) return
+      turnNo.current++
       setIvy('listening')
       if (demo) {
         await wait(demoAfter)
@@ -823,8 +844,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The played candidate reads for a moment.
   const readIt = async () => {
     if (skip.current || !alive.current) return
-    if (demo) return void (await wait(1400))
+    if (demo) return void (turnNo.current++, await wait(1400))
     setBrief((b) => b && { ...b, ask: true })
+    turnNo.current++
     setIvy('listening')
     await new Promise<void>((resolve) => {
       const done = () => ((listenResolve.current = null), (briefGo.current = null), resolve())
@@ -981,7 +1003,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ;(async () => {
       await wait(800)
       if (!on) return
-      await say('Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.')
+      await say(timedOut.current ? WRAP_OPEN_TIMED : WRAP_OPEN)
       await listen('Three changes in src/App.jsx. Search now lower cases and trims the query and checks the author as well as the title. Favorites return a new array instead of mutating state, and a second click removes the book. And there is a Sort select that orders a copy of the visible books by title, year or rating.', 5600)
       if (!on) return
       await say('Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?')
@@ -1021,12 +1043,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     return () => window.clearInterval(id)
   }, [phase, started, demo, ivy, say])
 
-  const submit = () => {
+  // Whether the work went in because the time ran out, not because the candidate handed it in.
+  const timedOut = useRef(false)
+  const submit = (timeUp = false) => {
     const r = lastRef.current?.result
-    track('Work Submitted', { tests_passed: r && !r.error ? r.tests.filter((t) => t.pass).length : 0, tests_total: r?.tests.length ?? 0, tasks_done: r ? TASKS.filter((_t, i) => taskPass(r, i)).length : 0, seconds_in_workspace: secondsSince(workT0.current) })
+    timedOut.current = timeUp
+    track('Work Submitted', { timed_out: timeUp, tests_passed: r && !r.error ? r.tests.filter((t) => t.pass).length : 0, tests_total: r?.tests.length ?? 0, tasks_done: r ? TASKS.filter((_t, i) => taskPass(r, i)).length : 0, seconds_in_workspace: secondsSince(workT0.current) })
     setConfirm(false)
     setSubmitted(true)
-    add('event', 'Submitted your work · the code is read only now', 'ok')
+    add('event', timeUp ? 'Time is up · your work is handed in as it stands, and the code is read only now' : 'Submitted your work · the code is read only now', timeUp ? 'warn' : 'ok')
     setPhase('wrap')
   }
   // A camera left off for more than five seconds: Ivy asks for it to be turned on, at once if she is not
@@ -1273,6 +1298,38 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camOn, joined, phase])
   const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
+  // The assessment's time. While the candidate is working, Ivy says when ten minutes are left and when five are:
+  // at once if she is not speaking, else after the line she is on, and the chat opens for it if it was closed,
+  // so the line is seen as well as heard. When the time is out the work is handed in as it stands (an open
+  // Submit dialog goes), and she moves to her closing questions. Not for the played candidate.
+  const timeLeft = INVITE.minutes * 60 - elapsed
+  const timeSaid = useRef({ ten: false, five: false, up: false })
+  useEffect(() => {
+    if (!joined || phase !== 'coding' || !started || demo) return
+    const said = timeSaid.current
+    if (timeLeft <= 0) {
+      if (said.up) return
+      said.up = true
+      track('Time Ran Out', { seconds_in_workspace: secondsSince(workT0.current) })
+      stopSpeaking()
+      pathSay.current = []
+      return submit(true)
+    }
+    const mark = timeLeft <= 300 ? 'five' : timeLeft <= 600 ? 'ten' : null
+    if (!mark || said[mark]) return
+    said[mark] = true
+    // She says a number only while it is true. The candidate may come to the work late (a long walkthrough): past
+    // nine and a half minutes the ten minute line is dropped, and under four and a half the five minute line
+    // gives way to one that does not name a number.
+    if (mark === 'five') said.ten = true
+    if (mark === 'ten' && timeLeft < 570) return
+    const line = mark === 'ten' ? TEN_LEFT : timeLeft < 270 ? NEARLY_UP : FIVE_LEFT
+    track('Time Warning Said', { minutes_left: mark === 'five' ? 5 : 10, seconds_left: timeLeft })
+    setChatOpen(true)
+    pathSay.current.push(line)
+    nudge()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft, joined, phase, started, demo])
 
   // The presenter's way through the whole session, in the bar that opens on v: one Next button that does the
   // step in front of it, from Join to the end screen. It uses the same commands, edits and answers as the demo.
@@ -1547,6 +1604,17 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The candidate's own picture and its controls, for the top bar: small, large under the bar while it is
   // pointed at, and out of the bar into the corner when pressed.
   const chatUp = chatOpen && chatIn
+  // The thread as turns: a run of lines from one side is one bubble, with the time of its last line. A note of
+  // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
+  // (the last thing in the thread, if it is hers); `lastIvyTurn` is the one at full strength.
+  const turns: { who: Line['who']; texts: string[]; t: string; tone?: Line['tone']; turn?: number }[] = []
+  for (const l of lines) {
+    const last = turns[turns.length - 1]
+    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), (last.t = l.t))
+    else turns.push({ who: l.who, texts: [l.text], t: l.t, tone: l.tone, turn: l.turn })
+  }
+  const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
+  const lastIvyTurn = caption && openTurn < 0 ? -1 : turns.map((x) => x.who).lastIndexOf('ivy')
   const selfBar = (
     <SelfView
       notice={callNotice}
@@ -1644,25 +1712,36 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* The thread, on bg-muted: a name over each run of bubbles, Ivy's on the left in the AI gradient, the
                   candidate's on the right. Workspace events as one-line notes between them. */}
               <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-4">
-                {lines.map((l, i) =>
-                  l.who === 'event' ? (
+                {turns.map((turn, i) =>
+                  turn.who === 'event' ? (
                     <div key={i} className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
-                      <Fa name={l.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-0.5 shrink-0 ${l.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
+                      <Fa name={turn.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-0.5 shrink-0 ${turn.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
                       <span>
-                        {l.text} <span className="text-[var(--tsr-text-subtle)]">· {l.t}</span>
+                        {turn.texts[0]} <span className="text-[var(--tsr-text-subtle)]">· {turn.t}</span>
                       </span>
                     </div>
                   ) : (
-                    <ChatLine key={i} who={l.who} t={l.t} head={lines[i - 1]?.who !== l.who}>
-                      {l.text}
+                    // A turn: all its lines in one bubble. The line Ivy is on goes into her turn if it is the
+                    // last thing in the thread; it is there whole from her first word and fills with her voice.
+                    <ChatLine key={i} who={turn.who} t={turn.t} quiet={turn.who === 'ivy' && i !== lastIvyTurn} speaking={i === openTurn && ivy === 'speaking' && !paused}>
+                      {turn.texts.map((text, k) => (
+                        <p key={k}>{text}</p>
+                      ))}
+                      {i === openTurn && (
+                        <p data-saying>
+                          <Spoken text={saying || caption} upto={caption.length} />
+                        </p>
+                      )}
                     </ChatLine>
                   ),
                 )}
-                {/* Ivy's line as she says it: it is there whole from her first word and fills with her voice.
-                    On the call her words are on her own screen, in large type, and reach the thread when said. */}
-                {caption && (
-                  <ChatLine who="ivy" t={clock()} head={lines[lines.length - 1]?.who !== 'ivy'} speaking={ivy === 'speaking' && !paused}>
-                    <Spoken text={saying || caption} upto={caption.length} />
+                {/* Her line as she says it, when it starts a turn of hers. On the call her words are on her own
+                    screen, in large type, and reach the thread when said. */}
+                {caption && openTurn < 0 && (
+                  <ChatLine who="ivy" t={clock()} speaking={ivy === 'speaking' && !paused}>
+                    <p data-saying>
+                      <Spoken text={saying || caption} upto={caption.length} />
+                    </p>
                   </ChatLine>
                 )}
                 {/* The candidate's words as they are heard. */}
@@ -1773,7 +1852,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               if (id) setCamId(id)
               // The conversation of the set-up goes on in the session's chat: the same lines, at the head of the thread.
               setLines((l) => [...talk, ...l])
-              startedAt.current = Date.now()
+              startedAt.current = Date.now() - gone
               setJoined(true)
             }}
           />
@@ -1852,7 +1931,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // With tasks open, going back to work is the main action; submitting stays possible.
             openTasks.length ? (
               <>
-                <TsrButton data-act="confirm-submit" onClick={submit}>
+                <TsrButton data-act="confirm-submit" onClick={() => submit()}>
                   Submit anyway
                 </TsrButton>
                 <TsrButton type="primary" data-act="keep-working" onClick={() => setConfirm(false)}>
@@ -1862,7 +1941,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             ) : (
               <>
                 <TsrButton onClick={() => setConfirm(false)}>Keep working</TsrButton>
-                <TsrButton type="primary" data-act="confirm-submit" onClick={submit}>
+                <TsrButton type="primary" data-act="confirm-submit" onClick={() => submit()}>
                   Submit
                 </TsrButton>
               </>

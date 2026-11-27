@@ -27,16 +27,22 @@ export function ChatHeader({ title, icon, actions, height = 52, quiet = false, c
   )
 }
 
-// One message. `head`: the speaker's name goes over it (the first of a run). `t` is the time, under the text.
-// `speaking`: the one Ivy is on (the word she is on is marked inside it).
-export function ChatLine({ who, t, head = true, speaking = false, children }: { who: 'ivy' | 'you'; t?: string; head?: boolean; speaking?: boolean; children: ReactNode }) {
+// One turn of the conversation: everything one side says before the other does, in one bubble, a paragraph a
+// line. `head`: the speaker's name goes over it. `t` is the time, under the text. `speaking`: the one Ivy is on
+// (the word she is on is marked inside it). `quiet`: a turn of Ivy's that is behind her latest one.
+// Ivy's bubble is the page's surface with a hairline round it and the text colour on it, as any text to be read
+// is: the gradient of the Alvy bubble made 14 px white text hard to read, and a run of them a wall of colour.
+// That it is her is said by her name over the turn and her mark in the header. Her latest turn is at full
+// strength and the ones behind it are in the body colour, so the eye goes to what she said last. The size does
+// not change, so nothing moves when a new turn comes.
+export function ChatLine({ who, t, head = true, speaking = false, quiet = false, children }: { who: 'ivy' | 'you'; t?: string; head?: boolean; speaking?: boolean; quiet?: boolean; children: ReactNode }) {
   const mine = who === 'you'
   return (
-    <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} className={`flex flex-col gap-2 ${head ? 'mt-2 first:mt-0' : 'mt-1'} ${mine ? 'items-end' : 'items-start'}`}>
+    <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} {...(quiet && !mine ? { 'data-quiet': '' } : {})} className={`flex flex-col gap-2 ${head ? 'mt-2 first:mt-0' : 'mt-1'} ${mine ? 'items-end' : 'items-start'}`}>
       {head && <span className="t-l1 text-[var(--tsr-text-primary)]">{mine ? 'You' : 'Ivy'}</span>}
-      <div className={`flex max-w-[min(306px,92%)] flex-col gap-1 rounded-xl p-2.5 ${mine ? 'items-end bg-[var(--tsr-bg-accent-elevated)] text-[var(--tsr-text-primary)]' : 'chat-ai items-start text-[var(--tsr-text-on-primary)]'}`}>
-        <div className="t-p2 min-w-14 [overflow-wrap:anywhere]">{children}</div>
-        {t && <span className={`t-p4 ${mine ? 'text-[var(--tsr-text-secondary)]' : ''}`}>{t}</span>}
+      <div className={`flex max-w-[min(306px,92%)] flex-col gap-1 rounded-xl p-2.5 transition-colors duration-200 ${mine ? 'items-end bg-[var(--tsr-bg-accent-elevated)] text-[var(--tsr-text-primary)]' : `items-start border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] ${quiet ? 'text-[var(--tsr-text-body)]' : 'text-[var(--tsr-text-primary)]'}`}`}>
+        <div className="t-p2 flex min-w-14 flex-col gap-2 [overflow-wrap:anywhere]">{children}</div>
+        {t && <span className="t-p4 text-[var(--tsr-text-subtle)]">{t}</span>}
       </div>
     </div>
   )
