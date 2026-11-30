@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## More space between the agreement line and Start (v203)
+
+Aswin, with a picture of "By continuing, you agree to our" right over the Start button: "add spacing between". The gap between the agreement line and Start on the landing page is 16 (it was 8).
+
+Checked headless (scratchpad `v203.cjs`): 16 between the line and the button, on the page as it is after consent was given before.
+
 ## Nothing more can be asked until Ivy has answered (v202)
 
 Aswin: "once asked something, don't let the user ask anything until ivy finishes responding". From a question (typed or said) to the end of Ivy's answer to it, the chat's input is off: the field cannot be typed in, the microphone is off, and the field reads "Ivy is answering". The input keeps its place and its colour. When she has answered, it is on again, and the cursor is back in the field if the question was typed. A question typed with the microphone open closes the microphone, so it cannot hold her answer up.

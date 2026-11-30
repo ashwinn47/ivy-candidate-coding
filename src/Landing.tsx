@@ -147,7 +147,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   {/* 24 over the rule and 24 under it (they were 40 and 32: Aswin, "too much spacing"). */}
                   <div className="mt-6 border-t border-[var(--tsr-border-subtle)] pt-6">
                     {/* With consent given before, this is the page that takes the candidate in, so the line is here. */}
-                    {!asksBiometric && <div className="mb-2">{agrees}</div>}
+                    {!asksBiometric && <div className="mb-4">{agrees}</div>}
                     {!narrow && button}
                   </div>
                 </>
