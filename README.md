@@ -149,6 +149,22 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Terms, privacy and consent after the Test Taker's "Terms of Service & Consent" (v183)
+
+Aswin: "refer terms, privacy, biometric consent, forms, etc need from" the file "V8 | Test Taker Experience" (`nA3xzxZUUt4QcKcFUCONp9`). The page he linked, "CX (Web)", has the assessment's landing page and its onboarding but none of these; they are on the page "Enrollments (Web)", in the section "Enrollment (Web) | Handoff": a details form (name, country, age), the "Terms of Service & Consent" screen (frame 4107:30746), face capture and photo ID capture. Asked how much of it should go in, he chose to restyle what the app already has and add no step.
+
+So the two things the landing page had are now one page built after that screen's block (6289:28687), in `src/Landing.tsx`:
+
+- **The first page** has no checkbox any more: the assessment, with Ivy, the duration, the expiry, and Start.
+- **"Terms of Service & Consent"** is the second page: the title; a card (hairline, radius 8, 24 inside) with "What we collect"; in a muted box "From your session", the three things this assessment captures (camera picture, voice, screen and code), that they are recorded for the company's hiring team, and "To learn more about the data we collect, click here" (which opens the Privacy Policy); under a hairline, the checkbox "I consent to this being recorded.", the platform's line "By continuing, you agree to our Terms & Conditions and Privacy Policy." with both as links, and **Accept and Continue**, which is off (at half strength) until the box is ticked.
+- **The agreement to the terms and the privacy policy is that line**, as on the platform, and no longer a checkbox of its own. A candidate who gave consent before skips the second page, so for them the line is on the first page, over Start.
+
+Kept from before, though the Test Taker's screen does not have them: the picture at the left stays the same from page to page; "I do not consent" beside the button, with its page; each capture has its own icon (the file uses one face icon for every row). The file's label over the title ("PARENT/GUARDIAN") is for its under 18 flow and is left out. The message that showed when Continue was pressed without agreeing is gone, since the button is now off until then.
+
+Not taken, as chosen: the details form, face capture, photo ID capture, the parent or guardian flow.
+
+Checked headless at 1440 by 900 (scratchpad `v183.cjs`): no checkbox on the first page; the second page's title, card, headings, three rows, the line with its links, the button off and at half strength, then on once the box is ticked; the Privacy Policy opening from "click here"; on to the loading page and the set-up; and, with consent given before, the line on the first page and Start going straight in. Not checked: a phone width, the page after "I do not consent" by eye, dark mode.
+
 ## The loading page's loader is an editor window that writes itself (v182)
 
 Aswin, on the spinner of the loading page: "add a creative loader". The spinner is replaced by a small editor window (`Entering` in `src/Entrance.tsx`, `.entering-win` in `src/index.css`): a title strip with three dots, then five lines of code drawn as bars, indented as code is, that come in one after another over about 1.3 seconds, and a caret that blinks under the last. It shows what is being got ready, a coding workspace, where a spinner says only "wait". "Entering your assessment" stays under it. With reduced motion the lines are there at once.

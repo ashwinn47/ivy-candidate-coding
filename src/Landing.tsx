@@ -5,12 +5,18 @@ import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
 // Where the link in the invitation email opens. One half is a picture (Tessera's own illustration "Working");
-// the other opens with the company's logo, who is inviting, and says what the candidate has been invited to: the
-// assessment, how long it takes and when the invitation expires. To start they agree to the Privacy Policy and
-// the Terms and Conditions, which is always asked and always in these words.
-// Biometric consent is a page of its own, right after: what this assessment captures of them, which comes from
-// how the test is set up. It is asked once; a candidate who has given it before goes straight on to Ivy, and the
-// page says nothing about it.
+// the other says what the candidate has been invited to: the assessment, how long it takes and when the
+// invitation expires, and Start.
+// Then one page of agreement, after the platform's own "Terms of Service & Consent" screen (Figma "V8 | Test
+// Taker Experience" `nA3xzxZUUt4QcKcFUCONp9`, page "Enrollments (Web)", frame 4107:30746, the block 6289:28687):
+// its title; a card with "What we collect" and, in a muted box, what this assessment captures of the candidate
+// (which comes from how the test is set up) with the way to learn more; under a hairline the consent checkbox,
+// the line that continuing agrees to the Terms & Conditions and the Privacy Policy, and "Accept and Continue",
+// which is off until the box is ticked. Aswin asked for the terms, privacy and biometric consent to follow that
+// file, and chose to restyle what the app has and add no step. So the agreement to the terms and the privacy
+// policy is no longer a checkbox on the first page: it is the line on this one.
+// Consent is asked once; a candidate who has given it before goes straight on to Ivy from the first page, which
+// then carries the terms and privacy line itself.
 // `closedDays`: the link closed that many days ago. There is then nothing to start, only who to write to.
 // `priorConsent`: the day biometric consent was given before, or null for never (left out, it is read from this
 // browser).
@@ -39,34 +45,27 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     return () => ro.disconnect()
   }, [])
 
-  // Two things are agreed to, on two pages: the Privacy Policy and Terms and Conditions here, then the biometric
-  // consent, unless it was given before.
   const [view, setView] = useState<'invite' | 'biometric' | 'declined'>('invite')
   const [turning, setTurning] = useState(false)
   const go = (v: typeof view) => (setTurning(true), window.setTimeout(() => (setView(v), setTurning(false)), 200))
-  const [terms, setTerms] = useState(false)
   const [bio, setBio] = useState(false)
-  const [missed, setMissed] = useState(false)
-  const box = useRef<HTMLButtonElement>(null)
   const prior = priorConsent === undefined ? givenBefore() : priorConsent
   const asksBiometric = INVITE.captures.length > 0 && !prior
-  const [doc, setDoc] = useState<null | 'Privacy Policy' | 'Terms and Conditions'>(null)
-  const refuse = () => (setMissed(true), box.current?.focus(), track('Continue Pressed Without Agreeing', { page: view }))
+  const [doc, setDoc] = useState<null | 'Privacy Policy' | 'Terms & Conditions'>(null)
   // Reported: that the page was seen (or seen after the invitation closed), each agreement, and the start.
   useEffect(() => {
     trackOnce('Landing Viewed', { expired: closedDays !== undefined, prior_biometric_consent: !!prior })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const start = () => {
-    if (!terms) return refuse()
-    setMissed(false)
-    track('Terms Agreed')
     if (asksBiometric) return (track('Biometric Consent Asked'), go('biometric'))
+    track('Terms Agreed')
     track('Assessment Started', { biometric_consent: 'given before' })
     onStart()
   }
   const consent = () => {
-    if (!bio) return refuse()
+    if (!bio) return
+    track('Terms Agreed')
     track('Biometric Consent Given')
     track('Assessment Started', { biometric_consent: 'given now' })
     try {
@@ -76,34 +75,32 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     }
     onStart()
   }
-  const act = view === 'invite' ? { label: 'Start', hook: 'landing-start', press: start } : view === 'biometric' ? { label: 'Continue', hook: 'landing-continue', press: consent } : null
+  const act = view === 'invite' ? { label: 'Start', hook: 'landing-start', press: start, off: false } : view === 'biometric' ? { label: 'Accept and Continue', hook: 'landing-continue', press: consent, off: !bio } : null
   const button = act && (
-    <TsrButton type="primary" data-act={act.hook} onClick={act.press}>
+    <TsrButton type="primary" data-act={act.hook} disabled={act.off} onClick={act.press}>
       {act.label}
     </TsrButton>
   )
+  // A checkbox and what it says: the box is as high as a line of the text (20), with the mark in its middle, so
+  // the two sit level.
   const check = (on: boolean, flip: () => void, hook: string, why: string, children: React.ReactNode) => (
-    <>
-      {/* The box is as high as a line of the text (20), with the mark in its middle, so the two sit level. */}
-      <div className="flex items-start gap-2">
-        <button ref={box} type="button" role="checkbox" aria-checked={on} aria-invalid={missed && !on} aria-describedby={missed && !on ? 'landing-missed' : undefined} aria-label={why} data-act={hook} onClick={() => (flip(), setMissed(false))} className="t-focus flex h-5 w-5 shrink-0 items-center justify-center rounded">
-          <span className={`flex rounded ${missed && !on ? 'ring-2 ring-[var(--tsr-error-strong)]' : ''}`}>
-            <TsrCheckbox on={on} />
-          </span>
-        </button>
-        <span className="t-p2 text-[var(--tsr-text-body)]">{children}</span>
-      </div>
-      {missed && !on && (
-        <p id="landing-missed" role="alert" className="t-p3 mt-2 pl-7 text-[var(--tsr-error-strong)]">
-          {why}
-        </p>
-      )}
-    </>
+    <div className="flex items-start gap-2">
+      <button type="button" role="checkbox" aria-checked={on} aria-label={why} data-act={hook} onClick={flip} className="t-focus flex h-5 w-5 shrink-0 items-center justify-center rounded">
+        <TsrCheckbox on={on} />
+      </button>
+      <span className="t-p2 text-[var(--tsr-text-tertiary)]">{children}</span>
+    </div>
   )
-  const link = (name: 'Privacy Policy' | 'Terms and Conditions') => (
-    <button type="button" data-doc={name} onClick={() => setDoc(name)} className="t-focus rounded text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">
-      {name}
+  const link = (name: 'Privacy Policy' | 'Terms & Conditions', label: string = name) => (
+    <button type="button" data-doc={name} onClick={() => setDoc(name)} className="t-focus rounded font-medium text-[var(--tsr-interactive-link)] underline underline-offset-2">
+      {label}
     </button>
+  )
+  // The platform's line: going on is agreeing to both. It is on the page whose button takes the candidate in.
+  const agrees = (
+    <p data-landing-agrees className="t-p3 text-[var(--tsr-text-subtle)]">
+      By continuing, you agree to our {link('Terms & Conditions')} and {link('Privacy Policy')}.
+    </p>
   )
 
   return (
@@ -115,7 +112,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
           </section>
           <section className="flex flex-1 basis-1/2 flex-col justify-center border-l border-[var(--tsr-border-subtle)] px-12 py-10 @max-[819px]:justify-start @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
-            <div className={`w-full max-w-[480px] transition-opacity duration-200 ease-out ${turning ? 'opacity-0' : 'opacity-100'}`}>
+            <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
@@ -146,37 +143,43 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                     </div>
                   </dl>
                   <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8 @max-[819px]:mt-6 @max-[819px]:pt-6">
-                    {check(terms, () => setTerms((v) => !v), 'landing-agree', 'Agree to the Privacy Policy and the Terms and Conditions to start.', (
-                      <>
-                        I agree to the {link('Privacy Policy')} and the {link('Terms and Conditions')}.
-                      </>
-                    ))}
-                    {!narrow && <div className="mt-6">{button}</div>}
+                    {/* With consent given before, this is the page that takes the candidate in, so the line is here. */}
+                    {!asksBiometric && <div className="mb-2">{agrees}</div>}
+                    {!narrow && button}
                   </div>
                 </>
               ) : view === 'biometric' ? (
-                <>
-                  <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{ROLE} coding assessment</p>
-                  <h1 className="setup-line text-[var(--tsr-text-primary)]">Biometric consent</h1>
-                  <p className="mt-3 t-p1 text-[var(--tsr-text-body)]">This assessment records, for the {COMPANY} hiring team:</p>
-                  <ul data-landing-captures className="mt-6 flex flex-col gap-3">
-                    {INVITE.captures.map((c, i) => (
-                      <li key={c} className="flex items-center gap-3 t-p2 text-[var(--tsr-text-primary)]">
-                        <Fa name={(['o-video-camera', 'o-microphone', 'o-computer-desktop'] as FaName[])[i] ?? 'o-eye'} size={18} className="shrink-0 text-[var(--tsr-text-subtle)]" />
-                        {c}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-10 border-t border-[var(--tsr-border-subtle)] pt-8 @max-[819px]:mt-6 @max-[819px]:pt-6">
-                    {check(bio, () => setBio((v) => !v), 'landing-biometric-agree', 'Give your consent to continue.', <>I consent to this being recorded.</>)}
-                    <div className="mt-6 flex items-center gap-3">
-                      {!narrow && button}
-                      <TsrButton data-act="landing-decline" onClick={() => (track('Biometric Consent Declined'), go('declined'))}>
-                        I do not consent
-                      </TsrButton>
+                <div data-landing-consent className="flex flex-col gap-4">
+                  <h1 className="t-h3 text-[var(--tsr-text-primary)]">Terms of Service & Consent</h1>
+                  <div className="flex flex-col gap-4 rounded-lg border border-[var(--tsr-border-subtle)] p-6 @max-[819px]:p-4">
+                    <h2 className="t-h5 text-[var(--tsr-text-primary)]">What we collect</h2>
+                    <div className="flex flex-col gap-2 rounded-lg bg-[var(--tsr-bg-muted)] p-4">
+                      <h3 className="t-h5 text-[var(--tsr-interactive-link)]">From your session</h3>
+                      <ul data-landing-captures className="flex flex-col gap-2">
+                        {INVITE.captures.map((c, i) => (
+                          <li key={c} className="flex items-start gap-2.5 t-p1 text-[var(--tsr-text-primary)]">
+                            <Fa name={(['o-video-camera', 'o-microphone', 'o-computer-desktop'] as FaName[])[i] ?? 'o-eye'} size={16} className="mt-1 shrink-0" />
+                            {c}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="t-p1 text-[var(--tsr-text-primary)]">
+                        They are recorded for the {COMPANY} hiring team. To learn more about the data we collect, {link('Privacy Policy', 'click here')}.
+                      </p>
+                    </div>
+                    <div className="border-t border-[var(--tsr-border-subtle)]" />
+                    <div className="flex flex-col gap-2">
+                      {check(bio, () => setBio((v) => !v), 'landing-biometric-agree', 'Give your consent to continue.', <>I consent to this being recorded.</>)}
+                      {agrees}
+                      <div className="flex items-center gap-3">
+                        {!narrow && button}
+                        <TsrButton data-act="landing-decline" onClick={() => (track('Biometric Consent Declined'), go('declined'))}>
+                          I do not consent
+                        </TsrButton>
+                      </div>
                     </div>
                   </div>
-                </>
+                </div>
               ) : (
                 <>
                   <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{ROLE} coding assessment</p>
