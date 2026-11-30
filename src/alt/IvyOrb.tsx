@@ -47,7 +47,7 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 // `level`: the candidate's level from elsewhere (the set-up has its own microphone check, v221), instead of opening
 // the microphone here. `nod`: a number that changes each time Ivy takes in more of what the candidate says; each
 // change swells the orb for a moment, a nod that she is following (v225).
-export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number }) {
+export function IvyOrb({ turn, speaking, size, level, nod, pulse }: { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }) {
   const own = useMicLevel(turn === 'you' && level === undefined)
   const nodding = useNod(nod)
   const mic = Math.max(level ?? own, nodding)
@@ -55,7 +55,8 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
   // A small orb (the 32 beside her line and in the chat) pulses further, or its swell would be too slight to see
   // (v236: "the orb here needs to pulse when ivy is speaking or candidate is speaking"): up to 1.35 while she
   // speaks, down to 0.7 with the candidate's voice. Its place is as large as the swell, so nothing is cut off.
-  const small = size <= 40
+  // `pulse`: the stronger swell for a larger orb too (Coding 2's panel, v243).
+  const small = pulse ?? size <= 40
   const room = small ? 1.35 : ROOM
   // While Ivy is quiet it rests (listening, with no level): orb-ui's "thinking" shrinks and fades the sphere.
   const signal: OrbSignal = turn === 'ivy' && speaking ? { state: 'speaking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }

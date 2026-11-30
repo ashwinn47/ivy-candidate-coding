@@ -12,7 +12,7 @@ export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting,
   return (
     <>
       <div data-thread data-spot="chat" data-voice-panel={turn} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)] px-6 text-center">
-        <IvyOrb turn={turn} speaking={speaking} size={ORB_SMALL} />
+        <IvyOrb turn={turn} speaking={speaking} size={ORB_SMALL} pulse />
         <TwoLines data-voice-line lh={30} className="t-n3 w-full text-[var(--tsr-text-tertiary)]">
           {line}
         </TwoLines>

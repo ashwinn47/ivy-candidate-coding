@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 2's orb turns blue when Ivy is done, and pulses (v243)
+
+Aswin, with a screenshot of Coding 2's orb: "the orb is not pulsating or turning blue for candidate to respond". It went blue only while Ivy waited for an answer to a question of hers, which in the coding session is rare (the candidate may talk to her whenever she is quiet). Now it is orange while she speaks or is about to answer, and blue the moment she is done: the candidate's microphone, moving with their voice. At 100 the orb's own swell (to 1.1) was too slight to see; the panel's orb takes the stronger one of the small orbs (`pulse` on `IvyOrb`: to 1.35 while she speaks, to 0.7 with the candidate's voice). The set-up's 100 orb is as it was.
+
+Checked headless (scratchpad `v243-coding2.cjs`): the orb's scale over 4 s while Ivy finishes her line swings between 1.10 and 1.26; once she has answered a typed question it is blue.
+
 ## Coding 2 keeps the chat's text box (v242)
 
 Aswin, with a screenshot of Coding 2's "Type a message" button: "keep the chat input as it is". The button is gone; the chat's text box is at the foot of the panel, always there, as in Coding (same placeholder, Send on the right, level with Submit). It leaves out the box's own small orb, as the panel's orb is just over it. Ivy's line at the chat's stop of the walkthrough: "From here we talk on the right. Answer me out loud, or type under me. I check in after each step."

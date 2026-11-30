@@ -1874,7 +1874,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* Coding 2 (v240): the conversation version's voice panel in place of the thread and the composer. */}
               {KIND === 'coding2' ? (
                 <VoicePanel
-                  turn={saying && !paused ? 'ivy' : ivy === 'listening' && !paused ? 'you' : 'ivy'}
+                  // Orange while she speaks or is about to answer; blue the moment she is done, as the candidate's
+                  // microphone (v243: "the orb is not pulsating or turning blue for candidate to respond").
+                  turn={(saying && !paused) || replying || owed ? 'ivy' : 'you'}
                   speaking={!!saying && !paused}
                   line={voice ? <span className="caret">{voice}</span> : saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
                   onSend={sendTyped}
