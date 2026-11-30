@@ -160,7 +160,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
         <div className="relative min-h-0 flex-1">
           <Setup
             control={setupCtl}
-            orb={KIND === 'conversation'}
+            orb
             onDone={(id) => {
               setCamId(id)
               track('Setup Finished', { kind: KIND })

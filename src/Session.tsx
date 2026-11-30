@@ -1985,6 +1985,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             gesture browsers need before sound. */}
         {(!joined || onCall) && (
           <Setup
+            // The orb look of the conversation version's set-up, for every version (v230).
+            orb
             auto={demo}
             control={setupCtl}
             onStep={setSetupStep}

@@ -734,12 +734,30 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
                 <span ref={orbEl} className="flex">
-                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? ORB_SMALL : orbBig} />
+                {/* On the call (coding's opening, v230) the orb is Ivy's: orange while she speaks, blue while she
+                    listens, moving with the microphone (it opens its own level, the microphone being allowed). */}
+                {call ? (
+                  <IvyOrb turn={call.ivy === 'speaking' ? 'ivy' : call.ivy === 'listening' ? 'you' : 'ivy'} speaking={call.ivy === 'speaking'} size={busy ? ORB_SMALL : orbBig} />
+                ) : (
+                  <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? ORB_SMALL : orbBig} />
+                )}
                 </span>
               </div>
               <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-[110px] flex-1 items-center' : 'w-full max-w-[900px]'}`}>
                 <TwoLines data-setup-line lh={busy ? 36 : 45} className={`${busy ? 't-n2 w-full' : 't-n1'} text-[var(--tsr-text-tertiary)] ${turn}`}>
-                  {speaking ? <Spoken text={line} upto={shown.length} /> : line}
+                  {call ? (
+                    call.voice ? (
+                      <span className="caret">{call.voice}</span>
+                    ) : call.ivy === 'speaking' && call.full ? (
+                      <Spoken text={call.full} upto={call.line.length} />
+                    ) : (
+                      call.line
+                    )
+                  ) : speaking ? (
+                    <Spoken text={line} upto={shown.length} />
+                  ) : (
+                    line
+                  )}
                 </TwoLines>
               </div>
             </div>
@@ -748,13 +766,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           <div className="mb-4">{head}</div>
         )}
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}
-        {call ? (
+        {orb ? null : call ? (
           // On the call her lines are of different lengths: room for four is kept, so what is under them stays
           // where it is. The line she is on is whole from her first word, the word she is on marked.
           <p data-setup-line data-ivy-line className="setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[9.5rem]">
             {call.ivy === 'speaking' && call.full ? <Spoken text={call.full} upto={call.line.length} /> : call.line}
           </p>
-        ) : orb ? null : (
+        ) : (
           <p data-setup-line className={`setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
@@ -775,7 +793,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           {call ? (
             <>
             {/* Two lines of room, always: a long answer shows its newest words. */}
-            <div className="flex h-12 items-start overflow-hidden">{waiting}</div>
+            {/* In the orb look her line and the candidate's words are under the orb, so only a held call's notice
+                (muted, camera off) shows here. */}
+            {(!orb || (call.state && call.state !== 'listening' && !call.voice)) && <div className="flex h-12 items-start overflow-hidden">{waiting}</div>}
             {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to
                 write on in its place once it is pressed. Talking is what the screen is for. */}
             {call.answer && call.state && call.state !== 'camera' && <TypeAnswer onSend={call.answer} />}

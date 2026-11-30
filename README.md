@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb set-up in every version (v230)
+
+Aswin: "Apply the setup flow to other variants as well". The orb set-up of the conversation version (v221 to v229) is now every version's: coding (`Session.tsx` passes `orb`), the whiteboard and the spreadsheet (`AltShell` always passes it). The same white page, title, orb (380 or 100), two-line caption, the small orb beside the line on steps with something to show, no scrolling, and no Continue: once Ivy has said the set-up is done, the version starts by itself.
+
+- **Coding's opening call** runs in the same screen after the checks. In the orb look the orb is Ivy's on the call: orange while she speaks, blue while she listens (moving with the microphone, which it opens itself, being allowed by then); her line, or the candidate's words as she hears them, is the caption under it. "Type instead" stays under the caption; a held call's notice (muted, camera off) shows there too. The old row with the small "you" orb and "Ivy is listening" is not shown in the orb look.
+- **On a narrow window** the orb is always 100 (the 380 one needs 600 wide as well as 800 high).
+
+Checked headless (scratchpad `v230-coding.cjs <w> <h> <kind>`): coding at 1440 by 900 and 1000 by 548 through every check, the call (Ivy speaking, listening with Type instead, the answer said aloud shown as the caption) and on into the workspace, nothing scrolling; the whiteboard at 1440 by 900 and the spreadsheet at 1000 by 548 through every check into their rooms, nothing scrolling. Not checked: a phone (the coding version runs on one), dark mode, the Storybook stories of the set-up (they still show the plain look, `orb` being off by default).
+
 ## Room over the set-up's row of checks (v229)
 
 Aswin, with a screenshot of Allow camera sitting just over the row of checks: "button is too close". In the orb set-up the content hangs from the top and the row of checks from the foot, so the gap between them depended on the window: 9 at 760 high with the 380 orb. The row now always keeps 40 clear over it, and the 380 orb needs a window 800 high (it was 760), the height at which that fits; under 800 the orb is 100 (in the room too, so the set-up still runs into it unchanged).
