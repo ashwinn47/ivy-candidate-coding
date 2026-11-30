@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Nothing more can be asked until Ivy has answered (v202)
+
+Aswin: "once asked something, don't let the user ask anything until ivy finishes responding". From a question (typed or said) to the end of Ivy's answer to it, the chat's input is off: the field cannot be typed in, the microphone is off, and the field reads "Ivy is answering". The input keeps its place and its colour. When she has answered, it is on again, and the cursor is back in the field if the question was typed. A question typed with the microphone open closes the microphone, so it cannot hold her answer up.
+
+Checked headless (scratchpad `v202.cjs`): after a question the field and the microphone are off and the field says she is answering, a second question typed then is neither in the field nor in the chat, the input is on again when her answer ends with the cursor in it, and the next question is answered at once. Not checked: a question said aloud, with the real voice.
+
 ## The candidate cannot stop a response of Ivy's (v201)
 
 Aswin, with a picture of the "You stopped this response" line: "don't let the user stop any response". Nothing the candidate does cuts Ivy short now.

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import { HELP_TOPICS, INVITE, STARTER } from './task'
 
@@ -114,12 +114,13 @@ function SendGlyph() {
 // chat input use secondary button"): Send at half strength with nothing to send, at full strength when there is.
 // Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls (Multiline).
 // There is no Stop: the candidate cannot cut Ivy short (Aswin: "don't let the user stop any response"). While
-// she speaks the microphone is off (`talk.off`), and what is typed is answered when her line ends.
+// she speaks the microphone is off (`talk.off`), and what is typed is answered when her line ends. Once
+// something is asked, the whole input is off until she has answered it (`waiting`).
 // The microphone is the input's main action while nothing is typed (`talk`): in Send's place, it opens the
 // microphone for one thing said. Open, it is shown pressed (the selected fill of an icon button) and a press
 // sends what was heard or closes it. Once something is typed, Send takes the place back.
 export const CHAT_MAX = 500
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void; off?: boolean } }) {
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void; off?: boolean } }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -129,20 +130,30 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
     el.style.height = `${Math.min(el.scrollHeight, 100)}px`
   }, [text])
   const ready = text.trim().length > 0
+  // `waiting`: Ivy is answering what was just asked, and nothing more can be asked until she has. The field and
+  // the microphone are off for that time; the input keeps its place and its colour. If the candidate was typing
+  // when it went off, the cursor is back in the field when it comes on again.
+  const typing = useRef(false)
   const send = () => {
-    if (!ready || disabled) return
+    if (!ready || disabled || waiting) return
+    typing.current = true
     onSend(text.trim())
     setText('')
   }
+  useEffect(() => {
+    if (waiting || !typing.current) return
+    typing.current = false
+    box.current?.focus()
+  }, [waiting])
   return (
-    <div data-chat-input data-state={disabled ? 'disabled' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : talk?.on ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
+    <div data-chat-input data-state={disabled ? 'disabled' : waiting ? 'waiting' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : talk?.on ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"
         rows={1}
         value={text}
         maxLength={CHAT_MAX}
-        disabled={disabled}
+        disabled={disabled || waiting}
         placeholder={placeholder}
         aria-label="Message to Ivy"
         onChange={(e) => setText(e.target.value)}
@@ -160,7 +171,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
             </span>
           )}
           {talk && !ready && !disabled && (
-            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} disabled={talk.off} onClick={talk.onPress} className={`disabled:cursor-not-allowed disabled:opacity-50 t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
+            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} disabled={talk.off || waiting} onClick={talk.onPress} className={`disabled:cursor-not-allowed disabled:opacity-50 t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
               <Fa name="o-microphone" size={20} />
             </button>
           )}

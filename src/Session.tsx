@@ -421,6 +421,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The candidate has asked something and Ivy has not begun to answer: the thread shows her typing dots.
   // `answering`: the line she is on is that answer; her first word takes the dots away.
   const [owed, setOwed] = useState(false)
+  // From a question asked to the end of her answer to it: nothing more can be asked meanwhile (Aswin: "once
+  // asked something, don't let the user ask anything until ivy finishes responding"). The chat's input is off
+  // for that time, the field and the microphone both, and says that she is answering.
+  const [replying, setReplying] = useState(false)
   const answering = useRef(false)
   useEffect(() => {
     if (owed && answering.current && caption) setOwed(false)
@@ -1246,7 +1250,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     answering.current = false
     // Ivy may be waiting on a scripted answer (from before the aside, or from a line the aside cut short): she
     // goes back to listening after it.
-    if (alive.current) (setOwed(false), setIvy(listenResolve.current ? 'listening' : 'quiet'))
+    if (alive.current) (setOwed(false), setReplying(false), setIvy(listenResolve.current ? 'listening' : 'quiet'))
   }
   runAsides.current = () => {
     const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || pathSay.current.length > 0
@@ -1421,6 +1425,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Where something is: she points at it while she says it (in the workspace; there is nothing to point at before).
     pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
     setOwed(true)
+    setReplying(true)
+    // A question typed with the microphone open: the microphone closes, so her answer is not held up by it.
+    if (talkRef.current) setTalk(false)
     // Asked something, she answers at once (Aswin: "respond quickly when asked anything"); asked while she is
     // saying a line, she answers the moment the line ends (she is not cut short).
     nudge()
@@ -1943,7 +1950,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}
-                  placeholder={ivy === 'listening' && !talk ? 'Say it, or type your answer' : canTalk ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' && !talk ? 'Say it, or type your answer' : canTalk ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                  waiting={replying}
                   speaking={!!saying && !paused && !talk}
                   talk={canTalk ? { on: hearing, onPress: pressMic, off: !!saying && !hearing } : undefined}
                   // She hears the candidate: their orb, blue, which moves while they speak. Their words are in the
