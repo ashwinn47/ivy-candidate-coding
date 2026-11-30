@@ -1290,10 +1290,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             )}
           </div>
 
-          {/* Status row. 45 high (it was 32), so its top line is level with the top line of the chat's text box
-              beside it (v244: "raise the divider in editor to match the divider of chat input"): 45 here and 52 for
-              the bar under it make the chat input's 97. */}
-          <div className={`flex h-[45px] shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+          {/* Status row, 32 high. */}
+          <div className={`flex h-8 shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
             {isTerminal(active) ? (
               <span className="mono t-p3">bash · {PROMPT.path}</span>
             ) : kindOf(active) === PREVIEW ? (
@@ -1330,7 +1328,11 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       </div>
 
       {/* Machine bar along the bottom. */}
-      <div className="flex h-13 shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] p-2 t-p3 text-[var(--tsr-text-body)]">
+      {/* The bar of Run tests and Submit: 65 high (it was 52), so the status row's top line over it is level with
+          the top line of the chat's text box beside it (32 + 65 = the chat input's 97; v245, in place of v244's
+          taller status row). The room is added over the buttons (20 on top, 8 under), so they stay level with the
+          chat input's orb and Send. */}
+      <div className="flex h-[65px] shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] px-2 pb-2 pt-5 t-p3 text-[var(--tsr-text-body)]">
         <span className={`mono flex items-center gap-1.5 text-[var(--tsr-interactive-link)] ${rv('actions')}`}>
           <Fa name="o-folder" size={13} /> /workspace
         </span>

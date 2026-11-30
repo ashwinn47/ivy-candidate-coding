@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The buttons bar is taller, the status row as it was (v245)
+
+Aswin, with a screenshot of the status row made 45 high in v244: "keep the ht of this same as before instead increase the ht of the strip where run test and submit button resides". The status row is 32 high again, and the bar of Run tests and Submit is 65 (it was 52): 32 and 65 make the chat input's 97, so the line over the status row is still level with the line over the chat's text box. The room is added over the buttons (20 on top, 8 under, where it was 8 and 8), so Run tests and Submit stay level with the chat input's orb and Send.
+
+Checked headless at 1440 by 790 with the presenter's strip (scratchpad `v244-coding.cjs`, `v236-align.cjs`): both lines at 649; the status row 32; Submit, the orb and Send centred at 720.
+
 ## The editor's status row level with the chat's text box (v244)
 
 Aswin, with a screenshot of the line over the editor's status row ("Autosave on") lower than the line over the chat's text box: "raise the divider in editor to match the divider of chat input". The status row is 45 high (it was 32): with the 52 of the bar under it that makes the chat input's 97, so the two lines are one.
