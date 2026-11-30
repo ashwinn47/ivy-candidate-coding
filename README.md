@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy reacts to answers in the conversation version (v225)
+
+Aswin: "make the conversation only interview more interactive". Asked, he chose two of four ways: Ivy reacts to answers, and live answer feedback.
+
+- **Ivy reacts to answers** (`src/alt/Conversation.tsx`). Each question has things a candidate may bring up (the checkout or the cart, hooks or a refactor, tests, a design system; a store, lifting state, server data; the profiler, re-renders, loading; screen readers, the keyboard, labels and focus; a recording or data, a compromise, the designer or manager), each with a follow-up built on the words they used and a short reply to fit ("A checkout is a good one to own. What was the hardest part of it to get right?", then "Getting that right takes care. Thank you."; "You mentioned a Zustand store. When has one been more trouble than it was worth?"). With none of those, she picks up a phrase of theirs ("You said you used the timeline in the browser tools. Tell me a little more about that."); with neither, the question's own follow-up. Their words are echoed in their own case. There is no language model behind it (the app has none): rules on the words, so it is quick and predictable.
+- **Live answer feedback.** While the candidate answers, the words Ivy picks up are in the primary text colour among the rest, as they are said; and the orb nods (a short swell) with each new word (`IvyOrb` takes `nod`).
+- **An answer that starts with a question word is an answer.** While Ivy waits for an answer, what is said counts as a question to her only when it plainly asks her something: a question mark, "can you" and the like, or asking for the question again, the time left, a skip or a break (`asksIvy` in `useIvy.ts`). Before, "When everything went into it..." or "How long each render takes" was answered as a question. This holds in the whiteboard and spreadsheet versions too.
+
+Checked headless (scratchpad `v225.cjs conversation` with `v225-conversation.cjs`): "checkout" lit while the short answer is said; the checkout follow-up and its reply; the Zustand store follow-up in the candidate's case; the phrase follow-up on an answer with no known topic; an answer starting with "When" taken as an answer; the presenter's Next to Finish. The whiteboard and spreadsheet runs pass as before. Not checked: a real voice's recognition errors against the rules.
+
 ## The orb stays still, captions are two lines, and the set-up runs into the interview (v224)
 
 Aswin: "the orb shouldn't move up and down only when setup transition smoothly to horizontally aligned with caption and move up to show the setup components", then "captions show only 2 lines at a time", then "no need for continue button start seamlessly after setup is done". Three prompts on the same screens, made in one version.

@@ -16,10 +16,12 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 }
 
 // `level`: the candidate's level from elsewhere (the set-up has its own microphone check, v221), instead of opening
-// the microphone here.
-export function IvyOrb({ turn, speaking, size, level }: { turn: OrbTurn; speaking: boolean; size: number; level?: number }) {
+// the microphone here. `nod`: a number that changes each time Ivy takes in more of what the candidate says; each
+// change swells the orb for a moment, a nod that she is following (v225).
+export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number }) {
   const own = useMicLevel(turn === 'you' && level === undefined)
-  const mic = level ?? own
+  const nodding = useNod(nod)
+  const mic = Math.max(level ?? own, nodding)
   const voice = useVoiceLevel(turn === 'ivy' && speaking)
   const signal: OrbSignal = turn === 'ivy' ? { state: speaking ? 'speaking' : 'thinking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
   return (
@@ -31,6 +33,20 @@ export function IvyOrb({ turn, speaking, size, level }: { turn: OrbTurn; speakin
       theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 0.66 } }}
     />
   )
+}
+
+// A short swell (0.7, falling back over 250 ms) each time `nod` changes.
+function useNod(nod: number | undefined) {
+  const [v, setV] = useState(0)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current || nod === undefined) return void (first.current = false)
+    setV(0.7)
+    const a = window.setTimeout(() => setV(0.35), 120)
+    const b = window.setTimeout(() => setV(0), 250)
+    return () => (window.clearTimeout(a), window.clearTimeout(b))
+  }, [nod])
+  return v
 }
 
 // How loud the candidate is, 0 to 1, from the microphone (a level only; nothing is recorded here).

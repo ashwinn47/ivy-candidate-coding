@@ -81,7 +81,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
     const t = text.trim()
     if (!t || !alive.current) return
     add('you', t)
-    if (awaiting.current && !isQuestion(t)) {
+    if (awaiting.current && !asksIvy(t)) {
       track(how === 'voice' ? 'Answered By Voice' : 'Answered By Typing', { words: t.split(/\s+/).length })
       return awaiting.current(t)
     }
@@ -120,3 +120,13 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   return { lines, add, ivy, saying, caption, voice, replying, waitingFor, hearing, say, listen, send, skip, alive, wait, canDictate }
 }
 export type IvyVoice = ReturnType<typeof useIvy>
+
+// While she waits for an answer, what is said is the answer unless it plainly asks her something (v225). Speech
+// comes with no question mark, and answers often start with a question word ("When everything went into one
+// store..."), so the start of a sentence is not enough: a question mark, "can you" and the like, or asking for
+// the question again, the time, or a skip.
+export const asksIvy = (text: string) =>
+  /\?\s*$/.test(text) ||
+  /^(can|could|would|will) you\b/i.test(text.trim()) ||
+  /\b(repeat (that|the question|it)|say (that|it) again|what was the question|the question again|how much time|how long (do|have) i|time (is )?left|minutes left|can i skip|skip (this|the question)|take a break)\b/i.test(text)
+
