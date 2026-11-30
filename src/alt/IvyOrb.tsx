@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Orb, type OrbSignal } from 'orb-ui'
 
 // The orb of the conversation room (v217), drawn by orb-ui (github.com/exprmntl/orb-ui, MIT) in its "cloud" theme
@@ -17,16 +17,21 @@ const ROOM = 1.1
 // blue orb to show user audio is being detected"). The calm preset's own is too slight to see. No grow-in
 // entrance: a new orb is simply there (v227).
 const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.8, activityRiseMs: 60, activityFallMs: 220, listeningSpeedRange: 1.4 }
-// The large orb where the window is tall enough for it with nothing scrolling and 40 clear over the set-up's
-// row of checks (800 and up; v229), and wide enough (600 and up: a phone has the small one), the small one otherwise.
-export function useOrbSize() {
-  const pick = () => (window.innerHeight >= 800 && window.innerWidth >= 600 ? ORB_LARGE : ORB_SMALL)
-  const [size, setSize] = useState(pick)
-  useEffect(() => {
-    const fit = () => setSize(pick())
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [])
+// The large orb where its screen is tall enough for it with nothing scrolling and 24 clear over the set-up's
+// row of checks, and wide enough (600 and up: a phone has the small one); the small one otherwise. Measured on
+// the screen itself, not the window (v231): the presenter's strip, when it is open, takes 44 of the window.
+// `minHeight`: the set-up's page 800, the room under its bar 736, so the two agree and one runs into the other.
+export function useOrbSize(ref: RefObject<HTMLElement | null>, minHeight: number) {
+  const [size, setSize] = useState(() => (window.innerHeight >= minHeight && window.innerWidth >= 600 ? ORB_LARGE : ORB_SMALL))
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => setSize(el.clientHeight >= minHeight && el.clientWidth >= 600 ? ORB_LARGE : ORB_SMALL)
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref, minHeight])
   return size
 }
 

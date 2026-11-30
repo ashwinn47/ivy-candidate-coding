@@ -143,7 +143,8 @@ export function ConversationSession() {
   // the title at the top, the orb under it (380 on a window 800 high or more, 100 below that; v227, v229), then the
   // line, always two lines high (TwoLines), and Finish's room kept before it comes. Nothing is centred on what it
   // holds, so the orb never moves (v224), and nothing scrolls (v222).
-  const orbPx = useOrbSize()
+  const roomRef = useRef<HTMLDivElement>(null)
+  const orbPx = useOrbSize(roomRef, 736)
   // The title counts down, as in the Figma frames.
   const left = QUESTIONS.length - 1 - at
   const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`
@@ -164,7 +165,7 @@ export function ConversationSession() {
         // word comes in (v225: "live answer feedback").
         const line = ivy.voice ? <span className="caret">{lit(ivy.voice, caughtIn(QUESTIONS[at]))}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
         return (
-          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center overflow-hidden bg-[var(--tsr-bg-surface)] px-5 pb-[clamp(0.5rem,2vh,1rem)] pt-[clamp(0.5rem,3vh,2rem)]">
+          <div ref={roomRef} data-conv data-orb={orb} className="relative flex h-full flex-col items-center overflow-hidden bg-[var(--tsr-bg-surface)] px-5 pb-[clamp(0.5rem,2vh,1rem)] pt-[clamp(0.5rem,3vh,2rem)]">
             <div className="relative flex w-full max-w-[960px] flex-col items-center text-center">
               <h1 data-conv-title className="t-h1 text-[var(--tsr-text-primary)]">
                 {title}

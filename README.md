@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## 24 over the set-up's checks, and the orb sizes from the screen itself (v232)
+
+Aswin, with a screenshot of Yes and No just over the row of checks: "add 24px spacing between in all variants", then "maitain same 2 orb sizes in all variants". The squeeze came from the presenter's strip: the large orb was chosen from the window's height, and the strip, when open, takes 44 of it. Now `useOrbSize` measures the screen the orb is on (the set-up's page, 800 high for the large orb; the room under its bar, 736, so the two agree), so the orb is 380 or 100 the same way in every version with or without the strip. The row of checks keeps 24 over it (it was 40, set in v229). All the versions share this set-up (v230), so the gap and the two sizes hold in each.
+
+Checked headless (scratchpad `v222-blocked.cjs` with the strip open, gap from the camera step's button to the row): 308 at 800 high and 336 at 830 (the small orb), 42 at 844 and 94 at 900 (the large one); 44 at 800 with the strip shut; nothing scrolls. The conversation run (`v225.cjs`) and the orb's places (`v224-still.cjs`) as before.
+
 ## No Done button on the whiteboard (v231)
 
 Aswin, with a screenshot of "Done with this part": "remove this button from whiteboard". The candidate now ends a part by saying so ("I'm done", "that's it", "next part", "move on"). In place of the button, when the board has something on it for the part and has not changed for 30 seconds, Ivy asks once a part "Are you done with this part? Say so when you are, and I will take a look."; after that a plain yes ends it too. The walkthrough stop and the nudge say to tell her, not to press anything. Finish stays at the foot of the task at the end.

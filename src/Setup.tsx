@@ -656,7 +656,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // The orb and Ivy's line move only when the layout changes between those two (v224: "the orb shouldn't move up
   // and down"): played from where they were to where they are (300 ms, the same ease as the picture's), the orb
   // at its new size from the start (v227). Within a layout nothing over the line changes height, so the orb stays put.
-  const orbBig = useOrbSize()
+  const orbBig = useOrbSize(rootRef, 800)
   const orbEl = useRef<HTMLSpanElement>(null)
   const lineEl = useRef<HTMLDivElement>(null)
   const flip = useRef<{ busy: boolean; orb: DOMRect | null; line: DOMRect | null }>({ busy, orb: null, line: null })
@@ -808,7 +808,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
-        <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-10' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
+        <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-6' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom
