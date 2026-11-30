@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The conversation orb is orb-ui (v217)
+
+Aswin: "https://github.com/exprmntl/orb-ui use this for orb component". orb-ui 0.10.1 (MIT, from npm) is installed, and the conversation room's orb is its `Orb` (`src/alt/IvyOrb.tsx`): the "cloud" theme, calm preset, not clickable, in controlled mode (no voice provider; Ivy's state is its signal). It is speaking while Ivy talks and listening while she waits, with the Figma colours as its palette: red 400 to yellow 200 for Ivy, blue 300 to purple 300 for the candidate, green 200 to yellow 200 at the end. While she listens it moves with the microphone's level (an analyser on the microphone; nothing is recorded); while she speaks it follows a speech rhythm, since the browser voice gives no level to read. The sphere fills about three quarters of the Figma box (diameter ratio 0.66, cloud's own is 0.55). The Figma SVG orbs are gone.
+
+Checked headless: the orb drawn in all three colours at the right turns, the full run to feedback. Not checked: how it moves with a real voice and microphone.
+
 ## No Previous and Next widget in the walkthrough (v216)
 
 Aswin, with a screenshot of the widget: "remove this from all versions". The Previous and Next widget in the bottom left corner is gone from the coding walkthrough (`Session.tsx`) and from the shell of the other versions (`AltShell.tsx`). Ivy still goes through the stops by herself. The presenter's Next (n) now steps the coding walkthrough a stop at a time (it used to skip all of it), as it already did in the other versions; after the last stop the assessment starts with Ivy's announcement.

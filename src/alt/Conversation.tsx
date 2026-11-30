@@ -1,11 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom, wordsIn } from './answers'
 import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
-import orbIvy from './room/orb-ivy.svg'
-import orbYou from './room/orb-you.svg'
-import orbDone from './room/orb-done.svg'
+import { IvyOrb } from './IvyOrb'
 import ornBl from './room/orn-bl.svg'
 import ornTr from './room/orn-tr.svg'
 import ornBr from './room/orn-br.svg'
@@ -18,7 +16,7 @@ import { track } from '../analytics'
 // Version 1: a conversation with Ivy alone (UX-1344's audio interview). Since v215 the room is the Figma design
 // "Audio Bi-directional" (V8 Interview Rooms, two-colour orb): under the top bar, one white stage with the corner
 // ornaments, a title that counts down the questions, the orb (orange while Ivy speaks, blue
-// while she listens, green at the end) and one line under it: what she
+// while she listens, green at the end; drawn by orb-ui since v217, see IvyOrb) and one line under it: what she
 // says, or what she hears. No chat: the candidate only talks. Five questions, each
 // with a follow-up; a short answer gets "could you say a little more".
 const QUESTIONS = [
@@ -101,6 +99,13 @@ export function ConversationSession() {
     setOver(true)
   }
 
+  // The orb's box: the Figma frame's 500, smaller on a short window.
+  const [orbPx, setOrbPx] = useState(() => Math.round(Math.min(500, window.innerHeight * 0.46)))
+  useEffect(() => {
+    const fit = () => setOrbPx(Math.round(Math.min(500, window.innerHeight * 0.46)))
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
   // The title counts down, as in the Figma frames.
   const left = QUESTIONS.length - 1 - at
   const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`
@@ -133,17 +138,8 @@ export function ConversationSession() {
                 {title}
               </h1>
               <div className="flex w-full flex-col items-center p-6">
-                <div data-conv-orb className="relative size-[min(500px,46vh)] shrink-0">
-                  {(
-                    [
-                      ['ivy', orbIvy],
-                      ['you', orbYou],
-                      ['done', orbDone],
-                    ] as const
-                  ).map(([k, src]) => (
-                    <img key={k} src={src} alt="" aria-hidden className={`absolute inset-0 size-full transition-opacity duration-300 ${orb === k ? 'opacity-100' : 'opacity-0'}`} />
-                  ))}
-                  <span className="sr-only">{orb === 'ivy' ? 'Ivy is speaking' : orb === 'you' ? 'Ivy is listening' : 'Done'}</span>
+                <div data-conv-orb className="flex size-[min(500px,46vh)] shrink-0 items-center justify-center">
+                  <IvyOrb turn={orb} speaking={!!ivy.saying} size={orbPx} />
                 </div>
                 <p data-conv-line aria-live="polite" className="t-n1 min-h-[45px] max-w-[900px] text-[var(--tsr-text-tertiary)]">
                   {line}
