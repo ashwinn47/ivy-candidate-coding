@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing words start near the top of their half (v204)
+
+Aswin, with a picture of the empty band between the top bar and the title: "too much space here". The words on the landing page are no longer in the middle of their half; they start `max(5rem, 12vh)` under the bar (95 on a 790 high window, where the gap was 178). The picture stays in the middle of its half, and the phone layout is as it was. The space this takes from over the title is now under Help, at the foot of the page.
+
+Checked headless (scratchpad `v196.cjs`) at 1440, 1280, 1100 and 1920 wide and at 390: the title's place, no scrolling, and the consent page still fits at 1440. Not checked: the closed-invitation page and the "You did not give consent" page by eye.
+
 ## More space between the agreement line and Start (v203)
 
 Aswin, with a picture of "By continuing, you agree to our" right over the Start button: "add spacing between". The gap between the agreement line and Start on the landing page is 16 (it was 8).
