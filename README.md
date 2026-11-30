@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 2 keeps the chat's text box (v242)
+
+Aswin, with a screenshot of Coding 2's "Type a message" button: "keep the chat input as it is". The button is gone; the chat's text box is at the foot of the panel, always there, as in Coding (same placeholder, Send on the right, level with Submit). It leaves out the box's own small orb, as the panel's orb is just over it. Ivy's line at the chat's stop of the walkthrough: "From here we talk on the right. Answer me out loud, or type under me. I check in after each step."
+
+Checked headless (scratchpad `v242-coding2.cjs`): the box under the panel from the start; "where are the tests?" typed and sent, her answer as the caption.
+
 ## A loading screen for each version (v241)
 
 Aswin, with a screenshot of the loader (the code window and "Entering your assessment"): "changing the loading UI for respective versions". The loading page after the landing page (`Entering` in `Entrance.tsx`) now draws each version's own, in the same window and at the same pace where there is a window:

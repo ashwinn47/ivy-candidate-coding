@@ -75,7 +75,7 @@ const BRIEF_MAP = 'That part is on your map now, under the files. The map fills 
 // Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line.
 const CHAT_INTRO =
   KIND === 'coding2'
-    ? 'From here we talk on the right. Answer me out loud, or press Type a message to write. I check in after each step.'
+    ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
     : 'From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step.'
 // Two ways through the walkthrough, to compare: the chat opens when Ivy introduces it, after the brief; or her
 // words stay large to the end of the walkthrough and the chat opens last. The S key shows a switch between them.
@@ -1878,7 +1878,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   speaking={!!saying && !paused}
                   line={voice ? <span className="caret">{voice}</span> : saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
                   onSend={sendTyped}
-                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Type your answer' : 'Ask Ivy anything'}
+                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
                   waiting={replying}
                   hearing={hearing}
                 />
