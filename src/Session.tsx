@@ -7,7 +7,7 @@ import { KindSwitch } from './KindSwitch'
 import { PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
-import { IvyMark, Spoken, YouOrb } from './Ivy'
+import { Spoken, YouOrb } from './Ivy'
 import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, isQuestion, ivyAnswer } from './Chat'
@@ -1860,7 +1860,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : hearing && ivy !== 'speaking' ? 'listening' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
+              <ChatHeader title="Ivy" height={WORKSPACE_STRIP} className={fr('call')} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}

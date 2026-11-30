@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Just "Ivy" in the chat header (v237)
+
+Aswin, with a screenshot of the small orb dot beside "Ivy" in the chat's header: "remove from here and add just ivy logo". The project has no Ivy logo; asked, he chose just the word. The header of every chat (coding and the shell of the whiteboard and the spreadsheet) now reads "Ivy" in its H5 type with no mark.
+
 ## The chat input's orb on the left, Send on the right, level with Submit (v236)
 
 Aswin, with a screenshot of the chat's Send button: "change this orb for both ivy speaking and when candidate speaking change kite icon only when typed something"; built as the orb in Send's place until something was typed, he then asked "move the orb to the left and show the send icon on the right as before align both with submit button". So the chat input's row (`ChatInput` in `Chat.tsx`, every chat) now has Ivy's orb at 32 on its left (orb-ui, as in the set-up and the room: orange while she speaks, blue and moving with the microphone while she listens) and Send on its right as before, off until something is typed. The input's foot padding is 8 (it was 16), so its row is level with Submit in coding's bar beside it (that bar is 52 high, its buttons in the middle).

@@ -4,7 +4,7 @@ import { SessionBar, SelfView, SelfCard, VideoTile, LeaveButton, useSelfPinned }
 import { SelfVideo } from '../SelfVideo'
 import { TimeLeft } from '../TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping } from '../Chat'
-import { IvyMark, Spoken, YouOrb } from '../Ivy'
+import { Spoken, YouOrb } from '../Ivy'
 import { Fa, TsrButton, TsrModal } from '../tessera'
 import { Feedback } from '../Feedback'
 import { IvyPointer, Spotlight, type IvyAt } from '../Session'
@@ -235,7 +235,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
           {/* Ivy's chat: open from the start of the room to the end (v209); none in the conversation version. */}
           {chat && (
           <aside data-chat="in" className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1000px]:w-[300px]">
-            <ChatHeader title="Ivy" icon={<IvyMark size={16} state={ivy.ivy} />} height={45} />
+            <ChatHeader title="Ivy" height={45} />
             {pinned && (
               <SelfCard recording={started}>
                 {picture}
