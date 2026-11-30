@@ -149,6 +149,19 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing page is under the bar, and Start goes through a loading page (v174)
+
+Aswin: "bring the landing page under the header. the leave button won't be there on the header when on the landing page. once user clicks start. show a loading page letting user know that their are entering an assessment and then continue with the flow".
+
+- **The bar is over the landing page, not part of it** (`Entrance` in `src/Entrance.tsx` draws the bar; `Landing` no longer has one of its own). The landing page fills the room under it.
+- **No Leave on the landing page.** The bar has the logo alone there. Leave comes with Ivy's set-up, as in v171.
+- **A loading page after Start** (`Entering`): under the same bar, a spinner and "Entering your assessment", for 1.8 seconds (`ENTRANCE_MS`). Then Ivy's set-up. Her screen is not mounted until the loading page is over, so she does not begin behind it.
+- **The bar does not move** from the landing page to the loading page to the set-up. The old move, where the landing page slid away to the left as the next screen faded in, is gone with it (the `page-out` and `page-in` styles are no longer used).
+
+`?demo` and `?at=` still go past both pages. The page for a closed invitation has the bar over it too.
+
+Checked headless at 1440 by 900 (scratchpad `v174.cjs`): the bar at the same place with the logo at the same place on all three pages, the landing page starting at the bar's foot, no Leave on the landing page or the loading page, the loading page up for 1.8 seconds with its line, then the set-up with Leave. Not checked: a phone width, the closed invitation by eye, dark mode.
+
 ## Ivy points at anything that is asked for (v173)
 
 Aswin: "if candidate asks to point out where anything is, ivy should point it out with cursor to the candidate". She already pointed, with her own cursor and a ring, at the fifteen or so places she has her own words for (v151). Three things were short of "anything", and are added in `src/Chat.tsx`:

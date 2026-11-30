@@ -1,7 +1,7 @@
 import { createContext, useState, type ReactNode } from 'react'
 import { Landing } from './Landing'
 import { SessionBar } from './RealTime'
-import { TsrButton } from './tessera'
+import { TsrButton, TsrSpinner } from './tessera'
 import { INVITE } from './task'
 import { track } from './analytics'
 
@@ -28,34 +28,42 @@ function Left({ onBack }: { onBack: () => void }) {
   )
 }
 
-// The way in: the landing page first, then whatever comes after it (Ivy's screen). On Start the landing page
-// fades away slowly, drifting a little to the left with its picture ahead of it, and what comes next fades in
-// behind it. Both are on screen for that moment; then the landing page is taken away.
-// `skip` goes straight past the landing page. What comes next is not mounted until Start is pressed.
-// `slow` stretches the move that many times, to look at it (Storybook); 1 is the real pace.
-export const ENTRANCE_MS = 940
-export function Entrance({ skip = false, slow = 1, children }: { skip?: boolean; slow?: number; children: ReactNode }) {
-  const [entered, setEntered] = useState(skip)
-  const [sliding, setSliding] = useState(false)
-  const [left, setLeft] = useState(false)
-  const leave = () => (track('Left Before Start', { from: entered ? 'set-up' : 'landing' }), setLeft(true))
-  const start = () => {
-    setEntered(true)
-    setSliding(true)
-    window.setTimeout(() => setSliding(false), ENTRANCE_MS * slow)
-  }
-  if (left) return <Left onBack={() => (setLeft(false), setEntered(skip), setSliding(false))} />
+// A moment between the landing page and Ivy's screen: the candidate is told they are entering the assessment.
+function Entering() {
   return (
-    // Clipped, not hidden: a hidden box can still be scrolled by a script, and Ivy's screen scrolls its thread
-    // into view as it mounts, which would jump the whole move to its end.
-    <div data-entrance={!entered ? 'landing' : sliding ? 'moving' : 'in'} className="relative h-full overflow-clip" style={{ ['--entrance-x' as string]: slow }}>
-      {(!entered || sliding) && (
-        <div data-landing-slide={sliding ? 'out' : 'in'} className={`absolute inset-0 z-50 ${sliding ? 'page-out' : ''}`}>
-          <Landing onStart={start} onLeave={leave} />
+    <div data-entering role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[var(--tsr-bg-surface)]">
+      <TsrSpinner size={24} />
+      <p className="t-p1 text-[var(--tsr-text-primary)]">Entering your assessment</p>
+    </div>
+  )
+}
+
+// The way in. The assessment's top bar is over everything from the first page on; under it comes the landing
+// page, then, on Start, a loading page that says the candidate is entering the assessment, then whatever comes
+// after (Ivy's screen, which has the same bar in the same place, so the bar does not move). On the landing page
+// and the loading page the bar has the logo alone: Leave comes with Ivy's screen.
+// `skip` goes straight past both. What comes next is not mounted until the loading page is over, so Ivy does not
+// begin behind it. `slow` stretches the wait that many times, to look at it (Storybook); 1 is the real pace.
+export const ENTRANCE_MS = 1800
+export function Entrance({ skip = false, slow = 1, children }: { skip?: boolean; slow?: number; children: ReactNode }) {
+  const [stage, setStage] = useState<'landing' | 'entering' | 'in'>(skip ? 'in' : 'landing')
+  const [left, setLeft] = useState(false)
+  const leave = () => (track('Left Before Start', { from: 'set-up' }), setLeft(true))
+  const start = () => {
+    setStage('entering')
+    window.setTimeout(() => setStage('in'), ENTRANCE_MS * slow)
+  }
+  if (left) return <Left onBack={() => (setLeft(false), setStage(skip ? 'in' : 'landing'))} />
+  return (
+    <div data-entrance={stage} className="relative h-full overflow-clip">
+      {stage !== 'in' ? (
+        <div className="flex h-full flex-col bg-[var(--tsr-bg-surface)]">
+          <SessionBar />
+          <div className="relative min-h-0 flex-1">{stage === 'landing' ? <Landing onStart={start} /> : <Entering />}</div>
         </div>
-      )}
-      {entered && (
-        <div data-session-slide={sliding ? 'in' : 'done'} className={`h-full ${sliding ? 'page-in' : ''}`}>
+      ) : (
+        // No move and no fade here: the bar of Ivy's screen takes the place of this one's, and must not stir.
+        <div data-session-slide="done" className="h-full">
           <LeaveEarly.Provider value={leave}>{children}</LeaveEarly.Provider>
         </div>
       )}

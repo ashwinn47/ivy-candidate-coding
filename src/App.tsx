@@ -4,7 +4,7 @@ import { Phone } from './Phone'
 import { Setup } from './Setup'
 import { Landing } from './Landing'
 import { Entrance, LeaveEarly } from './Entrance'
-import { LeaveButton } from './RealTime'
+import { LeaveButton, SessionBar } from './RealTime'
 import { Preview } from './Preview'
 import { STARTER, type File } from './task'
 import { LIVE } from './mode'
@@ -56,7 +56,7 @@ export default function App() {
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  if (!LIVE && params.get('invite') === 'closed') return <div className="relative h-full min-h-screen"><Landing onStart={() => {}} closedDays={2} /></div>
+  if (!LIVE && params.get('invite') === 'closed') return <div className="flex h-full min-h-screen flex-col"><SessionBar /><div className="relative min-h-0 flex-1"><Landing onStart={() => {}} closedDays={2} /></div></div>
   // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
   // `?demo` and `?at=` go past it.
   return (
