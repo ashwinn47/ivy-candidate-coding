@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Less space around the rule on the landing page (v200)
+
+Aswin, with a picture of the duration and expiry, the rule, the agreement line and Start: "too much spacing". The space over the rule is 24 (it was 40) and under it 24 (it was 32). Nothing else on the page moved: the 40 between the Ivy line and the numbers and the 40 over Help are as they were.
+
+Checked headless (scratchpad `v200.cjs`): 24 over and 24 under the rule at 1440 wide, and the phone layout unchanged. Not checked: the page with the agreement line showing (consent given before), by eye.
+
 ## Ivy answers at once when asked (v199)
 
 Aswin, with a picture of the chat (his question "where is the book js file" under Ivy's start announcement, and only the three dots after it): "respond quickly when asked anything". Two things were making her slow, and one thing was making her answer vague.
