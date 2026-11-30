@@ -2166,22 +2166,54 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 }
 
 // The part of the screen Ivy is talking about, drawn over everything so no pane clips it.
+// The list an element scrolls in (the project files, the brief, the chat), if it is in one.
+function scrollerOf(el: HTMLElement) {
+  for (let p = el.parentElement; p; p = p.parentElement) if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p
+  return null
+}
+// Something Ivy points at is brought into the open first. A file at the foot of the project files would be half
+// under Progress, with the ring over both and the walkthrough's widget over the ring; so its list scrolls until
+// the file is in the middle of what can be seen of the list (what the widget covers does not count). Something
+// already in the clear is left where it is, and a whole pane is not something to scroll.
+function reveal(el: HTMLElement) {
+  const sc = scrollerOf(el)
+  if (!sc) return
+  const r = el.getBoundingClientRect()
+  const s = sc.getBoundingClientRect()
+  if (r.height >= s.height) return
+  const w = document.querySelector('[data-walk-widget]')?.getBoundingClientRect()
+  const foot = w && w.left < s.right && w.right > s.left && w.top < s.bottom ? Math.min(s.bottom, w.top) : s.bottom
+  const CLEAR = 24
+  if (r.top >= s.top + CLEAR && r.bottom <= foot - CLEAR) return
+  sc.scrollBy({ top: r.top + r.height / 2 - (s.top + foot) / 2, behavior: 'smooth' })
+}
+
+type RingBox = { left: number; top: number; right: number; bottom: number }
 function Spotlight({ sel }: { sel: string | null }) {
-  const [box, setBox] = useState<DOMRect | null>(null)
+  const [box, setBox] = useState<RingBox | null>(null)
   const id = sel
   useEffect(() => {
     if (!id) {
       setBox(null)
       return
     }
+    let shown = false
     const measure = () => {
       const el = document.querySelector<HTMLElement>(id)
-      setBox(el ? el.getBoundingClientRect() : null)
+      if (!el) return setBox(null)
+      if (!shown) ((shown = true), reveal(el))
+      const r = el.getBoundingClientRect()
+      // Only what can be seen of it is ringed: the ring does not run on over whatever is under its list.
+      const s = scrollerOf(el)?.getBoundingClientRect()
+      const b = s ? { left: r.left, right: r.right, top: Math.max(r.top, s.top), bottom: Math.min(r.bottom, s.bottom) } : { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      setBox(b.bottom - b.top < 8 ? null : b)
     }
     measure()
     const t = window.setInterval(measure, 250)
     window.addEventListener('resize', measure)
-    return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
+    // The ring keeps to its part while the list under it scrolls.
+    document.addEventListener('scroll', measure, true)
+    return () => (window.clearInterval(t), window.removeEventListener('resize', measure), document.removeEventListener('scroll', measure, true))
   }, [id])
   if (!id || !box) return null
   // The ring sits 4px outside the part and is itself 4px thick. A part that touches an edge of the window (the
@@ -2227,7 +2259,8 @@ function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
     measure()
     const t = window.setInterval(measure, 250)
     window.addEventListener('resize', measure)
-    return () => (window.clearInterval(t), window.removeEventListener('resize', measure))
+    document.addEventListener('scroll', measure, true)
+    return () => (window.clearInterval(t), window.removeEventListener('resize', measure), document.removeEventListener('scroll', measure, true))
   }, [sel, corner, edge])
   if (!at || !pos) return null
   return (

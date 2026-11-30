@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## A file Ivy points at is scrolled into the clear (v197)
+
+Aswin, with a picture of the README row half under Progress, with the ring, Ivy's pointer and the walkthrough's widget all on top of one another: "i don't want this clutter to happen. scroll to show the file". Whatever Ivy rings is brought into the open first: if it is in a list that scrolls (the project files, the brief, the chat) and is not fully in view, or is under the walkthrough's widget, the list scrolls until it is in the middle of what can be seen (`reveal` in `src/Session.tsx`). Something already in the clear is left where it is. The ring is also cut to what can be seen of its part, so it never runs on over Progress, and the ring and the pointer follow the list while it scrolls.
+
+Checked headless (scratchpad `v197.cjs`) at 1440 by 790 and 1280 by 600, at the README, src and help stops: the row whole and over Progress, the ring clear of Progress and of the widget. At 600 high the README row had been under Progress and is now in the middle of the list. Not checked: a file Ivy points at in answer to a question, by eye.
+
 ## The landing page has less empty space (v196)
 
 Aswin, with a picture of the landing page: "too much empty space". He did not say which part, so this is my reading: each half of the page held a small thing in the middle of a large empty pane. The picture now grows with its half (as wide as the half and as high as the window allow, up to 600; it was 440), and the words sit in the middle of their half instead of against the divider with the rest of the half empty. Type sizes, the words themselves and the one-column phone layout are as they were. The space over and under the words is still there, since nothing was added to the page.
