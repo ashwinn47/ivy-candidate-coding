@@ -224,7 +224,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     return () => window.removeEventListener('resize', on)
   }, [])
   const listenResolve = useRef<((text?: string) => void) | null>(null)
-  const [micOn, setMicOn] = useState(true)
+  // Nothing plays until the candidate joins; demo too, one click.
+  const [joined, setJoined] = useState(from !== undefined && from >= 1)
+  // The microphone is on for the whole session; nothing turns it off (see `hearing`).
+  const micOn = true
   // The candidate answers by voice; there is no message box. While Ivy listens and the mic is on, speech to text
   // runs: the words show in the thread as they come, and two seconds of quiet after them sends the answer.
   // Where the browser has no speech to text, the microphone's level tells when they have spoken and stopped.
@@ -233,20 +236,22 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const canDictate = dictationSupported()
   // The session is on hold while the camera stays off after Ivy has asked for it: she does not take an answer.
   const [camHold, setCamHold] = useState(false)
-  // Talking to Ivy at any time: the candidate presses the microphone in the chat's input and she hears them, as
-  // she does when she waits for an answer of her own asking. One press is one thing said: two seconds of quiet
-  // after the words send it. Where the browser gives no words (no speech to text) there is nothing to answer
-  // from, so the microphone is not offered there.
-  const canTalk = canDictate && !demo
-  const [talk, setTalkState] = useState(false)
+  // From a question asked to the end of her answer to it: nothing more can be asked meanwhile (Aswin: "once
+  // asked something, don't let the user ask anything until ivy finishes responding"). The chat's input is off
+  // for that time, the field and the microphone both, and says that she is answering.
+  const [replying, setReplying] = useState(false)
+  // The microphone is always on, and the candidate cannot turn it off (Aswin: "lets keep the mic on and not let
+  // the user turn if off"): there is no microphone button in the chat's input any more, and nothing closes it.
+  // Ivy hears the candidate whenever she can take what they say: any time she is not saying a line herself (so
+  // she does not hear her own voice, and is not cut short) and is not in the middle of answering a question
+  // (nothing more can be asked then). What is said goes to her as a message, as typing does: an answer when she
+  // waits for one, a question any other time. Two seconds of quiet after the words send it. Where the browser
+  // gives no words (no speech to text) she can only tell that an answer was given, so there it is on only while
+  // she waits for one.
+  // `talkRef`: the candidate is in the middle of saying something; her next scripted line waits for them.
   const talkRef = useRef(false)
-  const setTalk = (on: boolean) => ((talkRef.current = on), setTalkState(on))
-  // She waits for an answer, and the candidate has closed the microphone for it (to type, or to think aloud).
-  const [heldOff, setHeldOff] = useState(false)
-  useEffect(() => {
-    if (ivy === 'listening') setHeldOff(false)
-  }, [ivy])
-  const hearing = (ivy === 'listening' ? !heldOff || talk : talk) && !demo && micOn && !camHold
+  const canListen = joined && phase !== 'done' && !saying && !replying
+  const hearing = (ivy === 'listening' || (canDictate && canListen)) && !demo && micOn && !camHold
   // How loud the candidate is, while she hears them: shown in the input, so they can see it is working.
   const voiceLevel = useMicLevel(hearing, '', () => {})
   // The candidate is speaking: their orb, beside "Ivy is listening", moves for as long as they do.
@@ -254,46 +259,37 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
-    // Said after a press of the microphone, with Ivy not waiting for anything: it is a question to her.
-    if (talkRef.current) {
-      setTalk(false)
-      if (!listenResolve.current) {
-        if (text && text !== 'Answered by voice.') askRef.current(text, 'voice')
-        else nudgeRef.current()
-        return
-      }
+    talkRef.current = false
+    // Said with Ivy not waiting for anything: it is a question to her.
+    if (!listenResolve.current) {
+      if (text && text !== 'Answered by voice.') askRef.current(text, 'voice')
+      else nudgeRef.current()
+      return
     }
     // Said while Ivy waits for an answer. If it asks something instead, she answers it (and points, if it asks
     // where something is) and goes back to waiting, as she does for a typed question.
-    if (listenResolve.current && isQuestion(text) && text !== 'Answered by voice.') return askRef.current(text, 'voice')
-    if (listenResolve.current) track('Answered By Voice', { phase: where.current.phase, words: text.split(/\s+/).length })
-    listenResolve.current?.(text)
+    if (isQuestion(text) && text !== 'Answered by voice.') return askRef.current(text, 'voice')
+    track('Answered By Voice', { phase: where.current.phase, words: text.split(/\s+/).length })
+    listenResolve.current(text)
   }
   const askRef = useRef<(text: string, how: 'typed' | 'voice') => void>(() => {})
   const nudgeRef = useRef<() => void>(() => {})
-  // Pressed and nothing said for ten seconds: the microphone closes again.
-  useEffect(() => {
-    if (!talk || voice) return
-    const id = window.setTimeout(() => (setTalk(false), nudgeRef.current()), 10000)
-    return () => window.clearTimeout(id)
-  }, [talk, voice])
   useDictation(hearing && canDictate, (final, interim) => {
     const text = [final, interim].filter(Boolean).join(' ')
     setVoice(text)
+    talkRef.current = !!text
     window.clearTimeout(voiceTimer.current)
     if (text) voiceTimer.current = window.setTimeout(() => sendVoice(text), 2000)
   })
   useVoiceEnd(hearing && !canDictate, () => sendVoice('Answered by voice.'))
   useEffect(() => {
-    if (ivy !== 'listening') (window.clearTimeout(voiceTimer.current), setVoice(''))
-  }, [ivy])
+    if (!hearing) (window.clearTimeout(voiceTimer.current), setVoice(''), (talkRef.current = false))
+  }, [hearing])
   const [offline, setOffline] = useState(false)
   // What the candidate would answer to the question Ivy is waiting on; the flow control sends it.
   const demoAnswerRef = useRef('')
   // The workspace unlocks once Ivy has shown it.
   const [started, setStarted] = useState(start >= 5)
-  // Nothing plays until the candidate joins; demo too, one click.
-  const [joined, setJoined] = useState(from !== undefined && from >= 1)
   // The workspace walkthrough shows the whole workspace; the part Ivy is talking about and the parts
   // she has finished are at full strength, the parts still to come are dimmed. The set holds the parts reached so
   // far; null = no walkthrough, everything at full strength.
@@ -421,10 +417,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The candidate has asked something and Ivy has not begun to answer: the thread shows her typing dots.
   // `answering`: the line she is on is that answer; her first word takes the dots away.
   const [owed, setOwed] = useState(false)
-  // From a question asked to the end of her answer to it: nothing more can be asked meanwhile (Aswin: "once
-  // asked something, don't let the user ask anything until ivy finishes responding"). The chat's input is off
-  // for that time, the field and the microphone both, and says that she is answering.
-  const [replying, setReplying] = useState(false)
   const answering = useRef(false)
   useEffect(() => {
     if (owed && answering.current && caption) setOwed(false)
@@ -1263,23 +1255,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (lineOn.current === 0 && !talkRef.current && joined && where.current.phase !== 'done') void runAsides.current()
   }
   nudgeRef.current = nudge
-  // The microphone in the chat's input. While Ivy waits for an answer it is open already, and the button closes
-  // and opens it. Any other time a press opens it for one thing said; pressed while she speaks, it stops her
-  // first. Pressed again, it sends what has been heard, or closes if nothing has.
-  const pressMic = () => {
-    lastActivity.current = Date.now()
-    const open = hearing
-    if (!micOn) setMicOn(true)
-    if (ivy === 'listening' && listenResolve.current && !talk) {
-      if (!open) return setHeldOff(false)
-      return voice ? sendVoice(voice) : setHeldOff(true)
-    }
-    if (talk) return voice ? sendVoice(voice) : (setTalk(false), nudge())
-    // Not while she is saying a line: the button is off then, and this keeps a key press out as well.
-    if (lineOn.current > 0) return
-    track('Talk Pressed', { phase })
-    setTalk(true)
-  }
   // Text copied somewhere else cannot be pasted into the code or the terminal (copy and paste inside the workspace
   // work). When one is stopped: a line at the foot of the workspace says so for a few seconds, the thread keeps a
   // note, and Ivy says it the first time.
@@ -1426,8 +1401,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
     setOwed(true)
     setReplying(true)
-    // A question typed with the microphone open: the microphone closes, so her answer is not held up by it.
-    if (talkRef.current) setTalk(false)
+    // A question typed while words were being heard: those words are dropped, so her answer is not held up.
+    if (talkRef.current) ((talkRef.current = false), window.clearTimeout(voiceTimer.current), setVoice(''))
     // Asked something, she answers at once (Aswin: "respond quickly when asked anything"); asked while she is
     // saying a line, she answers the moment the line ends (she is not cut short).
     nudge()
@@ -1893,7 +1868,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : talk ? 'listening' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
+              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : hearing && ivy !== 'speaking' ? 'listening' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
@@ -1950,12 +1925,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}
-                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' && !talk ? 'Say it, or type your answer' : canTalk ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
                   waiting={replying}
-                  speaking={!!saying && !paused && !talk}
-                  talk={canTalk ? { on: hearing, onPress: pressMic, off: !!saying && !hearing } : undefined}
+                  speaking={!!saying && !paused}
+                  hearing={hearing}
                   // She hears the candidate: their orb, blue, which moves while they speak. Their words are in the
-                  // thread as she hears them. With the microphone muted or the camera off, the top bar says so.
+                  // thread as she hears them. With the camera off, the top bar says so.
                   status={
                     hearing && (
                       <span data-listening className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">

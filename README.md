@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The microphone is always on and cannot be turned off (v208)
+
+Aswin: "lets keep the mic on and not let the user turn if off". The microphone button is gone from the chat's input (Send is the only button there), and nothing else turns the microphone off; there was already no mute control in the top bar or the settings. Ivy hears the candidate on her own, with nothing to press:
+
+- She hears them whenever she can take what they say: any time she is not saying a line herself and is not in the middle of answering a question. While she speaks she does not listen, so she does not hear her own voice and is not cut short (v201); while she answers nothing more can be asked (v202). "Ivy is listening" with the candidate's blue orb is at the left of the input whenever she hears them.
+- What is said goes to her as typing does: an answer when she is waiting for one, a question any other time. Two seconds of quiet after the words send it. Her next scripted line waits while the candidate is in the middle of saying something.
+- Where the browser has no speech to text she can only tell that an answer was given, so there the microphone is used only while she waits for one, as before.
+- Asked to mute or turn the microphone off, she says it stays on for the whole assessment and cannot be turned off; asked where it is, she says it is always on.
+- `talk`, `pressMic`, `heldOff`, the ten second close, the input's `talk` prop and the unused `MicBars` are removed; `micOn` is a constant.
+
+This means everything the candidate says aloud while Ivy is quiet reaches her and gets an answer, including thinking aloud while coding (my reading of "keep the mic on"; say if only questions should be taken).
+
+Checked headless (scratchpad `v208.cjs`, with a stand-in for speech to text): no microphone button, not listening while she says her announcement, listening by itself once she is quiet, a spoken question answered about two seconds after it is said (the two seconds of quiet), not listening while she answers and listening again after, "how do I mute my mic" answered as above, no microphone control in the top bar. Not checked: a real microphone and voice, the opening call by ear.
+
 ## The landing page uses only Tessera's button and type (v207)
 
 Aswin, after asking the size of the Start button: "use only tessera button and typography". Everything v206 set outside Tessera is back on Tessera's own styles, as they are:

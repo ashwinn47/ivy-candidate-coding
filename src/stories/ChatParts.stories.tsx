@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, MicBars, ivyAnswer } from '../Chat'
-import { IvyMark, Spoken } from '../Ivy'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, ivyAnswer } from '../Chat'
+import { IvyMark, Spoken, YouOrb } from '../Ivy'
 import { Fa, TsrButton } from '../tessera'
 import { CANDIDATE } from '../task'
 
@@ -133,21 +133,16 @@ export const Input: Story = {
           />
           </div>
         </Pane>
-        {/* Where the browser gives words for speech: the microphone is the main action while nothing is typed. */}
-        <Pane>
-          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-            <ChatInput onSend={send} placeholder="Talk to Ivy, or type" talk={{ on: false, onPress: () => {} }} />
-          </div>
-        </Pane>
+        {/* The microphone is always on: while Ivy hears the candidate the input says so at its left. */}
         <Pane>
           <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
             <ChatInput
               onSend={send}
               placeholder="Talk to Ivy, or type"
-              talk={{ on: true, onPress: () => {} }}
+              hearing
               status={
                 <span className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
-                  <MicBars lit={9} of={23} />
+                  <YouOrb size={16} />
                   Ivy is listening
                 </span>
               }

@@ -85,19 +85,6 @@ export function ChatTyping() {
   )
 }
 
-// How loud the candidate is, as the set-up shows it (a row of bars, the lit ones in the link colour), at the
-// size of a line of status text. `lit` of `of` bars are lit; here they are shown as eight.
-export function MicBars({ lit, of }: { lit: number; of: number }) {
-  const n = Math.round((Math.max(0, Math.min(of, lit)) / of) * 8)
-  return (
-    <span data-mic-bars={n} aria-hidden className="flex shrink-0 items-center gap-[3px]">
-      {Array.from({ length: 8 }, (_, i) => (
-        <span key={i} className={`h-3 w-1 rounded-sm transition-colors duration-150 ${i < n ? 'bg-[var(--tsr-interactive-link)]' : 'bg-[var(--tsr-border-primary)]'}`} />
-      ))}
-    </span>
-  )
-}
-
 function SendGlyph() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
@@ -110,17 +97,16 @@ function SendGlyph() {
 // and just add a divider between the chats and the input"), so in the pane it is the foot of the surface with a
 // hairline over it, which the pane draws. 16 inside. The text is on top; under it a row with what the session
 // has to say at the left (that Ivy is listening) and, at the right, the count once something is typed and the
-// buttons. Send and the microphone are Tessera's secondary button, 36 square (Aswin: "the send and mic button in
-// chat input use secondary button"): Send at half strength with nothing to send, at full strength when there is.
+// button. Send is Tessera's secondary button, 36 square (Aswin: "the send and mic button in chat input use
+// secondary button"): at half strength with nothing to send, at full strength when there is.
 // Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls (Multiline).
-// There is no Stop: the candidate cannot cut Ivy short (Aswin: "don't let the user stop any response"). While
-// she speaks the microphone is off (`talk.off`), and what is typed is answered when her line ends. Once
-// something is asked, the whole input is off until she has answered it (`waiting`).
-// The microphone is the input's main action while nothing is typed (`talk`): in Send's place, it opens the
-// microphone for one thing said. Open, it is shown pressed (the selected fill of an icon button) and a press
-// sends what was heard or closes it. Once something is typed, Send takes the place back.
+// There is no Stop: the candidate cannot cut Ivy short (Aswin: "don't let the user stop any response"); what is
+// typed while she speaks is answered when her line ends. Once something is asked, the whole input is off until
+// she has answered it (`waiting`). There is no microphone button either: the microphone is always on and the
+// candidate cannot turn it off (Aswin: "lets keep the mic on and not let the user turn if off"). `hearing` is
+// that she hears them now; the session puts what it says about it at the left (`status`).
 export const CHAT_MAX = 500
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void; off?: boolean } }) {
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -131,7 +117,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
   }, [text])
   const ready = text.trim().length > 0
   // `waiting`: Ivy is answering what was just asked, and nothing more can be asked until she has. The field and
-  // the microphone are off for that time; the input keeps its place and its colour. If the candidate was typing
+  // Send are off for that time; the input keeps its place and its colour. If the candidate was typing
   // when it went off, the cursor is back in the field when it comes on again.
   const typing = useRef(false)
   const send = () => {
@@ -146,7 +132,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
     box.current?.focus()
   }, [waiting])
   return (
-    <div data-chat-input data-state={disabled ? 'disabled' : waiting ? 'waiting' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : talk?.on ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
+    <div data-chat-input data-state={disabled ? 'disabled' : waiting ? 'waiting' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : hearing ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"
@@ -170,16 +156,9 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
               {text.length}/{CHAT_MAX}
             </span>
           )}
-          {talk && !ready && !disabled && (
-            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} disabled={talk.off || waiting} onClick={talk.onPress} className={`disabled:cursor-not-allowed disabled:opacity-50 t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
-              <Fa name="o-microphone" size={20} />
-            </button>
-          )}
-          {(ready || !(talk && !disabled)) && (
-            <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${ready && !disabled ? 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]' : 'pointer-events-none opacity-50'}`}>
-              <SendGlyph />
-            </button>
-          )}
+          <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled || waiting} onClick={send} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${ready && !disabled ? 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]' : 'pointer-events-none opacity-50'}`}>
+            <SendGlyph />
+          </button>
         </span>
       </div>
     </div>
@@ -202,12 +181,12 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /help( pages?)?|guide|how-?to/, say: 'The help pages are in this folder: installing, running, the Preview, the tests and submitting.', at: ['[data-spot="dir:help"]', '[data-spot="files"]'] },
   { match: /files?|folders?|project tree|explorer/, say: 'The project files are here, on the left.', at: ['[data-spot="files"]'] },
   { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
-  { match: /microphone|\bmic\b|mute/, say: 'The microphone is here, in the chat. It is open when you press it, and when I ask you something.', at: ['[data-act="chat-talk"]', '[data-chat-input]'] },
+  { match: /microphone|\bmic\b|mute/, say: 'Your microphone is always on. Just speak, and I hear you whenever I am not speaking myself.', at: ['[data-listening]', '[data-chat-input]'] },
   { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?/, say: 'The timer is here, in the middle of the top bar. It counts up from the start. The switch beside it hides it.', at: ['[data-timer]'] },
   { match: /record(ed|ing)?/, say: 'The red mark on your picture, here, shows while the session is being recorded. It starts when the walkthrough is over.', at: ['[data-self-view]', '[data-self-card]'] },
   { match: /leave|exit|quit|end (the )?(session|call|assessment)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
-  { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
+  { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it.', at: ['[data-chat-input]', '[data-thread]'] },
 ]
 // A line that asks where something is: "where is...", "I cannot find...", "show me...", "point it out",
 // "which tab...".
@@ -305,6 +284,8 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
   if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The timer in the middle of the top bar shows how much of it has gone.` }
   if (/\bgoogle\b|\bsearch the web\b|\bdocs?\b|\bmdn\b|stack ?overflow|look (it|things) up/.test(q)) return { say: 'Yes. The browser, the console, the React docs and MDN are all fine to use.' }
   if (/chatgpt|copilot|\bclaude\b|\bgemini\b|\bai\b|assistant/.test(q)) return { say: 'Work it out yourself here. At the end I will ask whether you used any tool, and what you kept from it.' }
+  // Turning the microphone off: it cannot be, and she says so (it stays on for the whole assessment).
+  if (/\b(un)?mute\b|(turn|switch|shut) (off|on) (my |the )?(mic|microphone)|(mic|microphone) (off|on)|(turn|switch|shut) (my |the )?(mic|microphone) (off|on)/.test(q)) return { say: 'Your microphone stays on for the whole assessment, and it cannot be turned off. I hear you whenever I am not speaking myself.' }
   if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'From the end of the walkthrough the session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }
   if (/which task|what (do i|should i) do|what now|what next|where do i start|next step/.test(q)) return { say: 'Progress, under the files, shows the step you are on. The tasks go in order, and each one is in the README.' }
   // Asked where something is: whatever on the screen has that name is pointed at, before a help page is opened.
