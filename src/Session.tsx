@@ -10,7 +10,7 @@ import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, MicBars, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
-import { BARS, DeviceSettings, useMicLevel } from './Devices'
+import { BARS, DeviceSettings, useMicLevel, useVoiced } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { LeaveEarly } from './Entrance'
@@ -243,7 +243,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }, [ivy])
   const hearing = (ivy === 'listening' ? !heldOff || talk : talk) && !demo && micOn && !camHold
   // How loud the candidate is, while she hears them: shown in the input, so they can see it is working.
-  const voiceLevel = useMicLevel(hearing && canTalk, '', () => {})
+  const voiceLevel = useMicLevel(hearing, '', () => {})
+  // The candidate is speaking: Ivy's mark is the blue orb for as long as they do.
+  const youSpeak = useVoiced(voiceLevel, hearing)
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
@@ -1766,7 +1768,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
-              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : talk ? 'listening' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
+              <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : youSpeak ? 'hearing' : talk ? 'listening' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
@@ -1869,7 +1871,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // tests and Submit), so it never covers what she is pointing at.
             <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 z-[45] ${pinned ? 'right-[328px] max-[1000px]:right-[300px]' : 'right-0'} ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
               <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
-                <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
+                <IvyMark size={32} state={paused ? 'quiet' : youSpeak ? 'hearing' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">
                     {saying ? <Spoken text={saying} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text}
@@ -1907,6 +1909,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     line: caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
                     full: saying,
                     ivy: paused ? 'quiet' : ivy,
+                    you: youSpeak && !paused,
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,

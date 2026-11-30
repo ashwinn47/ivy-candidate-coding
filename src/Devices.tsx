@@ -30,6 +30,19 @@ export function useDevices(tick: unknown) {
   return list
 }
 
+// Whether someone is speaking into the microphone, from its level (`lit` of BARS). A voice counts from a few
+// bars up, and is held for a moment after it drops, so a breath between words does not end it.
+export function useVoiced(lit: number, on = true) {
+  const [voiced, setVoiced] = useState(false)
+  const loud = on && lit >= 5
+  useEffect(() => {
+    if (loud) return setVoiced(true)
+    const t = window.setTimeout(() => setVoiced(false), on ? 900 : 0)
+    return () => window.clearTimeout(t)
+  }, [loud, on])
+  return voiced && on
+}
+
 // How loud the microphone is right now, as a number of lit bars.
 export function useMicLevel(on: boolean, deviceId: string, onStream: () => void) {
   const [lit, setLit] = useState(0)

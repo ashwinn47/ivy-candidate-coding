@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb moves without a step, and is blue while the candidate speaks (v179)
+
+Aswin: "animate the orb more seamlessly. create a blue variant if the same orb when candidate is speaking".
+
+- **Seamless.** v178 faded the file's four variants into each other, which read as steps. The four variants are one drawing with three things changed: the direction of the gradient (a quarter turn each) and where the two inner lights sit. So the orb is now drawn once in the page from the file's own values (`Orb` in `src/Ivy.tsx`), and those three things are moved continuously: the gradient turns a full circle in eight seconds and each light goes round a small path through the places the variants have it. The four pictures are no longer shipped.
+- **Blue, for the candidate.** While the candidate is speaking, the mark is the same orb in blue (blue 300 to blue 500, with blue lights). "Speaking" is taken from the microphone's level while Ivy hears them (`useVoiced` in `src/Devices.tsx`: a few bars up, held 0.9 seconds so a breath between words does not end it). It shows in the same three places: her own screen (the microphone check, and the opening call), the band at the foot of the workspace, the chat's header.
+
+Checked headless at 1440 by 900 with a fake microphone (scratchpad `v179.cjs`): while Ivy speaks the light's place changes a little every 120 ms, never by a jump; on the microphone check and in the chat (after the microphone button is pressed) the mark is the blue orb while the fake microphone sounds; her spark when nobody speaks. Not checked: a real voice, reduced motion, dark mode.
+
 ## Ivy's mark is the AI-Orb while she speaks (v178)
 
 Aswin gave the AI-Orb component of the Interview Rooms file (`lQ1tIyNmElefY5jsAK3sNt`, node 1724:5133) and said "use this component for when Ivy is speaking". It is a small sphere with pink and blue light in it, in four variants (AI=1 to 4) where the light is at a different place on the sphere.

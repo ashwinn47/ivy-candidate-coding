@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken } from './Ivy'
-import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
+import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel, useVoiced } from './Devices'
 import { SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
@@ -81,6 +81,8 @@ export type SetupCall = {
   line: string
   full: string
   ivy: 'speaking' | 'listening' | 'quiet'
+  // The candidate is speaking: her mark is the blue orb.
+  you?: boolean
   // The candidate's words as they are heard.
   voice: string
   // While Ivy listens: she is listening, the candidate is muted, or she holds for the camera.
@@ -171,6 +173,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   }
   const listening = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet')
   const lit = useMicLevel(listening, micId, () => setTick((n) => n + 1))
+  // The candidate is speaking while she listens for them: her mark is the blue orb.
+  const voiced = useVoiced(lit, listening)
   // A voice is a level that stays up for a moment; a click or a bump does not count.
   const loud = useRef(0)
   // She listens once she has finished asking, so her own line and the room's noise under it are not taken for them.
@@ -429,10 +433,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    // Who is speaking, as the Livy pane names Livy: the spark, her name, and what she is. One row, nothing
-    // moving: her line under it shows when she speaks.
+    // Who is speaking: her mark (her spark; the orb while she speaks; the blue orb while the candidate does),
+    // her name, and what she is. One row; her line under it shows when she speaks.
     <div data-ivy-head className="flex items-center gap-2">
-      <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
+      <IvyMark size={24} state={call ? (call.you ? 'hearing' : call.ivy) : speaking ? 'speaking' : voiced ? 'hearing' : listening ? 'listening' : 'quiet'} />
       <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
       <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
     </div>
