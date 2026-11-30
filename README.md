@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Done button on the whiteboard (v231)
+
+Aswin, with a screenshot of "Done with this part": "remove this button from whiteboard". The candidate now ends a part by saying so ("I'm done", "that's it", "next part", "move on"). In place of the button, when the board has something on it for the part and has not changed for 30 seconds, Ivy asks once a part "Are you done with this part? Say so when you are, and I will take a look."; after that a plain yes ends it too. The walkthrough stop and the nudge say to tell her, not to press anything. Finish stays at the foot of the task at the end.
+
+Checked headless (scratchpad `v231.cjs whiteboard` with `v231-whiteboard.cjs`): no button; "I'm done" on an empty board gets the nudge; a box drawn and the board left alone, she asks after 30 s; "yes" and she reads the board; the presenter's Next through the three parts to Finish.
+
 ## The orb set-up in every version (v230)
 
 Aswin: "Apply the setup flow to other variants as well". The orb set-up of the conversation version (v221 to v229) is now every version's: coding (`Session.tsx` passes `orb`), the whiteboard and the spreadsheet (`AltShell` always passes it). The same white page, title, orb (380 or 100), two-line caption, the small orb beside the line on steps with something to show, no scrolling, and no Continue: once Ivy has said the set-up is done, the version starts by itself.

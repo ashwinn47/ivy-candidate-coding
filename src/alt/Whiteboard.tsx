@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useRef, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom } from './answers'
 import type { BoardApi } from './Board'
@@ -9,7 +9,8 @@ import { track } from '../analytics'
 // Version 2: a whiteboard round in Excalidraw, with Ivy's voice (UX-1341's whiteboard section, in the coding
 // UI's layout family). The task is on the left in three parts, the board in the middle, Ivy's chat on the right.
 // For each part Ivy says what to draw; the candidate draws and talks it through (what they say while drawing is
-// kept in the chat; she does not reply to it), and presses "Done with this part" or tells her they are done.
+// kept in the chat; she does not reply to it), and tells her when they are done (there is no Done button since
+// v231; if the board has something on it and is left alone for 30 seconds, she asks once whether they are done).
 // She then reads the board (how many shapes and arrows were added for the part, the words written on it), says
 // what she sees, and asks one question about it. A part with almost nothing drawn gets a nudge first.
 // The board loads on its own (Excalidraw is large): a loading state while it does, and an error state with
@@ -41,7 +42,9 @@ const PARTS = [
     demoAnswer: 'Grey placeholder cards while it loads. If it fails, a short message with a Try again button, and the cached list if there is one.',
   },
 ]
-const NUDGE = 'I cannot see much on the board for this part yet. Draw the main pieces as boxes, label them, and press Done with this part when you are ready.'
+const NUDGE = 'I cannot see much on the board for this part yet. Draw the main pieces as boxes, label them, and tell me when you are done.'
+const STILL = 'Are you done with this part? Say so when you are, and I will take a look.'
+const STILL_MS = 30000
 
 type Seen = { shapes: number; arrows: number; words: string[] }
 function read(api: BoardApi | null, before: Set<string>): Seen {
@@ -85,7 +88,6 @@ export function WhiteboardSession() {
   const [doneParts, setDoneParts] = useState(0)
   const [over, setOver] = useState(false)
   const [drawing, setDrawing] = useState(false)
-  const [tries, setTries] = useState(0)
   const api = useRef<BoardApi | null>(null)
   const current = useRef('')
   const finished = useRef<(() => void) | null>(null)
@@ -103,12 +105,40 @@ export function WhiteboardSession() {
     ],
     () => current.current,
   )
-  // Thinking aloud while drawing is kept in the chat, with no reply; "done" ends the part.
+  // Thinking aloud while drawing is kept in the chat, with no reply; "done" ends the part, and so does a yes once
+  // she has asked whether they are done.
+  const askedDone = useRef(false)
   const remark = (t: string) => {
     if (!finished.current) return false
-    if (/\b(i('| a)?m done|i am done|done|finished|that'?s it|ready|next part)\b/i.test(t)) done()
+    if (/\b(i('| a)?m done|i am done|done|finished|that'?s it|ready|next part|move on)\b/i.test(t) || (askedDone.current && /^(yes|yeah|yep|sure|ok(ay)?)\b/i.test(t.trim()))) {
+      track('Board Part Marked Done', { part: at + 1, by: 'voice' })
+      done()
+    }
     return true
   }
+  // While the candidate draws: once there is something on the board for the part and it has not changed for 30
+  // seconds, Ivy asks, once a part, whether they are done (in place of the Done button, v231).
+  const ivyRef = useRef<Ctl['ivy'] | null>(null)
+  useEffect(() => {
+    if (!drawing) return
+    askedDone.current = false
+    let sum = -1
+    let since = Date.now()
+    const start = new Set((api.current?.getSceneElements() ?? []).filter((e) => !e.isDeleted).map((e) => e.id))
+    const id = window.setInterval(() => {
+      const els = (api.current?.getSceneElements() ?? []).filter((e) => !e.isDeleted)
+      const now = els.reduce((n, e) => n + e.version, 0)
+      if (now !== sum) return void ((sum = now), (since = Date.now()))
+      const added = els.filter((e) => !start.has(e.id)).length
+      if (!askedDone.current && added >= 1 && Date.now() - since >= STILL_MS && ivyRef.current && !ivyRef.current.saying) {
+        askedDone.current = true
+        track('Board Still Asked', { part: at + 1 })
+        void ivyRef.current.say(STILL)
+      }
+    }, 1000)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawing])
   // The presenter's Next while the candidate draws: a drawing for the part, then Done.
   const onNext = () => {
     if (!finished.current || !api.current || at < 0) return false
@@ -129,14 +159,13 @@ export function WhiteboardSession() {
       { sel: '[data-wb-task]', say: 'The task is here, in three parts. The part we are on is open, and each one ticks off when it is done.' },
       { sel: '[data-wb-board]', say: 'This is your whiteboard. Draw anywhere on it; you can move around and zoom.' },
       { sel: '[data-wb-board] .App-toolbar', say: 'The tools are at the top: boxes, arrows, text and a pen. Double-click a box to write in it.' },
-      { sel: '[data-act="wb-done"]', say: 'When a part is finished, press Done with this part, or just tell me you are done.' },
+      { sel: '[data-wb-task]', say: 'When a part is finished, just tell me you are done, and I will take a look.' },
       { sel: '[data-thread]', say: 'Everything we say is in the chat. Your microphone stays on, so talk me through your thinking as you draw.' },
     ])
     await ctl.begin('The round begins now. The timer and the recording have started. Take your time, and talk me through your thinking.')
     for (let i = 0; i < PARTS.length && ivy.alive.current; i++) {
       const part = PARTS[i]
       setAt(i)
-      setTries(0)
       track('Board Part Started', { part: i + 1 })
       const before = new Set((api.current?.getSceneElements() ?? []).filter((e) => !e.isDeleted).map((e) => e.id))
       current.current = part.ask
@@ -146,7 +175,6 @@ export function WhiteboardSession() {
         await waitDone()
         seen = read(api.current, before)
         if (seen.shapes + seen.words.length >= 2 || n >= 1) break
-        setTries(n + 1)
         await ivy.say(NUDGE)
       }
       track('Board Part Done', { part: i + 1, shapes: seen.shapes, arrows: seen.arrows, words: seen.words.length })
@@ -171,7 +199,10 @@ export function WhiteboardSession() {
       onNext={onNext}
       run={run}
       step={at < 0 ? 'Opening' : at >= PARTS.length ? 'Closing' : `Part ${at + 1} of ${PARTS.length}`}
-      side={(ctl) => (
+      side={(ctl) => {
+        // Ivy as she is now, for the still-board check (the `ivy` the script holds is from when it started).
+        ivyRef.current = ctl.ivy
+        return (
         <div data-wb-task className="flex min-h-0 flex-1 flex-col overflow-auto">
           <div className="flex h-[45px] shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-4">
             <h2 className="t-h5 text-[var(--tsr-text-primary)]">Task</h2>
@@ -195,19 +226,16 @@ export function WhiteboardSession() {
               )
             })}
           </ol>
-          <div className="mt-auto border-t border-[var(--tsr-border-subtle)] p-4">
-            {over ? (
+          {over && (
+            <div className="mt-auto border-t border-[var(--tsr-border-subtle)] p-4">
               <TsrButton type="primary" data-act="finish" onClick={ctl.finish}>
                 Finish
               </TsrButton>
-            ) : (
-              <TsrButton type="primary" data-act="wb-done" disabled={!drawing} onClick={() => (track('Board Part Marked Done', { part: at + 1, by: 'button', tries }), done())}>
-                Done with this part
-              </TsrButton>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-      )}
+      )
+      }}
       main={() => (
         <div data-wb-board className="absolute inset-0">
           <BoardError key={boardKey} onRetry={() => setBoardKey((k) => k + 1)}>
