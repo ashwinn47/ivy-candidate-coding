@@ -211,7 +211,7 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /microphone|\bmic\b|mute/, say: 'The microphone is here, in the chat. It is open when you press it, and when I ask you something.', at: ['[data-act="chat-talk"]', '[data-chat-input]'] },
   { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?/, say: 'The timer is here, in the middle of the top bar. It counts up from the start. The switch beside it hides it.', at: ['[data-timer]'] },
-  { match: /record(ed|ing)?/, say: 'The red mark on your picture, here, says the session is being recorded.', at: ['[data-self-view]', '[data-self-card]'] },
+  { match: /record(ed|ing)?/, say: 'The red mark on your picture, here, shows while the session is being recorded. It starts when the walkthrough is over.', at: ['[data-self-view]', '[data-self-card]'] },
   { match: /leave|exit|quit|end (the )?(session|call|assessment)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
 ]
@@ -298,7 +298,7 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
   if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The timer in the middle of the top bar shows how much of it has gone.` }
   if (/\bgoogle\b|\bsearch the web\b|\bdocs?\b|\bmdn\b|stack ?overflow|look (it|things) up/.test(q)) return { say: 'Yes. The browser, the console, the React docs and MDN are all fine to use.' }
   if (/chatgpt|copilot|\bclaude\b|\bgemini\b|\bai\b|assistant/.test(q)) return { say: 'Work it out yourself here. At the end I will ask whether you used any tool, and what you kept from it.' }
-  if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'The session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }
+  if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'From the end of the walkthrough the session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }
   if (/which task|what (do i|should i) do|what now|what next|where do i start|next step/.test(q)) return { say: 'Progress, under the files, shows the step you are on. The tasks go in order, and each one is in the README.' }
   // Asked where something is: whatever on the screen has that name is pointed at, before a help page is opened.
   const seen = where ? findOnScreen(q) : null

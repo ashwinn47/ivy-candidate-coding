@@ -110,7 +110,7 @@ const LINES = [
   'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
   'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.',
   'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
-  'The workspace is yours. I will check in after each step.',
+  'The workspace is yours. The timer and the recording start now. I will check in after each step.',
   WRAP_OPEN,
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
@@ -988,7 +988,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setChatIn(true)
       setReveal(null)
       setMapFolded(false)
-      await say('The workspace is yours. I will check in after each step.')
+      await say('The workspace is yours. The timer and the recording start now. I will check in after each step.')
       if (!on) return
       setReveal(null)
       setIvy('quiet')
@@ -1681,7 +1681,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The strip is in the top bar, before Leave, for the whole session (it was in the chat in v162 to v164).
   const selfBar = (
     <SelfView
-      recording
+      // Recording starts when the walkthrough of the workspace is over, with the timer: the mark is there from then.
+      recording={started}
       notice={callNotice}
       controls={callControls}
       thumb={

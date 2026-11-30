@@ -54,7 +54,7 @@ const say = (at: SetupAt): string => {
     if (at.look === 'still') return 'I cannot see you move. Sit in front of the camera, or pick another one.'
     return 'I can see you clearly.'
   }
-  return `You are all set, ${CANDIDATE.first}. From here on the session is recorded.`
+  return `You are all set, ${CANDIDATE.first}. Recording starts after I have shown you the workspace.`
 }
 
 // Why the browser did not hand a device over.
@@ -635,7 +635,6 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           media={
             docked && (
               <SelfView
-                recording={!!call}
                 controls={tools?.controls}
                 thumb={where === 'bar' ? picture : null}
                 preview={

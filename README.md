@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Recording starts after the walkthrough (v186)
+
+Aswin: "recording will start after the walkthrough". Recording now starts at the same moment as the timer (v172): when Ivy's walkthrough of the workspace is over.
+
+- **The red mark on the candidate's picture** is not there during the set-up, the opening call or the walkthrough. It comes when the walkthrough ends (`recording={started}` on the bar's `SelfView`).
+- **Ivy says when.** At the end of the set-up: "You are all set, Ashwin. Recording starts after I have shown you the workspace." (it was "From here on the session is recorded."). At the end of the walkthrough: "The workspace is yours. The timer and the recording start now. I will check in after each step."
+- Asked about recording, she says it runs from the end of the walkthrough, and that the red mark shows while it does.
+
+This is the prototype's account of recording: nothing is recorded by it either way. The consent page still names what is recorded.
+
+Checked headless at 1440 by 900 (scratchpad `v186.cjs`): no red mark and no timer after the set-up, during the walkthrough or when the chat comes in; both there a moment after the walkthrough ends; her two lines as above.
+
 ## The orb is a mesh gradient, after Outpace's avatars (v185)
 
 Aswin gave https://avatars.outpacestudios.com/ and said "refer this to create orb and animate it". That site is a library of generative gradient avatars: a circle filled with a few soft blobs of saturated colour that run into each other. Its pictures are still, drawn on a canvas.
