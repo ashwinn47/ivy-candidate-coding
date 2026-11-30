@@ -1619,6 +1619,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   if (phase === 'done')
     return (
       <div className="flex h-full flex-col">
+        {/* The assessment's top bar stays to the end; the time is over, so it has the logo alone. */}
+        <SessionBar className="bg-[var(--tsr-bg-surface)]" />
         <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
         {barEl}
       </div>
@@ -1898,7 +1900,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
-            dock={{ controls: callControls, camOn, micOn, timer: <TimeLeft left={sessionSeconds} total={sessionSeconds} />, leave: leaveButton }}
+            dock={{ controls: callControls, camOn, micOn, leave: leaveButton }}
             call={
               onCall
                 ? {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { track, trackOnce } from './analytics'
 import { COMPANY, INVITE, ROLE, inviteDay } from './task'
-import { CompanyLogo } from './Brand'
+import { SessionBar } from './RealTime'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
@@ -108,6 +108,9 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
 
   return (
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
+      {/* The assessment's top bar, here with the logo alone: it is on every page of the flow, and its timer
+          comes with Begin. */}
+      <SessionBar />
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full @max-[819px]:flex-col">
           {/* The picture. It stays where it is from one page to the next. */}
@@ -118,7 +121,6 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             <div className={`w-full max-w-[480px] transition-opacity duration-200 ease-out ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
-                  <CompanyLogo size={28} className="mb-5 opacity-60 grayscale" />
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
                   <p data-landing-closed className="mt-6 flex items-center gap-2 t-p2 text-[var(--tsr-text-body)]">
                     <Fa name="o-lock-closed" size={16} className="shrink-0 text-[var(--tsr-text-subtle)]" />
@@ -127,8 +129,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                 </>
               ) : view === 'invite' ? (
                 <>
-                  {/* Who is inviting: the company, as its logo. */}
-                  <CompanyLogo size={28} className="mb-5" />
+                  {/* Who is inviting: the company, as its logo, is in the bar over the page. */}
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
                     <IvyMark size={24} />

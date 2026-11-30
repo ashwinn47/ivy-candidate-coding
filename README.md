@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The bar is on every page, and the timer comes with Begin (v166)
+
+Aswin: "keep the header throughout the flow with the timer hidden which will appear and start only when clicked on begin". The top bar is now on every page of the flow, not only from the camera check on:
+
+- **The landing page** has it with the logo alone. The logo the page had over its heading is gone, so it is said once.
+- **The set-up** has it from its first step. The candidate's picture goes into it when the camera check is done, as before.
+- **Begin** (the set-up's last button) brings the timer and Leave: the Hide Timer switch and the time left appear at that moment and the 60 minutes start. Before Begin there is no timer in the bar at all, not a full one standing still.
+- **The opening call and the workspace** have it as before.
+- **The feedback page and the closing page** have it with the logo alone: the time is over.
+
+The set-up's column starts at least 96 under the top of the page, so nothing of it is under the bar on a short window.
+
+Checked headless at 1440 by 900 (scratchpad `v166.cjs`): one bar, 64 high, on the landing page, the set-up's first step, its last step, after Begin and in the workspace; no timer and no Leave before Begin; both there after it and the time counting. Not checked: the feedback and closing pages by eye, a phone width, dark mode.
+
 ## The picture strip stays beside Leave, and the bar has 24 at its sides (v165)
 
 Aswin: "maintain the video tile and buttons near the leave button through out the session. reduce the left and right side padding to 24px". The candidate's small picture with camera and settings is in the top bar, before Leave, for the whole session. It no longer moves into the chat when the chat comes in: the row it had there in v162 to v164, and the divider over it, are gone (`up` and `end` on `SelfView` are removed). The bar has 24 at its sides at every width, where the Test Taker file has 60 on a wide window.

@@ -21,7 +21,7 @@ export function Feedback({ onDone }: { onDone: (given: FeedbackGiven | null) => 
   const [text, setText] = useState('')
   const flip = (x: string) => setIssues((l) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]))
   return (
-    <main data-feedback={rating ?? 'none'} className="flex h-full min-h-screen flex-col bg-[var(--tsr-bg-surface)] p-10 pb-6 text-[var(--tsr-text-primary)] max-[819px]:p-4">
+    <main data-feedback={rating ?? 'none'} className="flex min-h-full flex-col bg-[var(--tsr-bg-surface)] p-10 pb-6 text-[var(--tsr-text-primary)] max-[819px]:p-4">
       <div className="flex min-h-0 flex-1 overflow-auto rounded-2xl border border-[var(--tsr-border-subtle)]">
         <section className="flex min-w-0 flex-1 flex-col px-[72px] py-12 max-[819px]:px-5 max-[819px]:py-6">
           <h1 className="flex items-center gap-2 t-h2">

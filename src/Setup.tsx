@@ -97,10 +97,9 @@ export type SetupCall = {
 // Once the camera check is done the candidate's picture leaves the middle of the screen for the corner, with the
 // call's controls under it, built as it is beside the workspace: the same tile, the same row of controls.
 // `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
-// `timer`: the assessment's timer, with all of its time on it: none of it runs before the call starts.
 // `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
 // shift when the call starts and Leave comes.
-export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; timer?: ReactNode; leave?: ReactNode }
+export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; leave?: ReactNode }
 export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
@@ -400,8 +399,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at])
   const docked = wide && camUp && at.step === 'ready'
-  // The top bar is there once the picture has somewhere to go in it, and for the whole of the call.
-  const bar = docked || !!call
+  // The top bar is there on every step, as on every page of the flow: the logo alone at first; the picture goes
+  // into it when the camera check is done; the timer and Leave come with Begin.
+  const bar = true
   // Where the picture is: large in the column; small in the top bar; or, pressed out of the bar, a tile in the
   // corner of the window.
   const pinned = useSelfPinned()
@@ -587,7 +587,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       {bar && (
         <SessionBar
           className="absolute inset-x-0 top-0 z-10"
-          timer={tools?.timer}
+          timer={call?.timer}
           media={
             docked && (
               <SelfView
@@ -610,7 +610,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
-      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(2rem,16vh)]">
+      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]">
         {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
         <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
           {ROLE} assessment · {COMPANY}
