@@ -1,10 +1,10 @@
-import { useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Session } from './Session'
 import { Phone } from './Phone'
 import { Setup } from './Setup'
 import { Landing } from './Landing'
-import { Entrance, LeaveEarly } from './Entrance'
-import { LeaveButton, SessionBar } from './RealTime'
+import { Entrance } from './Entrance'
+import { SessionBar } from './RealTime'
 import { Preview } from './Preview'
 import { STARTER, type File } from './task'
 import { LIVE } from './mode'
@@ -33,12 +33,11 @@ function PreviewWindow() {
 // On a phone: Ivy's set-up, then the page that says the coding part needs a laptop. It fills whatever holds it.
 export function PhoneFlow() {
   const [checked, setChecked] = useState(false)
-  const leaveEarly = useContext(LeaveEarly)
   return checked ? (
     <Phone checked />
   ) : (
     <div className="relative h-full">
-      <Setup onDone={() => setChecked(true)} leave={leaveEarly && <LeaveButton onClick={leaveEarly} />} />
+      <Setup onDone={() => setChecked(true)} />
     </div>
   )
 }

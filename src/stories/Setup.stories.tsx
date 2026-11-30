@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { TimeLeft } from '../TimeLeft'
-import { TsrButton, TsrIconButton } from '../tessera'
+import { TsrIconButton } from '../tessera'
 import { Setup, type SetupAt } from '../Setup'
 import { Diagnostics, type Results } from '../Diagnostics'
 import { Phone } from '../Phone'
@@ -138,12 +137,7 @@ function OnCall({ moment }: { moment: Moment }) {
           stream,
           camOn: tools.camOn,
           micOn,
-          timer: <TimeLeft used={24} total={3600} />,
-          leave: (
-            <TsrButton type="primary-destructive" icon="o-phone-down">
-              Leave
-            </TsrButton>
-          ),
+          timer: null,
           controls: tools.controls,
         }}
       />

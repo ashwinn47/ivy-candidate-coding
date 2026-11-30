@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Leave comes when the assessment starts (v193)
+
+Aswin: "show leave only after candidate clicks start assessment or assessment begins after the walkthrough. till then show the video tile and icons in the top right corner and when assessment starts push the tile and button a little towards the left and add leave button".
+
+- **No Leave before the assessment starts**: not on the set-up, not on the opening call, not during the walkthrough. (v171 had put it on every page from the set-up on.)
+- **Until then the candidate's picture and its controls are at the right end of the bar**, in the corner.
+- **When Start assessment is pressed, Leave comes in at the right end** and the picture and its controls move left to give it room. It opens from nothing over a third of a second, so the move is one motion (`.leave-in` in `src/index.css`). Pressed, it opens "Leave the session?" as before.
+- The page for leaving before the start ("You have left"), which only that early Leave led to, is removed with it, and so is the `LeaveEarly` context.
+
+Checked headless at 1440 by 900 (scratchpad `v193.cjs`): no Leave on the set-up's first and last step, on the call or in the walkthrough, with the picture strip ending 24 from the right edge; after Start assessment, Leave at the right end and the strip 97 further left; Leave opens its dialog. Not checked: a narrow window, dark mode.
+
 ## Skip is Start assessment (v192)
 
 Aswin: "rename skip to start assessment". The widget's third control is "Start assessment" from the first stop on: pressed at any stop it starts the assessment there and then (the timer and the recording begin, the whole workspace clears, the chat comes in), which is what skipping the rest came to. It is at the same place in the widget the whole way. When Ivy has shown everything, Previous and Next give way to Replay walkthrough and Start assessment becomes the primary button, with her ring on it. There is no separate end state to skip to any more: the end is reached by going through the stops.
