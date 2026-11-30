@@ -121,14 +121,14 @@ function SendGlyph() {
 // and just add a divider between the chats and the input"), so in the pane it is the foot of the surface with a
 // hairline over it, which the pane draws. 16 inside. The text is on top; under it a row with what the session
 // has to say at the left (that Ivy is listening) and, at the right, the count once something is typed and the
-// buttons. Send is a 36 button: outlined and at half strength with nothing to send (Idle), filled when there is
-// (Typing). While Ivy speaks, Stop is there (Running), and beside Send once something is typed (Running +
+// buttons. Send and the microphone are Tessera's secondary button, 36 square (Aswin: "the send and mic button in
+// chat input use secondary button"): Send at half strength with nothing to send, at full strength when there is. While Ivy speaks, Stop is there (Running), and beside Send once something is typed (Running +
 // typing). Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls
 // (Multiline). The stop glyph is in the subtle text colour, as in the file's "You stopped this response" line:
 // the file's button has it in the border colour, which is hard to see.
-// The microphone is the input's main action while nothing is typed (`talk`): filled, in Send's place, it opens
-// the microphone for one thing said. Open, it is shown pressed (the accent fill, the primary colour round it)
-// and a press sends what was heard or closes it. Once something is typed, Send takes the place back.
+// The microphone is the input's main action while nothing is typed (`talk`): in Send's place, it opens the
+// microphone for one thing said. Open, it is shown pressed (the selected fill of an icon button) and a press
+// sends what was heard or closes it. Once something is typed, Send takes the place back.
 export const CHAT_MAX = 500
 export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, onStop, disabled = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void } }) {
   const [text, setText] = useState('')
@@ -177,12 +177,12 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
             </button>
           )}
           {talk && !ready && !disabled && (
-            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} onClick={talk.onPress} className={`t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 ${talk.on ? 'border border-[var(--tsr-interactive-primary)] bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-primary)] hover:bg-[var(--tsr-bg-accent-elevated)]' : 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)] hover:brightness-110 active:brightness-95'}`}>
+            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} onClick={talk.onPress} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
               <Fa name="o-microphone" size={20} />
             </button>
           )}
           {(ready || (!stop && !(talk && !disabled))) && (
-            <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className={`t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 ${ready && !disabled ? 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)] hover:brightness-110 active:brightness-95' : 'pointer-events-none border border-[var(--tsr-border-primary)] text-[var(--tsr-interactive-primary)] opacity-50'}`}>
+            <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${ready && !disabled ? 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]' : 'pointer-events-none opacity-50'}`}>
               <SendGlyph />
             </button>
           )}
@@ -208,7 +208,8 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /help( pages?)?|guide|how-?to/, say: 'The help pages are in this folder: installing, running, the Preview, the tests and submitting.', at: ['[data-spot="dir:help"]', '[data-spot="files"]'] },
   { match: /files?|folders?|project tree|explorer/, say: 'The project files are here, on the left.', at: ['[data-spot="files"]'] },
   { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
-  { match: /camera|my (video|picture)|microphone|\bmic\b|mute|settings|speaker|sound/, say: 'Your camera, microphone and settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
+  { match: /microphone|\bmic\b|mute/, say: 'The microphone is here, in the chat. It is open when you press it, and when I ask you something.', at: ['[data-act="chat-talk"]', '[data-chat-input]'] },
+  { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?|recording/, say: 'The clock is here, at the top left. The session is recorded while it runs.', at: ['[data-recording]'] },
   { match: /leave|exit|quit|end (the )?(session|call)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },

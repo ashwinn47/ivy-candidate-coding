@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The picture strip is in the chat, without a microphone button (v162)
+
+Aswin: "move the video tile strip with video tile, mic, cam and setting button over the divider in chat. remove the mic from near the video tile. the send and mic button in chat input use secondary button".
+
+- **The strip is in the chat.** Beside the workspace, with the chat up, the candidate's small picture with camera and settings is in the chat pane, over the divider of the input (`[data-chat-self]` in `src/Session.tsx`; `SelfView` with `up`, so the large picture on hover opens over the strip). The top bar then has only the timer at its left. On the opening call, during the walkthrough before the chat is in, and when the chat is closed, the strip is in the top bar as before, because there is no chat to hold it.
+- **No microphone button beside the picture.** It is gone from the call's controls everywhere (the strip, the picture kept in the corner, the bar on the opening call). The microphone is the chat input's own button: it is open when it is pressed there, and when Ivy waits for an answer. This means there is no mute any more; "Your microphone is muted" cannot come up. Asked where the microphone is, Ivy points at the input's button.
+- **Send and the microphone are secondary buttons** (a hairline round them, the text colour, no fill). The microphone, open, has the selected fill of an icon button.
+
+Checked headless at 1440 by 900 (scratchpad `v162.cjs`): the strip in the bar before the chat is in and in the chat after, between the thread and the divider, with two controls (camera, settings); the large picture opens over it inside the pane; both buttons with a 1 px border and no fill; her answer to "where is the microphone?". Not checked: the chat closed and opened again by hand, the picture kept in the corner from the new place, dark mode.
+
 ## Talking to Ivy from the input (v161)
 
 Aswin: "users are mostly typing to chat with ivy. How can we make them talk to ivy". The cause was in the build: Ivy heard the candidate only while she waited for an answer of her own asking, so a question during the work could only be typed, and the input read as a text chat. He asked for the first three of five proposals.

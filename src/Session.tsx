@@ -1650,12 +1650,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       </TsrButton>
     </span>
   )
+  // There is no microphone button among them: the microphone is in the chat's input, and it is open only when
+  // it is pressed there or when Ivy waits for an answer.
   const callControls = (
     <>
-      <span className="relative flex">
-        <TsrIconButton icon={micOn ? 'o-microphone' : 'o-microphone-slash'} title={micOn ? 'Mute' : 'Unmute'} selected={!micOn} onClick={() => setMicOn((v) => !v)} />
-        {hearing && <span className="pulse-dot pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)]" />}
-      </span>
       <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
       <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
     </>
@@ -1678,8 +1676,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     else turns.push({ who: l.who, texts: [l.text], stops: [l.tone === 'stopped'], t: l.t, tone: l.tone, turn: l.turn })
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
-  const selfBar = (
+  const selfStrip = (up: boolean) => (
     <SelfView
+      up={up}
       notice={callNotice}
       controls={callControls}
       thumb={
@@ -1694,6 +1693,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
+  const selfBar = selfStrip(false)
   return (
     <div className="flex h-full flex-col">
     <div className="flex min-h-0 flex-1 bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
@@ -1702,7 +1702,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
             It is the bar the opening call has, in the same place, so it does not change when the workspace
             comes up. During the call it is on the call's own screen, which lies over this one. */}
-        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} title={ASSESSMENT} actions={leaveButton} />}
+        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={chatUp ? undefined : selfBar} title={ASSESSMENT} actions={leaveButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
@@ -1822,6 +1822,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
               {/* The composer, at the foot of the pane under a hairline: what the candidate types goes to Ivy, as an
                   answer when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
+              {/* The candidate's own picture with camera and settings, over the divider of the input. Until the
+                  chat is in (and when it is closed) the strip is in the top bar. */}
+              <div data-chat-self className="shrink-0 bg-[var(--tsr-bg-surface)] px-4 pb-2">
+                {selfStrip(true)}
+              </div>
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}

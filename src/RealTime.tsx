@@ -145,9 +145,10 @@ export function SessionBar({ timer, media, title, actions, className = '', ...re
   )
 }
 
-// The candidate's own picture and its controls, in the top bar: a small picture (64 by 36, so it has the bar's
-// 4 of padding over and under it, as the buttons beside it do), then microphone, camera and settings. The camera
-// and the microphone are the session's, as the recording is, so they are with the timer and not in the chat.
+// The candidate's own picture and its controls, as one strip: a small picture (64 by 36), then camera and
+// settings. On the opening call and until the chat is in, the strip is in the top bar, after the timer. Beside
+// the workspace, with the chat up, it is in the chat, over the divider of the input (v162). The microphone is
+// not in it: it is the chat input's own button.
 // Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
 // the pointer is on it. Pressing it takes the picture, with its controls and its notices, out of the bar and
 // keeps them in the corner of the window as a tile of their own (`SelfCard`); the place the picture had in the
@@ -163,7 +164,8 @@ const pinSubs = new Set<() => void>()
 export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) => f()))
 export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
 
-export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
+// `up`: the strip is low on the page (over the chat's input), so the large picture opens over it, not under.
+export function SelfView({ thumb, preview, controls, notice, up = false }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; up?: boolean }) {
   const pinned = useSelfPinned()
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -178,7 +180,7 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
         type="button"
         data-act="self-view"
         aria-pressed={pinned}
-        title={pinned ? 'Put your camera back in the bar' : 'Keep your camera in the corner'}
+        title={pinned ? 'Put your camera back' : 'Keep your camera in the corner'}
         onMouseEnter={() => setPeek(true)}
         onMouseLeave={() => setPeek(false)}
         onFocus={() => setPeek(true)}
@@ -208,7 +210,7 @@ export function SelfView({ thumb, preview, controls, notice }: { thumb: ReactNod
         </p>
       )}
       {peek && !pinned && (
-        <div data-self-preview role="tooltip" className="tsr-tip pointer-events-none absolute left-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg">
+        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute left-0 z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}>
           {preview}
         </div>
       )}
@@ -236,7 +238,7 @@ export function SelfCard({ children, controls, notice }: { children: ReactNode; 
       <div data-call-controls data-spot="controls" className="flex h-13 items-center justify-between gap-1 p-2">
         <div className="flex items-center gap-1">{controls}</div>
         <span data-act="self-unpin" className="flex">
-          <TsrIconButton icon="o-arrows-pointing-in" title="Put your camera back in the bar" onClick={() => (track('Camera Put Back In Bar', { by: 'tile' }), pinSelf(false))} />
+          <TsrIconButton icon="o-arrows-pointing-in" title="Put your camera back" onClick={() => (track('Camera Put Back In Bar', { by: 'tile' }), pinSelf(false))} />
         </span>
       </div>
     </div>
