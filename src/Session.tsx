@@ -73,6 +73,14 @@ const CHAT_INTRO = 'From here we talk in the chat, on the right. Everything said
 // Two ways through the walkthrough, to compare: the chat opens when Ivy introduces it, after the brief; or her
 // words stay large to the end of the walkthrough and the chat opens last. The S key shows a switch between them.
 export type Walk = 'chat' | 'big'
+// The stops after the brief: the files, the two folders, and the bar at the foot.
+const WALK_FILES = 'On the left are the project files. The README is the brief; everything you need is in it.'
+const WALK_SRC = 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.'
+const WALK_HELP = 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.'
+const WALK_RUN = 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.'
+// The walkthrough is over: the candidate starts the assessment when they choose to.
+const WALK_READY = 'That is the workspace. Press Start assessment when you are ready. The timer and the recording start then.'
+const WALK_BEGUN = 'The workspace is yours. The timer and the recording start now. I will check in after each step.'
 const WALKS: { key: Walk; label: string }[] = [
   { key: 'chat', label: 'Chat opens when introduced' },
   { key: 'big', label: 'Large text to the end' },
@@ -106,11 +114,12 @@ const LINES = [
   'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
   'It opens in your workspace now, as the first file.',
   CHAT_INTRO,
-  'On the left are the project files. The README is the brief; everything you need is in it.',
-  'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.',
-  'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.',
-  'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.',
-  'The workspace is yours. The timer and the recording start now. I will check in after each step.',
+  WALK_FILES,
+  WALK_SRC,
+  WALK_HELP,
+  WALK_RUN,
+  WALK_READY,
+  WALK_BEGUN,
   WRAP_OPEN,
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
@@ -293,7 +302,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // she has finished are at full strength, the parts still to come are dimmed. The set holds the parts reached so
   // far; null = no walkthrough, everything at full strength.
   const [reveal, setReveal] = useState<Set<string> | null>(start >= 5 ? null : new Set(['editor', 'call', 'self', 'thread']))
-  const bring = (part: string) => setReveal((r) => (r ? new Set(r).add(part) : r))
   // The walkthrough of the brief: the README part in focus (and whether Ivy is waiting for "Got it"), the groups
   // that have landed on the project map so far (null once the walkthrough is over: all of them), the one that
   // landed last, and the card that carries a group from the README across to the map.
@@ -426,16 +434,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone, turn: turnNo.current }])
 
   // Ivy says a line: each word is typed as she says it, and the line stays in the thread when done.
+  // A line can be cut short by another one starting (the candidate moves on in the walkthrough): the line that
+  // was cut still goes into the thread, but only the line now being said may clear what is on screen.
+  const sayTurn = useRef(0)
   const sayNow = useCallback(async (text: string) => {
     if (!alive.current || skip.current) return
+    const mine = ++sayTurn.current
     setIvy('speaking')
     setCaption('')
     setSaying(text)
-    await speak(text, (upto) => setCaption(text.slice(0, upto)))
+    await speak(text, (upto) => mine === sayTurn.current && setCaption(text.slice(0, upto)))
     if (!alive.current) return
     // Stopped from the composer: the line is kept whole, and the thread says under it that it was stopped.
     if (!skip.current) add('ivy', text, stoppedByHand.current ? 'stopped' : undefined)
     stoppedByHand.current = false
+    if (mine !== sayTurn.current) return
     setCaption('')
     setSaying('')
   }, [])
@@ -488,12 +501,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     [demo],
   )
 
+  // As with a line: a stop that was cut short by the next one must not take the next one's ring away.
+  const showTurn = useRef(0)
   const show = useCallback(async (s: Spot, text: string) => {
+    const mine = ++showTurn.current
     if (s === 'call' || s === 'controls' || s === 'tasks') setChatOpen(true)
     setSpot(s)
     if (s && !skip.current) setIvyAt({ sel: `[data-spot="${s}"]`, ms: 650 })
     await say(text)
-    setSpot(null)
+    if (mine === showTurn.current) setSpot(null)
   }, [say])
 
   // The played candidate, shown move by move: a pointer that travels to what they click, a caret where they
@@ -923,84 +939,155 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setFly(null)
     await wait(500)
   }
+  // The walkthrough, a stop at a time. It is a list of stops (the workspace, each part of the brief, the chat,
+  // the files, the two folders, the bar at the foot) and the number of the one Ivy is at. She goes on to the
+  // next by herself when she has said a stop (a part of the brief waits to be read first). The candidate can
+  // also move through it: back and forward a stop, skip to its end, or play it again from the start. Whatever
+  // the stop, the screen is put as that stop needs it (what is clear and what is still blurred, the part of the
+  // brief in focus, what is on the map, whether the chat is in), so going back shows what was shown then.
+  // After the last stop nothing starts by itself: Ivy says the workspace has been shown, and Start assessment
+  // is the candidate's to press. The timer and the recording start with it.
+  type WalkStop = { key: string; kind: 'open' | 'brief' | 'chat' | 'spot'; brief?: number; spot?: Spot; say: string }
+  const walkStops: WalkStop[] = (() => {
+    const chat: WalkStop = { key: 'chat', kind: 'chat', say: CHAT_INTRO }
+    const tour: WalkStop[] = [
+      { key: 'files', kind: 'spot', spot: 'file:README.md', say: WALK_FILES },
+      { key: 'src', kind: 'spot', spot: 'dir:src', say: WALK_SRC },
+      { key: 'help', kind: 'spot', spot: 'dir:help', say: WALK_HELP },
+      { key: 'run', kind: 'spot', spot: 'run', say: WALK_RUN },
+    ]
+    return [{ key: 'open', kind: 'open', say: BRIEF_OPEN }, ...BRIEF.map((x, i): WalkStop => ({ key: 'brief:' + i, kind: 'brief', brief: i, say: x.say })), ...(walk === 'chat' ? [chat, ...tour] : [...tour, chat])]
+  })()
+  const [walkAt, setWalkAt] = useState(0)
+  const [walkRun, setWalkRun] = useState(0)
+  const walkBegun = useRef(false)
+  const walkSkipped = useRef(false)
+  const mapTold = useRef(false)
+  // The walkthrough is on: the workspace is up, the candidate is in, and the assessment has not been started.
+  const walking = phase === 'coding' && !started && joined && start < 5
+  const walkDone = walkAt >= walkStops.length
+  const putWalk = (i: number) => {
+    const at = (key: string) => walkStops.findIndex((x) => x.key === key)
+    const done = i >= walkStops.length
+    const stop = walkStops[i]
+    const parts = new Set(['editor', 'call', 'self', 'thread'])
+    if (i >= 1) parts.add('steps')
+    if (i >= at('files')) parts.add('files')
+    if (i >= at('run')) (parts.add('actions'), parts.add('tabs'))
+    setReveal(done ? null : parts)
+    setBrief(stop?.kind === 'brief' ? { sections: BRIEF[stop.brief!].sections, ask: false } : null)
+    // On the map: the parts of the brief already read. After the brief the whole map is there.
+    setMapShown(done || i > at('brief:' + (BRIEF.length - 1)) ? null : BRIEF.slice(0, stop?.kind === 'brief' ? stop.brief! : 0).flatMap((x) => (x.group ? [x.group] : [])))
+    setMapFresh(null)
+    const chat = done || i >= at('chat')
+    setChatIn(chat)
+    if (chat) setChatOpen(true)
+    // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
+    setMapFolded(!done && i >= at('files') && stop?.kind === 'spot')
+    setSpot(null)
+    setIvyAt(null)
+    setPointSel(null)
+  }
+  // Start assessment: the time and the recording begin, and the workspace is the candidate's.
+  const begin = () => {
+    if (started) return
+    stopSpeaking()
+    listenResolve.current = null
+    briefGo.current = null
+    putWalk(walkStops.length)
+    setCaption('')
+    setIvy('quiet')
+    startedAt.current = Date.now() - gone
+    setStarted(true)
+    track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: walkSkipped.current, walk: walkRef.current })
+    lastActivity.current = Date.now()
+    window.setTimeout(() => alive.current && void sayNow(WALK_BEGUN), 60)
+  }
+  // To another stop: she stops what she is saying, and stops waiting for the part in hand to be read.
+  const walkTo = (to: number, how: 'next' | 'back' | 'skip' | 'replay') => {
+    stopSpeaking()
+    listenResolve.current = null
+    briefGo.current = null
+    setIvy('quiet')
+    setCaption('')
+    if (how === 'skip') walkSkipped.current = true
+    track('Walkthrough Moved', { how, from: walkAt + 1, of: walkStops.length })
+    setWalkAt(Math.max(0, Math.min(walkStops.length, to)))
+    setWalkRun((n) => n + 1)
+  }
+  // Forward: a part of the brief that is waiting to be read is taken as read (it goes onto the map, as it does
+  // when "Got it" is pressed); anything else is cut short.
+  const walkNext = () => (briefGo.current ? briefGo.current() : walkTo(walkAt + 1, 'next'))
   useEffect(() => {
-    // Not before the candidate is in: with a shortcut into this step the set-up still comes first.
-    if (phase !== 'coding' || start >= 5 || !joined) return
+    if (!walking) return
     if (skip.current === 'intro') skip.current = null
     let on = true
-    setActive('README.md')
-    bring('editor')
-    bring('call')
-    bring('self')
+    const i = walkAt
     ;(async () => {
-      // Let the workspace arrive and the tiles land before Ivy starts.
-      await wait(900)
-      if (!on) return
-      // The whole workspace is on screen, blurred, except the editor with the README and the call the candidate
-      // has been on since Join. Ivy explains the README first. Then each part clears as she names it and stays
-      // clear: the channel, the files, the steps and the bar at the bottom.
-      await show('editor', BRIEF_OPEN)
-      bring('steps')
-      let told = false
-      for (const stop of BRIEF) {
-        if (!on || skip.current) break
-        setBrief({ sections: stop.sections, ask: false })
+      putWalk(i)
+      if (!walkBegun.current) {
+        walkBegun.current = true
+        setActive('README.md')
+        // Let the workspace arrive and the tiles land before Ivy starts.
+        await wait(900)
+        if (!on) return
+      }
+      if (i >= walkStops.length) {
+        // The end: she says it is theirs to start, and points at the button.
+        await wait(250)
+        if (!on) return
+        const sel = '[data-act="start-assessment"]'
+        setPointSel(sel)
+        setIvyAt({ sel, ms: 650, edge: true })
+        await say(WALK_READY)
+        if (!on) return
+        setIvy('quiet')
+        await wait(600)
+        if (!on) return
+        setPointSel(null)
+        // The played candidate starts by itself.
+        if (demo) begin()
+        return
+      }
+      const stop = walkStops[i]
+      if (stop.kind === 'open') await show('editor', stop.say)
+      else if (stop.kind === 'brief') {
+        const part = BRIEF[stop.brief!]
         setIvyAt({ sel: '[data-section][data-focus]', ms: 650, corner: true })
-        await say(stop.say)
+        await say(part.say)
+        if (!on) return
         await readIt()
         if (!on) return
-        if (!skip.current) track('Brief Part Confirmed', { part: stop.sections[0] })
-        if (stop.group) {
-          await land(stop.group)
+        track('Brief Part Confirmed', { part: part.sections[0] })
+        if (part.group) {
+          await land(part.group)
+          if (!on) return
           // The first time something lands, Ivy says where it went.
-          if (!told && !skip.current) ((told = true), await say(BRIEF_MAP))
+          if (!mapTold.current) ((mapTold.current = true), await say(BRIEF_MAP))
         }
-      }
-      if (!on) return
-      setBrief(null)
-      setIvyAt(null)
-      setMapShown(null)
-      setMapFresh(null)
-      // The chat comes in when she introduces it: here, after the brief, or at the very end (see WALKS).
-      const introduce = async () => {
-        if (!skip.current) track('Chat Introduced', { walk: walkRef.current })
-        setChatOpen(true)
-        setChatIn(true)
+      } else if (stop.kind === 'chat') {
+        // The chat comes in when she introduces it: after the brief, or at the very end (see WALKS).
+        track('Chat Introduced', { walk: walkRef.current })
         await wait(350)
-        await show('chat', CHAT_INTRO)
-      }
-      if (walkRef.current === 'chat') await introduce()
-      bring('files')
-      // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
-      // It opens again when the workspace is handed over.
-      setMapFolded(true)
-      await show('file:README.md', 'On the left are the project files. The README is the brief; everything you need is in it.')
-      await show('dir:src', 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.')
-      await show('dir:help', 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.')
-      bring('actions')
-      bring('tabs')
-      await show('run', 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.')
-      if (!on) return
-      if (walkRef.current === 'big') await introduce()
-      if (!on) return
-      // Whichever way it went (or if it was skipped), the chat is in from here.
-      setChatOpen(true)
-      setChatIn(true)
-      setReveal(null)
-      setMapFolded(false)
-      await say('The workspace is yours. The timer and the recording start now. I will check in after each step.')
-      if (!on) return
-      setReveal(null)
-      setIvy('quiet')
-      // The assessment's time starts here, when the walkthrough is over and the workspace is the candidate's.
-      startedAt.current = Date.now() - gone
-      setStarted(true)
-      track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: !!skip.current, walk: walkRef.current })
-      skip.current = null
-      setSpot(null)
-      setCaption('')
-      lastActivity.current = Date.now()
-      if (!demo) return
+        if (!on) return
+        await show('chat', stop.say)
+      } else await show(stop.spot!, stop.say)
+      if (on) setWalkAt(i + 1)
+    })()
+    return () => {
+      on = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walking, walkAt, walkRun])
+
+  // The played session, once the assessment has been started: the candidate works from scratch, waiting for Ivy
+  // between steps.
+  const demoRan = useRef(false)
+  useEffect(() => {
+    if (!demo || !started || phase !== 'coding' || start >= 5 || demoRan.current) return
+    demoRan.current = true
+    let on = true
+    ;(async () => {
       // The demo candidate, from scratch, waiting for Ivy between steps.
       const quiet = async () => {
         while (on && ivyRef.current === 'speaking') await wait(300)
@@ -1045,7 +1132,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       on = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, demo, say, show, typeTask, doRun, askSubmit, joined])
+  }, [demo, started, phase])
 
   useEffect(() => {
     if (phase !== 'wrap' || !joined) return
@@ -1562,7 +1649,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
       return { at: 3, next: 'Walkthrough', go: () => ((skip.current = 'intro'), stopSpeaking(), pause(false), setCaption('')) }
     }
-    if (phase === 'coding' && !started) return { at: 4, next: 'Start the task', go: () => ((skip.current = 'tour'), stopSpeaking(), pause(false), setSpot(null), setCaption(''), briefGo.current?.()) }
+    if (phase === 'coding' && !started) return walkDone ? { at: 4, next: 'Start assessment', go: () => (pause(false), begin()) } : { at: 4, next: 'Skip the walkthrough', go: () => (pause(false), walkTo(walkStops.length, 'skip')) }
     if (phase === 'coding') {
       if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
       if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
@@ -1678,6 +1765,36 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     else turns.push({ who: l.who, texts: [l.text], stops: [l.tone === 'stopped'], t: l.t, tone: l.tone, turn: l.turn })
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
+  // The walkthrough's controls, in the middle of the top bar, where the timer comes once the assessment is
+  // started. While Ivy shows the workspace: which stop she is at, back, forward, and Skip. When she has shown
+  // it all: Replay, and Start assessment.
+  const walkBar = walkDone ? (
+    <div data-walk="done" className="flex items-center gap-2">
+      <TsrButton icon="o-arrow-path" data-act="walk-replay" onClick={() => walkTo(0, 'replay')}>
+        Replay walkthrough
+      </TsrButton>
+      <TsrButton type="primary" data-act="start-assessment" onClick={begin}>
+        Start assessment
+      </TsrButton>
+    </div>
+  ) : (
+    <div data-walk={walkAt + 1} className="flex items-center gap-1">
+      <span data-walk-count className="t-p2 tabular mr-2 whitespace-nowrap text-[var(--tsr-text-body)]">
+        Walkthrough {walkAt + 1} of {walkStops.length}
+      </span>
+      <span data-act="walk-back" className="flex">
+        <TsrIconButton icon="o-chevron-left" title="Previous" disabled={walkAt === 0} onClick={() => walkTo(walkAt - 1, 'back')} />
+      </span>
+      <span data-act="walk-next" className="flex">
+        <TsrIconButton icon="o-chevron-right" title="Next" onClick={walkNext} />
+      </span>
+      <span className="ml-1 flex">
+        <TsrButton type="tertiary-gray" data-act="walk-skip" onClick={() => walkTo(walkStops.length, 'skip')}>
+          Skip
+        </TsrButton>
+      </span>
+    </div>
+  )
   // The strip is in the top bar, before Leave, for the whole session (it was in the chat in v162 to v164).
   const selfBar = (
     <SelfView
@@ -1705,7 +1822,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
             It is the bar the opening call has, in the same place, so it does not change when the workspace
             comes up. During the call it is on the call's own screen, which lies over this one. */}
-        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} actions={leaveButton} />}
+        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={walking ? walkBar : recording} media={selfBar} actions={leaveButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.

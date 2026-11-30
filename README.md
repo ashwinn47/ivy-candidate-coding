@@ -149,6 +149,24 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Start assessment comes after the walkthrough, which can be stepped through, skipped and replayed (v189)
+
+Aswin: "start assessment button should come after walkthrough. candidate should be able to skip it and replay it and move through the walkthrough".
+
+- **The walkthrough is a list of stops** (`walkStops` in `src/Session.tsx`): the workspace, the seven parts of the brief, the chat, the files, the two folders, the bar at the foot. Thirteen in all. Ivy is at one of them (`walkAt`), and goes on to the next by herself when she has said it; a part of the brief still waits to be read ("Got it" under her line, as before). For any stop the screen is put as that stop needs it (`putWalk`): what is clear and what is still blurred, the part of the brief in focus, what is on the map, whether the chat is in. So going back shows what was shown then.
+- **The candidate moves through it** from the middle of the top bar, where the timer will be: "Walkthrough 3 of 13", Previous, Next and Skip (`walkBar`). Next on a part of the brief takes it as read, as "Got it" does. Moving cuts short what she is saying; the line she was on still goes into the thread.
+- **Skip** goes to the end.
+- **At the end nothing starts by itself.** The same place in the bar has **Replay walkthrough** and **Start assessment**. Ivy says "That is the workspace. Press Start assessment when you are ready. The timer and the recording start then.", and her cursor and ring go to the button. Until it is pressed the workspace stays read only, and Run tests and Submit are off.
+- **Replay** plays it again from the first stop, with the screen as it was then (the chat out, the workspace blurred but for the editor).
+- **Start assessment** starts the timer and the recording (`begin`), the controls give their place in the bar to the timer, and she says the workspace is the candidate's.
+- **The set-up's last button**, which was "Start assessment" since v167, is "Continue": it leads to the opening call.
+
+Two faults this showed up, and their fixes: a line that was cut short finished a moment after the next one began and wiped it from the screen, and its stop took the next stop's ring away. A line or a stop that has been overtaken now leaves the screen alone (`sayTurn`, `showTurn`).
+
+The presenter's key steps: Skip the walkthrough, then Start assessment. The played session (`?demo`) starts the assessment by itself at the end of the walkthrough.
+
+Checked headless at 1440 by 900 (scratchpad `v189.cjs`): "Continue" on the set-up; stop 1 of 13 with no timer; she goes on to stop 2 and waits; "Got it" to 3; Next twice to 5 and Previous to 4, each with its own part of the brief in focus and its own line; Skip to the end with Replay and Start assessment, her ring on the button, the workspace read only and no timer; Replay back to stop 1 with the chat out; Skip and Start, then the timer at 00:00:01 and the recording mark. Not checked: the played session, the other order of the walkthrough (`?walk=big`), a narrow window (the controls and the picture share the bar), dark mode.
+
 ## The orb is as it was before the reference (v188)
 
 Aswin: "go back as it was before i shared the link" (the link to Outpace's avatars, v185). The mesh orb of v185 and v187 is taken out, and the orb is the one of v180 again: the Interview Rooms AI-Orb drawn once in the page, pink and blue, with its light moving round it while Ivy speaks, the same in blue while the candidate speaks, and still when nobody talks (`src/Ivy.tsx` and `src/index.css` are as at v184). The change that came after the link and is not about the orb, recording starting after the walkthrough (v186), stays.
