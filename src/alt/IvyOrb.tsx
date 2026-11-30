@@ -15,8 +15,11 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
   done: { deepColor: '#86efac', upperColor: '#bbf7d0', lowerColor: '#fef08a', highlightColor: '#f0fdf4', launchColor: '#86efac', spinnerColor: '#bbf7d0' },
 }
 
-export function IvyOrb({ turn, speaking, size }: { turn: OrbTurn; speaking: boolean; size: number }) {
-  const mic = useMicLevel(turn === 'you')
+// `level`: the candidate's level from elsewhere (the set-up has its own microphone check, v221), instead of opening
+// the microphone here.
+export function IvyOrb({ turn, speaking, size, level }: { turn: OrbTurn; speaking: boolean; size: number; level?: number }) {
+  const own = useMicLevel(turn === 'you' && level === undefined)
+  const mic = level ?? own
   const voice = useVoiceLevel(turn === 'ivy' && speaking)
   const signal: OrbSignal = turn === 'ivy' ? { state: speaking ? 'speaking' : 'thinking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
   return (

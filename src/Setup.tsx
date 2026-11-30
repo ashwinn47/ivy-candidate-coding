@@ -11,6 +11,7 @@ import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
 import { CHAT_MAX } from './Chat'
+import { IvyOrb } from './alt/IvyOrb'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -152,7 +153,10 @@ function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
   )
 }
 
-export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
+// `orb`: the conversation version's look (v221), as its room: a white page, a title, Ivy's orb (orange while she
+// speaks, blue on the candidate's turn and moving with the microphone in its check, green when all is set) and
+// her line under it in large type; the checks' controls under that, centred. No name row, no level bars.
+export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock, orb = false }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void; orb?: boolean }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
   // change is made, and what comes next fades in. Everything else (a device answering, a setting opening) is at once.
@@ -491,7 +495,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   )
   // The three checks: done, in hand, to come. They are not shown before the first check starts.
   const checks = idx >= 0 && (
-    <ol data-setup-steps className="flex flex-wrap items-center gap-x-5 gap-y-2 t-p3">
+    <ol data-setup-steps className={`flex flex-wrap items-center gap-x-5 gap-y-2 t-p3 ${orb ? 'justify-center' : ''}`}>
       {(['Sound', 'Microphone', 'Camera'] as const).map((name, i) => (
         <li key={name} data-state={i < idx ? 'done' : i === idx ? 'now' : 'todo'} className={`flex items-center gap-1.5 ${i === idx ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`}>
           {/* Done is a green tick, to come is an empty ring, and the one in hand is a yellow dot: a dot, not a
@@ -645,7 +649,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, ...(call ? { 'data-call': call.ivy } : {}) }
 
   return (
-    <div ref={rootRef} {...root} className="absolute inset-0 z-40 flex flex-col overflow-auto bg-[var(--tsr-bg-muted)]">
+    <div ref={rootRef} {...root} className={`absolute inset-0 z-40 flex flex-col overflow-auto ${orb ? 'bg-[var(--tsr-bg-surface)]' : 'bg-[var(--tsr-bg-muted)]'}`}>
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
       {/* The session's top bar, the one the workspace has. It comes when the camera check is done: the picture
@@ -677,12 +681,24 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
-      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]">
+      <div className={orb ? 'relative mx-auto flex w-full max-w-[960px] shrink-0 grow flex-col items-center px-5 pb-8 pt-[max(5.5rem,10vh)] text-center' : 'relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]'}>
         {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
-        <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
-          {META.role} assessment · {COMPANY}
-        </p>
-        <div className="mb-4">{head}</div>
+        {!orb && (
+          <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
+            {META.role} assessment · {COMPANY}
+          </p>
+        )}
+        {orb ? (
+          <>
+            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
+            {/* Smaller while the camera's picture is up, so the picture and the buttons under it fit. */}
+            <div data-setup-orb className="flex shrink-0 items-center justify-center py-4">
+              <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={camUp && !docked ? 140 : Math.round(Math.min(320, window.innerHeight * 0.34))} />
+            </div>
+          </>
+        ) : (
+          <div className="mb-4">{head}</div>
+        )}
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}
         {call ? (
           // On the call her lines are of different lengths: room for four is kept, so what is under them stays
@@ -691,10 +707,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             {call.ivy === 'speaking' && call.full ? <Spoken text={call.full} upto={call.line.length} /> : call.line}
           </p>
         ) : (
-          <p data-setup-line className={`setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
+          <p data-setup-line className={`${orb ? 't-n1 min-h-[90px] max-w-[900px] text-[var(--tsr-text-tertiary)]' : 'setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem]'} ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
-        <div data-setup-body className={`mt-6 flex flex-col gap-4 ${turn}`}>
+        <div data-setup-body className={`mt-6 flex flex-col gap-4 ${orb ? 'w-full max-w-[520px] items-center' : ''} ${turn}`}>
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
           {at.step === 'sound' && at.sound === 'help' && speakerField}
           {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
@@ -702,7 +718,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           {micUp && (
             <>
               {at.mic === 'quiet' && micField}
-              {level}
+              {!orb && level}
             </>
           )}
           {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}

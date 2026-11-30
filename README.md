@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The conversation version's set-up in the orb style (v221)
+
+Aswin: "use the orb style ui for setup as well". `Setup` takes `orb`, and the conversation version uses it (coding, the whiteboard and the spreadsheet keep their set-up). As in its room: a white page, a title in H1 ("Let's get you ready for your interview", then "All set! Let's begin"), the orb-ui orb (orange while Ivy speaks, blue on the candidate's turn, green when all is set) and her line under it in N1, text tertiary. The orb moves with the set-up's own microphone check (`IvyOrb` takes `level`, so it does not open the microphone itself before it is allowed), and takes the place of the level bars; it shrinks while the camera's picture is up. The buttons, the device fields, the help and the row of checks are as before, centred. No name row.
+
+Checked headless (scratchpad `v221-setup.cjs`): every step in the new look (welcome, sound, microphone asked, listening, heard, camera asked, picture, ready) and Continue into the room. Not checked: dark mode, a phone, the blocked and not-found states on screen.
+
 ## No corner shapes in the conversation room (v220)
 
 Aswin: "remove assets from corners in conversation only screen". The Figma ornaments are gone from the conversation room; the stage is plain white with the title, the orb and the line.
