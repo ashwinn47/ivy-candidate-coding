@@ -515,13 +515,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
   const picture = (
-    <div ref={tile} data-setup-tile={where === 'large' ? 'large' : where === 'bar' ? 'docked' : 'corner'} data-look={at.step === 'camera' ? at.look : undefined} className={where === 'bar' ? 'flex' : where === 'corner' ? 'w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(220px,calc(134vh-580px)))]'}`}>
+    <div ref={tile} data-setup-tile={where === 'large' ? 'large' : where === 'bar' ? 'docked' : 'corner'} data-look={at.step === 'camera' ? at.look : undefined} className={where === 'bar' ? 'flex' : where === 'corner' ? 'w-full' : orb ? 'relative aspect-[16/10] h-full max-h-[325px] max-w-full' : `relative w-full ${call ? 'max-w-[min(360px,38vh)]' : 'max-w-[min(520px,max(200px,calc(134vh-580px)))]'}`}>
       {/* In the top bar it is the small picture (64 by 36), with no name on it; in the column it is the large
           one; in the corner it is the S tile. */}
       <VideoTile
         on={!!pic}
         {...(where === 'bar' ? { avatar: <Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" /> } : { name: CANDIDATE.name, initials: CANDIDATE.initials, avatarPx: 64, ...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {}) })}
-        className={where === 'bar' ? 'h-9 w-16 rounded-md!' : where === 'corner' ? 'aspect-[284/172] w-full' : 'aspect-[16/10] w-full'}
+        className={where === 'bar' ? 'h-9 w-16 rounded-md!' : where === 'corner' ? 'aspect-[284/172] w-full' : orb ? 'h-full w-full' : 'aspect-[16/10] w-full'}
         data-setup-picture=""
       >
         <video ref={video} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback className="h-full w-full object-cover [transform:scaleX(-1)]" />
@@ -649,7 +649,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, ...(call ? { 'data-call': call.ivy } : {}) }
 
   return (
-    <div ref={rootRef} {...root} className={`absolute inset-0 z-40 flex flex-col overflow-auto ${orb ? 'bg-[var(--tsr-bg-surface)]' : 'bg-[var(--tsr-bg-muted)]'}`}>
+    <div ref={rootRef} {...root} className={`absolute inset-0 z-40 flex flex-col ${orb ? 'overflow-hidden bg-[var(--tsr-bg-surface)]' : 'overflow-auto bg-[var(--tsr-bg-muted)]'}`}>
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
       {/* The session's top bar, the one the workspace has. It comes when the camera check is done: the picture
@@ -681,7 +681,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
-      <div className={orb ? 'relative mx-auto flex w-full max-w-[960px] shrink-0 grow flex-col items-center px-5 pb-8 pt-[max(5.5rem,10vh)] text-center' : 'relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]'}>
+      {/* In the orb look everything fits the window, with no scrolling (v222): the column is the window's height
+          under the bar, and the camera's picture takes the height that is left. */}
+      <div className={orb ? 'relative mx-auto flex min-h-0 w-full max-w-[960px] flex-1 flex-col items-center px-5 pb-[clamp(0.5rem,2vh,1rem)] pt-[calc(4rem+clamp(0.5rem,3vh,2rem))] text-center' : 'relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]'}>
         {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
         {!orb && (
           <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
@@ -692,8 +694,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           <>
             <h1 className="t-h1 text-[var(--tsr-text-primary)]">{at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
             {/* Smaller while the camera's picture is up, so the picture and the buttons under it fit. */}
-            <div data-setup-orb className="flex shrink-0 items-center justify-center py-4">
-              <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={camUp && !docked ? 140 : Math.round(Math.min(320, window.innerHeight * 0.34))} />
+            <div data-setup-orb className="flex shrink-0 items-center justify-center py-[clamp(0.25rem,2vh,1rem)]">
+              <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={camUp && !docked ? Math.round(Math.max(64, Math.min(140, window.innerHeight * 0.12))) : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
             </div>
           </>
         ) : (
@@ -710,7 +712,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           <p data-setup-line className={`${orb ? 't-n1 min-h-[90px] max-w-[900px] text-[var(--tsr-text-tertiary)]' : 'setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem]'} ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
-        <div data-setup-body className={`mt-6 flex flex-col gap-4 ${orb ? 'w-full max-w-[520px] items-center' : ''} ${turn}`}>
+        <div data-setup-body className={`flex flex-col ${orb ? 'mt-[clamp(0.5rem,2.5vh,1.5rem)] min-h-0 w-full max-w-[520px] flex-1 items-center gap-[clamp(0.5rem,2vh,1rem)]' : 'mt-6 gap-4'} ${turn}`}>
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
           {at.step === 'sound' && at.sound === 'help' && speakerField}
           {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
@@ -722,7 +724,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             </>
           )}
           {at.step === 'camera' && at.cam === 'blocked' && <PermissionHelp device="camera" browser={browser} />}
-          {camUp && !docked && picture}
+          {camUp && !docked && (orb ? <div className="flex min-h-0 w-full flex-1 justify-center">{picture}</div> : picture)}
           {camUp && at.step === 'camera' && pickCam && camField}
           {call ? (
             <>
@@ -740,7 +742,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
-        <div className={call ? 'mt-4' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
+        <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-[clamp(0.5rem,2vh,1rem)]' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom

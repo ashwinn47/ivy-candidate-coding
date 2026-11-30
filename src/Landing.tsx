@@ -121,8 +121,8 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               same words over the picture's whole height was tried first and he did not like it ("nope, not
               good"). The two empty parts over and under the words are equal, and Help is at the foot of the
               lower one, so the words stay level with the picture. */}
-          <section className="flex flex-1 basis-1/2 flex-col border-l border-[var(--tsr-border-subtle)] py-6 pr-12 pl-[clamp(3rem,6cqw,6rem)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
-            <div aria-hidden className="min-h-14 flex-1 @max-[819px]:hidden" />
+          <section className="flex flex-1 basis-1/2 flex-col border-l border-[var(--tsr-border-subtle)] py-6 [@media(max-height:640px)]:py-3 pr-12 pl-[clamp(3rem,6cqw,6rem)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
+            <div aria-hidden className="min-h-14 flex-1 [@media(max-height:640px)]:min-h-2 @max-[819px]:hidden" />
             <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
@@ -162,21 +162,22 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   </div>
                 </>
               ) : view === 'biometric' ? (
-                <div data-landing-consent className="flex flex-col gap-4">
+                // On a short window (under 640 high) the consent is tighter, so it fits with no scrolling (v222).
+                <div data-landing-consent className="flex flex-col gap-4 [@media(max-height:640px)]:gap-2">
                   <h1 className="t-h3 text-[var(--tsr-text-primary)]">Terms of Service & Consent</h1>
-                  <div className="flex flex-col gap-4 rounded-lg border border-[var(--tsr-border-subtle)] p-6 @max-[819px]:p-4">
+                  <div className="flex flex-col gap-4 rounded-lg border border-[var(--tsr-border-subtle)] p-6 [@media(max-height:640px)]:gap-2 [@media(max-height:640px)]:p-4 @max-[819px]:p-4">
                     <h2 className="t-h5 text-[var(--tsr-text-primary)]">What we collect</h2>
-                    <div className="flex flex-col gap-2 rounded-lg bg-[var(--tsr-bg-muted)] p-4">
+                    <div className="flex flex-col gap-2 rounded-lg bg-[var(--tsr-bg-muted)] p-4 [@media(max-height:640px)]:gap-1 [@media(max-height:640px)]:px-4 [@media(max-height:640px)]:py-3">
                       <h3 className="t-h5 text-[var(--tsr-interactive-link)]">From your session</h3>
-                      <ul data-landing-captures className="flex flex-col gap-2">
+                      <ul data-landing-captures className="flex flex-col gap-2 [@media(max-height:640px)]:gap-1">
                         {INVITE.captures.map((c, i) => (
                           <li key={c} className="flex items-start gap-2.5 t-p1 text-[var(--tsr-text-primary)]">
-                            <Fa name={(['o-video-camera', 'o-microphone', 'o-computer-desktop'] as FaName[])[i] ?? 'o-eye'} size={16} className="mt-1 shrink-0" />
+                            <Fa name={(['o-video-camera', 'o-microphone', 'o-computer-desktop'] as FaName[])[i] ?? 'o-eye'} size={16} className="mt-1 shrink-0 [@media(max-height:640px)]:mt-0.5" />
                             {c}
                           </li>
                         ))}
                       </ul>
-                      <p className="t-p1 text-[var(--tsr-text-primary)]">
+                      <p data-consent-note className="t-p1 text-[var(--tsr-text-primary)]">
                         They are recorded for the {COMPANY} hiring team. To learn more about the data we collect, {link('Privacy Policy', 'click here')}.
                       </p>
                     </div>
@@ -214,7 +215,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             </div>
             {/* Help is at the foot of the half, under everything, in line with the words (Aswin: "move this to the
                 bottom"). */}
-            <div className="flex min-h-14 flex-1 flex-col justify-end @max-[819px]:min-h-0 @max-[819px]:pt-6">
+            <div className="flex min-h-14 flex-1 flex-col justify-end [@media(max-height:640px)]:min-h-6 @max-[819px]:min-h-0 @max-[819px]:pt-6">
               {!closed && (
                 <p data-landing-help className="t-p3 text-[var(--tsr-text-subtle)]">
                   Help: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>

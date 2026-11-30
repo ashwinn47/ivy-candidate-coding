@@ -180,3 +180,10 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 @keyframes leave-in { from { max-width: 0; opacity: 0; margin-left: -12px; } to { max-width: 160px; opacity: 1; margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .leave-in { animation: none; } }
 
+/* The consent step on a short window (under 640 high): its list and note in Tessera's P2 instead of P1, so the
+   step fits with no scrolling (v222). */
+@media (max-height: 640px) {
+  [data-landing-captures] li,
+  [data-consent-note] { font-size: 0.875rem; line-height: 1.25rem; }
+}
+

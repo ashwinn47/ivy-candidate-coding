@@ -89,10 +89,12 @@ export function ConversationSession() {
     setOver(true)
   }
 
-  // The orb's box: the Figma frame's 500, smaller on a short window.
-  const [orbPx, setOrbPx] = useState(() => Math.round(Math.min(500, window.innerHeight * 0.46)))
+  // The orb's box: the Figma frame's 500, smaller on a short window so the room never scrolls (v222): what is
+  // not the orb (the bars, the title, two lines, Finish and the gaps) takes about 420.
+  const fitOrb = () => Math.round(Math.max(120, Math.min(500, window.innerHeight - 420)))
+  const [orbPx, setOrbPx] = useState(fitOrb)
   useEffect(() => {
-    const fit = () => setOrbPx(Math.round(Math.min(500, window.innerHeight * 0.46)))
+    const fit = () => setOrbPx(fitOrb())
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [])
@@ -113,13 +115,13 @@ export function ConversationSession() {
         const orb = over && !ivy.saying ? 'done' : ivy.saying || !ivy.hearing ? 'ivy' : 'you'
         const line = ivy.voice ? <span className="caret">{ivy.voice}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
         return (
-          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[var(--tsr-bg-surface)] px-10 py-8">
-            <div className="relative flex w-full max-w-[960px] flex-col items-center gap-6 text-center">
+          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[var(--tsr-bg-surface)] px-10 py-[clamp(0.5rem,3vh,2rem)]">
+            <div className="relative flex w-full max-w-[960px] flex-col items-center gap-[clamp(0.5rem,2.5vh,1.5rem)] text-center">
               <h1 data-conv-title className="t-h1 text-[var(--tsr-text-primary)]">
                 {title}
               </h1>
-              <div className="flex w-full flex-col items-center p-6">
-                <div data-conv-orb className="flex size-[min(500px,46vh)] shrink-0 items-center justify-center">
+              <div className="flex w-full flex-col items-center px-6 py-[clamp(0.25rem,2vh,1.5rem)]">
+                <div data-conv-orb className="flex shrink-0 items-center justify-center" style={{ width: orbPx, height: orbPx }}>
                   <IvyOrb turn={orb} speaking={!!ivy.saying} size={orbPx} />
                 </div>
                 <p data-conv-line aria-live="polite" className="t-n1 min-h-[45px] max-w-[900px] text-[var(--tsr-text-tertiary)]">

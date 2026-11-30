@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No scrolling in the conversation flow (v222)
+
+Aswin, with a screenshot of the conversation set-up's camera step running past the bottom of a short window: "i dont want scroll in any screen". Checked on every screen of the conversation flow at his window (about 1000 by 548) and at 1440 by 790; nothing scrolls now.
+
+- **Set-up, orb look.** The page no longer scrolls: the column is the window's height under the bar, gaps shrink on a short window, the orb is sized from the window's height (96 to 320), and the camera's picture takes the height that is left (16:10, up to 325 high).
+- **The conversation room.** The orb's box is the window's height less about 420 (120 to 500), and the gaps shrink, so the title, the orb, two lines and Finish always fit.
+- **The consent step** on a window under 640 high: tighter padding and gaps, and its list and note in Tessera's P2 values instead of P1 (a small rule in `index.css`, as `t-p1` and `t-p2` are plain classes).
+- **The other versions' set-up**: the camera's picture may go down to 200 wide, so its step no longer runs 4 past the window.
+
+Checked headless (scratchpad `v222-scroll.cjs <kind> <w> <h>`, which looks for any element that scrolls and any button cut off): the conversation flow from the landing page to feedback at 1000 by 548 and 1440 by 790, clean. Still scrolling, by nature, in the other versions at 1000 by 548: the chat's history (whiteboard, spreadsheet) and the spreadsheet's grid sideways. The coding version's screens were not run through this check.
+
 ## The conversation version's set-up in the orb style (v221)
 
 Aswin: "use the orb style ui for setup as well". `Setup` takes `orb`, and the conversation version uses it (coding, the whiteboard and the spreadsheet keep their set-up). As in its room: a white page, a title in H1 ("Let's get you ready for your interview", then "All set! Let's begin"), the orb-ui orb (orange while Ivy speaks, blue on the candidate's turn, green when all is set) and her line under it in N1, text tertiary. The orb moves with the set-up's own microphone check (`IvyOrb` takes `level`, so it does not open the microphone itself before it is allowed), and takes the place of the level bars; it shrinks while the camera's picture is up. The buttons, the device fields, the help and the row of checks are as before, centred. No name row.
