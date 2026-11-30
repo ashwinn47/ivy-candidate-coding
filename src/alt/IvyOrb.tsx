@@ -7,6 +7,7 @@ import { Orb, type OrbSignal } from 'orb-ui'
 // While she speaks it moves with her voice; while she listens, with the candidate's microphone. `size` is the
 // Figma orb's box (500); the sphere is about three quarters of it, as there (cloud's own default is half).
 export type OrbTurn = 'ivy' | 'you' | 'done'
+const BASE = 500
 
 // The Figma gradients, as orb-ui's cloud colours (deep, the two halves, the light on top).
 const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerColor: string; highlightColor: string; launchColor: string; spinnerColor: string }> = {
@@ -24,14 +25,21 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
   const mic = Math.max(level ?? own, nodding)
   const voice = useVoiceLevel(turn === 'ivy' && speaking)
   const signal: OrbSignal = turn === 'ivy' ? { state: speaking ? 'speaking' : 'thinking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
+  // Drawn once at 500 and scaled to `size`: orb-ui's cloud draws its sphere at the size it starts with and does
+  // not redraw when the size changes (v226: the set-up's orb stayed large in its small place beside the line).
+  // Scaled, a new size is only a transform (the set-up plays the move itself).
   return (
-    <Orb
-      signal={signal}
-      size={size}
-      interactive={false}
-      aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
-      theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 0.66 } }}
-    />
+    <span className="relative block shrink-0" style={{ width: size, height: size }}>
+      <span className="absolute left-0 top-0 origin-top-left" style={{ width: BASE, height: BASE, transform: `scale(${size / BASE})` }}>
+        <Orb
+          signal={signal}
+          size={BASE}
+          interactive={false}
+          aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
+          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 0.66 } }}
+        />
+      </span>
+    </span>
   )
 }
 

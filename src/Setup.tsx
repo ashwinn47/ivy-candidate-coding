@@ -731,10 +731,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
                 <span ref={orbEl} className="flex">
-                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? 80 : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
+                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? 104 : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
                 </span>
               </div>
-              <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-20 flex-1 items-center' : 'w-full max-w-[900px]'}`}>
+              <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-[104px] flex-1 items-center' : 'w-full max-w-[900px]'}`}>
                 <TwoLines data-setup-line lh={busy ? 36 : 45} className={`${busy ? 't-n2 w-full' : 't-n1'} text-[var(--tsr-text-tertiary)] ${turn}`}>
                   {speaking ? <Spoken text={line} upto={shown.length} /> : line}
                 </TwoLines>

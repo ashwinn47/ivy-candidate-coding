@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb keeps its size when it moves beside the line (v226)
+
+Aswin, with a screenshot of the camera-blocked step, the orb drawn large over the title and the browser help: "what is this". orb-ui's cloud draws its sphere at the size it starts with and does not redraw it when the size changes; the place beside the line was 80, but the sphere in it stayed at the size of the step before (187 on his window), spilling over everything, and stayed so. `IvyOrb` now draws it once at 500 and scales it to the size asked, so any size change (the set-up's move, a window resize in the room) is a transform; the set-up's move plays as before. The orb beside the line is 104 (80 read small next to the text); everything still fits at 1000 by 548.
+
+Checked headless (scratchpad `v226-camblock.cjs`: microphone allowed, camera refused; frames 30 ms to 3 s after the change): the orb's box and its drawing are the same size from 200 ms on, beside the line. At 1000 by 548 the blocked microphone (help to 421, Try again to 468, checks at 519) and the camera's picture (to 497) fit; the orb's places are unchanged (`v224-still.cjs`).
+
 ## Ivy reacts to answers in the conversation version (v225)
 
 Aswin: "make the conversation only interview more interactive". Asked, he chose two of four ways: Ivy reacts to answers, and live answer feedback.
