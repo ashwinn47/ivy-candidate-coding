@@ -433,16 +433,22 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // A line can be cut short by another one starting (the candidate moves on in the walkthrough): the line that
   // was cut still goes into the thread, but only the line now being said may clear what is on screen.
   const sayTurn = useRef(0)
+  // The line she is saying now, and whether it is in the thread already. A question that cuts her line short
+  // puts the line in the thread first, so it stays over the question and does not turn up under it.
+  const inFlight = useRef<{ text: string; kept: boolean } | null>(null)
   const sayNow = useCallback(async (text: string) => {
     if (!alive.current || skip.current) return
     const mine = ++sayTurn.current
+    const line = { text, kept: false }
+    inFlight.current = line
     setIvy('speaking')
     setCaption('')
     setSaying(text)
     await speak(text, (upto) => mine === sayTurn.current && setCaption(text.slice(0, upto)))
+    if (inFlight.current === line) inFlight.current = null
     if (!alive.current) return
     // Stopped from the composer: the line is kept whole, and the thread says under it that it was stopped.
-    if (!skip.current) add('ivy', text, stoppedByHand.current ? 'stopped' : undefined)
+    if (!skip.current && !line.kept) add('ivy', text, stoppedByHand.current ? 'stopped' : undefined)
     stoppedByHand.current = false
     if (mine !== sayTurn.current) return
     setCaption('')
@@ -997,7 +1003,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setStarted(true)
     track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: !walkDone, at_stop: Math.min(walkAt + 1, walkStops.length), walk: walkRef.current })
     lastActivity.current = Date.now()
-    window.setTimeout(() => alive.current && void sayNow(WALK_BEGUN), 60)
+    window.setTimeout(() => {
+      if (!alive.current) return
+      const said = sayNow(WALK_BEGUN)
+      const mine = sayTurn.current
+      // With the announcement said she is quiet, and takes anything that was signalled while she spoke. (She
+      // used to stay "speaking" here, so a question asked next waited for her next scripted line.)
+      void said.then(() => alive.current && mine === sayTurn.current && !asideRun.current && (setIvy('quiet'), nudgeRef.current()))
+    }, 60)
   }
   // To another stop: she stops what she is saying, and stops waiting for the part in hand to be read.
   const walkTo = (to: number, how: 'next' | 'back') => {
@@ -1198,8 +1211,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   where.current = { phase, started }
   const [settings, setSettings] = useState(false)
   const doAsides = async () => {
-    // Ivy may be waiting on a scripted answer; she goes back to listening after the aside.
-    const wasListening = ivyRef.current === 'listening' && !!listenResolve.current
     if (camAsk.current && !camOnRef.current) {
       camAsk.current = false
       setCamHold(true)
@@ -1222,11 +1233,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         })
         if (sel) (setPointSel(sel), setIvyAt({ sel, ms: 650, edge: true }))
         await sayNow(next.say)
-        if (sel) (await wait(600), setPointSel(null))
+        // The ring stays a moment after she has said where, unless another question is waiting.
+        if (sel) (pathSay.current.length || (await wait(600)), setPointSel(null))
       }
     }
     answering.current = false
-    if (alive.current) (setOwed(false), setIvy(wasListening ? 'listening' : 'quiet'))
+    // Ivy may be waiting on a scripted answer (from before the aside, or from a line the aside cut short): she
+    // goes back to listening after it.
+    if (alive.current) (setOwed(false), setIvy(listenResolve.current ? 'listening' : 'quiet'))
   }
   runAsides.current = () => {
     const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || pathSay.current.length > 0
@@ -1389,6 +1403,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ask(text, 'typed')
   }
   const ask = (text: string, how: 'typed' | 'voice') => {
+    // She answers at once (see below), so a line she is in the middle of is cut here: it goes into the thread
+    // whole now, over the question.
+    const cuts = joined && where.current.phase !== 'done'
+    const line = inFlight.current
+    if (cuts && line && !line.kept && !skip.current) ((line.kept = true), add('ivy', line.text), setCaption(''))
     add('you', text)
     const a = ivyAnswer(text)
     // What was asked is not sent, only what kind of answer it got and whether a help page opened for it.
@@ -1397,7 +1416,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Where something is: she points at it while she says it (in the workspace; there is nothing to point at before).
     pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
     setOwed(true)
-    nudge()
+    // Asked something, she answers at once, whatever she was doing (Aswin: "respond quickly when asked
+    // anything"). A line she is in the middle of stops there (it is in the thread whole) and the answer comes
+    // in its place; her script goes on after the answer. An answer she is giving to an earlier question is cut
+    // the same way, and the new one follows it.
+    if (cuts) (stopSpeaking(), void runAsides.current())
+    else nudge()
   }
   askRef.current = ask
   offPathRef.current = offPath

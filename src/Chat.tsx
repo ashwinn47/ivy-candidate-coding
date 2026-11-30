@@ -234,7 +234,20 @@ function findFile(q: string): { say: string; point: string[] } | null {
     if (OWN_WORDS.has(f.name)) continue
     const base = f.name.split('/').pop()!
     const stem = base.replace(/\.[^.]+$/, '').toLowerCase()
-    if (!q.includes(base.toLowerCase()) && !(stem.length >= 4 && new RegExp(`\\b${stem}\\b`).test(q))) continue
+    // Said or typed loosely, the way a name is spoken: "the book js file" is books.js, "search bar jsx" is
+    // SearchBar.jsx, "app dot test dot jsx" is App.test.jsx. The name's words, with or without its last s, and
+    // then its ending or the word "file", so that "a book" alone is not taken for books.js.
+    const ext = base.split('.').pop()!.toLowerCase()
+    const spoken = base
+      .replace(/\.[^.]+$/, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .toLowerCase()
+      .replace(/s$/, '')
+      .split(/[ .]/)
+      .map((w) => w.replace(/[^a-z0-9]/g, ''))
+      .join('(?:\\s*(?:\\.|dot)\\s*|\\s*)')
+    const loose = new RegExp(`\\b${spoken}s?(?:\\s*(?:\\.|dot)?\\s*${ext}\\b|\\s+file\\b)`).test(q)
+    if (!q.includes(base.toLowerCase()) && !(stem.length >= 4 && new RegExp(`\\b${stem}\\b`).test(q)) && !loose) continue
     const row = `[data-spot="file:${f.name}"]`
     if (onScreen(row)) return { say: `${base} is here, in the files.`, point: [row] }
     const parts = f.name.split('/').slice(0, -1)

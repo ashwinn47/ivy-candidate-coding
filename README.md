@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy answers at once when asked (v199)
+
+Aswin, with a picture of the chat (his question "where is the book js file" under Ivy's start announcement, and only the three dots after it): "respond quickly when asked anything". Two things were making her slow, and one thing was making her answer vague.
+
+- After the start announcement Ivy stayed in her "speaking" state though she had finished, and a question only gets an answer at once when she is not speaking. So the question waited for her next scripted line, which could be minutes away. She now goes quiet when the announcement is said.
+- A question asked while she really is speaking used to wait for the end of her line. Now it cuts the line: the line goes into the chat whole, over the question, and the answer starts. A second question cuts the answer to the first the same way. Her script goes on after the answer.
+- "the book js file" was not matched to `books.js`, so she pointed at the whole files pane. A file is now found from its name as it is spoken: the name's words with or without the last s, then its ending or the word "file" ("book js", "search bar jsx", "app dot test dot jsx", "styles file").
+
+Checked headless (scratchpad `v199.cjs`): asked during the announcement, after she had gone quiet, and twice in a row; each time the first words of the answer were in the chat in under a tenth of a second, the chat kept the order said, books.js was ringed, and she was quiet at the end. Not checked: with the real voice. With it the wait for the clip of the answer (the three dots) is still there, about a second, and this change does not shorten that.
+
 ## No Start assessment button: Ivy announces the start (v198)
 
 Aswin: "no need for start assessment button. Let ivy announce the assessment begins now and the timer and recording starts. User can click next till the point where ivy announces". The walkthrough's widget is Previous and Next only. After the last stop (said to its end, or passed with Next) the assessment starts by itself: Ivy says "That is the workspace. The assessment begins now. The timer and the recording have started. I will check in after each step.", and with her line the timer, the recording mark and Leave come on and the widget goes. Start assessment, Replay walkthrough and the line asking to press the button are gone. This reverses the v189 choice that nothing starts by itself, and with it the candidate can no longer skip the walkthrough in one press or play it again (Previous still goes back while it is on). The presenter's `n` still skips it.
