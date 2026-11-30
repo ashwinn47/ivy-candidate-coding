@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The spreadsheet version (v214)
+
+The third version of the v212 prompt ("Excel session ... with ivy voice"; asked, Aswin chose a spreadsheet without Excalidraw), "Data analyst spreadsheet assessment", 40 minutes (`src/alt/Spreadsheet.tsx`, `src/alt/formula.ts`). The shared shell of v212 round a small sheet of a bookshop chain's sales: six stores (Bengaluru, Chennai, Delhi, Kochi, Mumbai, Pune), January to March.
+
+- **The sheet.** Columns A to G, rows 1 to 12, column letters and row numbers on a grey edge (the selected cell's highlighted), the data in grey cells that cannot be changed, white cells to work in. A formula bar over it with the cell's name and what was typed in it. A click selects a cell; typing or a double click edits it in place; editing in the formula bar shows the text in the cell; Enter keeps it and goes down, Tab goes right, Escape lets it go, the arrows move, Delete empties it. Numbers are right aligned, with thousands separators.
+- **Formulas** (`formula.ts`): numbers, cell references, ranges, + - * / and brackets, a trailing %, and SUM, AVERAGE (or AVG), MIN, MAX, COUNT and ROUND. An empty cell counts as 0; #ERROR, #DIV/0 and #CYCLE show in the error colour.
+- **The tasks**, on the left as on the whiteboard: totals by store (E2 to E7), totals by month and the quarter (B8 to E8), growth from January to March (F2 to F7; a fraction like 0.21 or a percentage like 21.43 are both right). "Check my work", or saying "I'm done", has Ivy check the task's cells: the wrong ones are marked in the error surface colour and named ("Not quite yet: E6 and E7 do not add up."); right, she says so, and notes when numbers were typed in instead of worked out with a formula. After a second try she moves on. A last spoken question: which store would you look into first, and why. Then Finish.
+- **Questions she answers here**: formulas and sums, percentages and growth, typing numbers in, the grey cells, which task; plus the shared ones. What is said while working is kept in the chat with no reply, as on the whiteboard.
+- **Presenter.** Next while the candidate works fills the task's cells with formulas and checks them.
+
+Checked headless (scratchpad `v212.cjs` with `v212-spreadsheet.cjs`): title and 40 minutes on the landing page; typing into a grey cell changes nothing; formulas and numbers typed by the keyboard (E2 shows 13,950 from =SUM(B2:D2)); Check with E6 wrong and E7 empty marks and names both; fixed through the formula bar and "I'm done" said aloud, she says it is right and notes the typed numbers; the presenter's Next completes tasks 2 and 3 (E8 77,700, B8 24,300, F2 0.21) and the last question; all three tasks ticked and Finish shown. The formulas were also run on their own (sums, ranges, %, ROUND, MIN and MAX, a cycle, a division by zero, a broken formula). Not checked: dark mode, a real microphone, the presenter's switch between versions by clicking.
+
 ## The whiteboard version, in Excalidraw (v213)
 
 The second version of the v212 prompt ("whiteboard session with excalidraw with ivy voice"), "Front-end developer whiteboard round", 45 minutes (`src/alt/Whiteboard.tsx`, `src/alt/Board.tsx`). The shared shell of v212 round an Excalidraw board (`@excalidraw/excalidraw` 0.18.1, the version Aswin's other projects use; its menu without open, save, export and background colour, no image tool).
