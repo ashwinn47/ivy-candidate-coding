@@ -197,10 +197,20 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   </div>
                 </>
               )}
-              <p className="t-p3 mt-10 text-[var(--tsr-text-subtle)] @max-[819px]:mt-6">
-                {closed ? 'For a new invitation' : 'Help'}: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
-              </p>
+              {/* On a closed invitation, who to write to is the one thing left to do, so it stays under the words. */}
+              {closed && (
+                <p data-landing-help className="t-p3 mt-10 text-[var(--tsr-text-subtle)] @max-[819px]:mt-6">
+                  For a new invitation: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
+                </p>
+              )}
             </div>
+            {/* Help is at the foot of the half, under everything, in line with the words (Aswin: "move this to the
+                bottom"). */}
+            {!closed && (
+              <p data-landing-help className={`t-p3 mx-auto mt-auto w-full pt-10 text-[var(--tsr-text-subtle)] @max-[819px]:mx-0 @max-[819px]:pt-6 ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'}`}>
+                Help: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
+              </p>
+            )}
           </section>
         </div>
       </div>

@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Help is at the foot of the landing page (v205)
+
+Aswin, with a picture of the "Help: hiring@northwind.example" line: "move this to the bottom". The Help line is no longer under Start; it sits at the foot of the words' half, 40 from the bottom of the window, in line with the words. The same on the consent page. On a window too short for the page it comes last, after everything else, when scrolled to. On a closed invitation the line ("For a new invitation: ...") stays under the words, since writing in is the one thing left to do there (my choice).
+
+Checked headless (scratchpad `v205.cjs`) at 1440 by 790, 1280 by 640 and 390 by 800, on the first page and the consent page: Help in line with the title, 40 from the foot where the page fits, last on the page where it scrolls. Not checked: the closed-invitation page by eye, dark mode.
+
 ## The landing words start near the top of their half (v204)
 
 Aswin, with a picture of the empty band between the top bar and the title: "too much space here". The words on the landing page are no longer in the middle of their half; they start `max(5rem, 12vh)` under the bar (95 on a 790 high window, where the gap was 178). The picture stays in the middle of its half, and the phone layout is as it was. The space this takes from over the title is now under Help, at the foot of the page.
