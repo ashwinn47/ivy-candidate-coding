@@ -81,6 +81,10 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
 .setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 @media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }
+/* The landing page's title. On a wide window it is a size over the largest heading (40 on 48), so the words
+   beside the picture fill more of the picture's height; on a phone it is the set-up's line. */
+.landing-title { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+@media (min-width: 820px) { .landing-title { font-size: 2.5rem; line-height: 3rem; letter-spacing: -0.01em; } }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }
 

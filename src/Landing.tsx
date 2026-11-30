@@ -106,17 +106,24 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
   return (
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
-        <div className="flex min-h-full @max-[819px]:flex-col">
-          {/* The picture. It stays where it is from one page to the next. It grows with its half of the page (as
-              wide as the half and as high as the window allow, up to 600), so the half is not mostly empty. */}
+        {/* --pic is the side of the picture: as wide as its half and as high as the window allow, up to 600. The
+            words beside it are given the same height (see below), so it is worked out here for both. */}
+        <div className="flex min-h-full [--pic:min(600px,calc(100dvh-14rem),calc(50cqw-4rem))] @max-[819px]:flex-col">
+          {/* The picture. It stays where it is from one page to the next, in the middle of its half. */}
           <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:py-4">
-            <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[min(600px,calc(100dvh-11rem))] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
+            <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[var(--pic)] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
           </section>
-          {/* The words start near the top of their half, not in its middle: in the middle there was a wide empty
-              band between the bar and the title (Aswin: "too much space here"). */}
-          <section className="flex flex-1 basis-1/2 flex-col justify-start border-l border-[var(--tsr-border-subtle)] px-12 pb-10 pt-[max(5rem,12vh)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:pb-6 @max-[819px]:pt-6">
-            {/* The words are in the middle of their half, as the picture is in the middle of its own. */}
-            <div className={`mx-auto w-full transition-opacity duration-200 ease-out @max-[819px]:mx-0 ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
+          {/* The words. They are a little closer to the picture than the middle of their half, and in the middle
+              of the half from top to bottom, level with the picture (Aswin: "move a little closer to the asset
+              and fill the content vertically and center align it vertically with the asset"). To fill more of
+              the picture's height the first page is set a size larger on a wide window (title 40, values 24,
+              a 48 high button), with its gaps in proportion. Spreading the same words over the picture's whole
+              height, title at its top and Start at its foot, was tried first and he did not like it ("nope, not
+              good"). The two empty parts over and under the words are equal, and Help is at the foot of the
+              lower one, so the words stay level with the picture. */}
+          <section className="flex flex-1 basis-1/2 flex-col border-l border-[var(--tsr-border-subtle)] py-6 pr-12 pl-[clamp(3rem,6cqw,6rem)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
+            <div aria-hidden className="min-h-14 flex-1 @max-[819px]:hidden" />
+            <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
@@ -128,28 +135,29 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               ) : view === 'invite' ? (
                 <>
                   {/* Who is inviting: the company, as its logo, is in the bar over the page. */}
-                  <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
-                  <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
-                    <IvyMark size={24} />
+                  <h1 className="landing-title text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
+                  <p data-landing-ivy className={`flex items-center text-[var(--tsr-text-body)] ${narrow ? 'mt-3 gap-2 t-p1' : 'mt-4 gap-3 text-[1.125rem] leading-7'}`}>
+                    <IvyMark size={narrow ? 24 : 32} />
                     With Ivy, an AI agent
                   </p>
                   {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line
                       above, and each value is in one size and one weight from its first word to its last: no
                       large figure beside a small unit. */}
-                  <dl data-landing-numbers className="mt-10 flex flex-wrap gap-x-12 gap-y-4 @max-[819px]:mt-6 @max-[819px]:gap-x-8">
+                  <dl data-landing-numbers className={`flex flex-wrap gap-y-4 ${narrow ? 'mt-6 gap-x-8' : 'mt-12 gap-x-16'}`}>
                     <div data-number="duration" className="flex flex-col gap-1">
-                      <dt className="t-p3 text-[var(--tsr-text-body)]">Duration</dt>
-                      <dd className="t-h3 text-[var(--tsr-text-primary)]">{INVITE.minutes} minutes</dd>
+                      <dt className={`${narrow ? 't-p3' : 't-p2'} text-[var(--tsr-text-body)]`}>Duration</dt>
+                      <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{INVITE.minutes} minutes</dd>
                     </div>
                     <div data-number="expires" className="flex flex-col gap-1">
-                      <dt className="t-p3 text-[var(--tsr-text-body)]">Invitation expires in {INVITE.days} days</dt>
-                      <dd className="t-h3 text-[var(--tsr-text-primary)]">{inviteDay()}</dd>
+                      <dt className={`${narrow ? 't-p3' : 't-p2'} text-[var(--tsr-text-body)]`}>Invitation expires in {INVITE.days} days</dt>
+                      <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{inviteDay()}</dd>
                     </div>
                   </dl>
-                  {/* 24 over the rule and 24 under it (they were 40 and 32: Aswin, "too much spacing"). */}
-                  <div className="mt-6 border-t border-[var(--tsr-border-subtle)] pt-6">
+                  {/* On the phone 24 over the rule and 24 under it (they were 40 and 32: Aswin, "too much spacing");
+                      at the larger size 32 and 32, the same in proportion. The button is 48 high there. */}
+                  <div data-landing-go className={`border-t border-[var(--tsr-border-subtle)] ${narrow ? 'mt-6 pt-6' : 'mt-8 pt-8 [&>button]:h-12 [&>button]:rounded-xl [&>button]:px-6 [&>button]:text-[1rem]'}`}>
                     {/* With consent given before, this is the page that takes the candidate in, so the line is here. */}
-                    {!asksBiometric && <div className="mb-4">{agrees}</div>}
+                    {!asksBiometric && <div className={narrow ? 'mb-4' : 'mb-5'}>{agrees}</div>}
                     {!narrow && button}
                   </div>
                 </>
@@ -206,11 +214,13 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             </div>
             {/* Help is at the foot of the half, under everything, in line with the words (Aswin: "move this to the
                 bottom"). */}
-            {!closed && (
-              <p data-landing-help className={`t-p3 mx-auto mt-auto w-full pt-10 text-[var(--tsr-text-subtle)] @max-[819px]:mx-0 @max-[819px]:pt-6 ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'}`}>
-                Help: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
-              </p>
-            )}
+            <div className="flex min-h-14 flex-1 flex-col justify-end @max-[819px]:min-h-0 @max-[819px]:pt-6">
+              {!closed && (
+                <p data-landing-help className="t-p3 text-[var(--tsr-text-subtle)]">
+                  Help: <a href={`mailto:${INVITE.help}`} className="text-[var(--tsr-interactive-link)] underline-offset-2 hover:underline">{INVITE.help}</a>
+                </p>
+              )}
+            </div>
           </section>
         </div>
       </div>

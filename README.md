@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing words are larger, closer to the picture and level with it (v206)
+
+Aswin, with a picture of the landing page: "move a little closer to the asset and fill the content vertically and center align it vertically with the asset". Asked which way to fill, he chose spreading the words over the picture's height (title level with its top, Start with its foot). That was built first and he said "nope, not good", so it is not what is here. What is here:
+
+- The words are in the middle of their half from top to bottom again, level with the middle of the picture. This undoes the top alignment of v204. Two equal empty parts hold them there, and Help is at the foot of the lower one.
+- They start closer to the picture: `clamp(3rem, 6cqw, 6rem)` from the divider (86 on a 1440 wide window, where they were 121).
+- To fill more of the picture's height the first page is a size larger on a wide window: the title 40 on 48 (`.landing-title`, over the largest Tessera heading), Ivy's line 18 with a 32 orb, the labels P2 and the values H2, 32 over and under the rule, and a 48 high Start button. The phone layout keeps its sizes.
+- The picture's side is worked out once (`--pic`) and is a little smaller on a short window (`100dvh - 14rem`, 566 at 790 high, where it was 600), so the words and Help fit beside it.
+
+Checked headless (scratchpad `v206.cjs`) at 1440 by 790, 1280 by 720, 1100 by 700, 1920 by 1000 and 390 by 800: the middle of the words within a pixel of the middle of the picture, Help 24 from the foot and in line with the title, no scrolling, the consent page centred the same way. At 1440 by 560 the page scrolls. Not checked: the closed-invitation and "You did not give consent" pages by eye, dark mode.
+
 ## Help is at the foot of the landing page (v205)
 
 Aswin, with a picture of the "Help: hiring@northwind.example" line: "move this to the bottom". The Help line is no longer under Start; it sits at the foot of the words' half, 40 from the bottom of the window, in line with the words. The same on the consent page. On a window too short for the page it comes last, after everything else, when scrolled to. On a closed invitation the line ("For a new invitation: ...") stays under the words, since writing in is the one thing left to do there (my choice).
