@@ -77,9 +77,8 @@ const WALK_FILES = 'On the left are the project files. The README is the brief; 
 const WALK_SRC = 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.'
 const WALK_HELP = 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.'
 const WALK_RUN = 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.'
-// The walkthrough is over: the candidate starts the assessment when they choose to.
-const WALK_READY = 'That is the workspace. Press Start assessment when you are ready. The timer and the recording start then.'
-const WALK_BEGUN = 'The workspace is yours. The timer and the recording start now. I will check in after each step.'
+// The walkthrough is over, and Ivy says so: the assessment starts with this line, with nothing to press.
+const WALK_BEGUN = 'That is the workspace. The assessment begins now. The timer and the recording have started. I will check in after each step.'
 const WALKS: { key: Walk; label: string }[] = [
   { key: 'chat', label: 'Chat opens when introduced' },
   { key: 'big', label: 'Large text to the end' },
@@ -117,7 +116,6 @@ const LINES = [
   WALK_SRC,
   WALK_HELP,
   WALK_RUN,
-  WALK_READY,
   WALK_BEGUN,
   WRAP_OPEN,
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
@@ -940,11 +938,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The walkthrough, a stop at a time. It is a list of stops (the workspace, each part of the brief, the chat,
   // the files, the two folders, the bar at the foot) and the number of the one Ivy is at. She goes on to the
   // next by herself when she has said a stop (a part of the brief waits to be read first). The candidate can
-  // also move through it (from a widget in the bottom corner): back and forward a stop, skip to its end, or play it again from the start. Whatever
+  // also move through it (from a widget in the bottom corner): back and forward a stop. Whatever
   // the stop, the screen is put as that stop needs it (what is clear and what is still blurred, the part of the
   // brief in focus, what is on the map, whether the chat is in), so going back shows what was shown then.
-  // After the last stop nothing starts by itself: Ivy says the workspace has been shown, and Start assessment
-  // is the candidate's to press. The timer and the recording start with it.
+  // After the last stop (said to its end, or passed with Next) the assessment starts by itself: Ivy announces
+  // that it begins now, and the timer and the recording start with her line. There is no button for it (Aswin:
+  // "no need for start assessment button. Let ivy announce the assessment begins now").
   type WalkStop = { key: string; kind: 'open' | 'brief' | 'chat' | 'spot'; brief?: number; spot?: Spot; say: string }
   const walkStops: WalkStop[] = (() => {
     const chat: WalkStop = { key: 'chat', kind: 'chat', say: CHAT_INTRO }
@@ -959,7 +958,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [walkAt, setWalkAt] = useState(0)
   const [walkRun, setWalkRun] = useState(0)
   const walkBegun = useRef(false)
-  const walkSkipped = useRef(false)
   const mapTold = useRef(false)
   // The walkthrough is on: the workspace is up, the candidate is in, and the assessment has not been started.
   const walking = phase === 'coding' && !started && joined && start < 5
@@ -986,7 +984,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setIvyAt(null)
     setPointSel(null)
   }
-  // Start assessment: the time and the recording begin, and the workspace is the candidate's.
+  // The assessment starts: the time and the recording begin, the workspace is the candidate's, and Ivy says so.
   const begin = () => {
     if (started) return
     stopSpeaking()
@@ -997,18 +995,17 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setIvy('quiet')
     startedAt.current = Date.now() - gone
     setStarted(true)
-    track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: walkSkipped.current || !walkDone, at_stop: Math.min(walkAt + 1, walkStops.length), walk: walkRef.current })
+    track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: !walkDone, at_stop: Math.min(walkAt + 1, walkStops.length), walk: walkRef.current })
     lastActivity.current = Date.now()
     window.setTimeout(() => alive.current && void sayNow(WALK_BEGUN), 60)
   }
   // To another stop: she stops what she is saying, and stops waiting for the part in hand to be read.
-  const walkTo = (to: number, how: 'next' | 'back' | 'skip' | 'replay') => {
+  const walkTo = (to: number, how: 'next' | 'back') => {
     stopSpeaking()
     listenResolve.current = null
     briefGo.current = null
     setIvy('quiet')
     setCaption('')
-    if (how === 'skip') walkSkipped.current = true
     track('Walkthrough Moved', { how, from: walkAt + 1, of: walkStops.length })
     setWalkAt(Math.max(0, Math.min(walkStops.length, to)))
     setWalkRun((n) => n + 1)
@@ -1031,20 +1028,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         if (!on) return
       }
       if (i >= walkStops.length) {
-        // The end: she says it is theirs to start, and points at the button.
-        await wait(250)
-        if (!on) return
-        const sel = '[data-act="start-assessment"]'
-        setPointSel(sel)
-        setIvyAt({ sel, ms: 650, edge: true })
-        await say(WALK_READY)
-        if (!on) return
-        setIvy('quiet')
-        await wait(600)
-        if (!on) return
-        setPointSel(null)
-        // The played candidate starts by itself.
-        if (demo) begin()
+        // The end: the assessment starts, and she announces it.
+        begin()
         return
       }
       const stop = walkStops[i]
@@ -1647,7 +1632,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
       return { at: 3, next: 'Walkthrough', go: () => ((skip.current = 'intro'), stopSpeaking(), pause(false), setCaption('')) }
     }
-    if (phase === 'coding' && !started) return walkDone ? { at: 4, next: 'Start assessment', go: () => (pause(false), begin()) } : { at: 4, next: 'Skip the walkthrough', go: () => (pause(false), walkTo(walkStops.length, 'skip')) }
+    if (phase === 'coding' && !started) return { at: 4, next: 'Skip the walkthrough', go: () => (pause(false), begin()) }
     if (phase === 'coding') {
       if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
       if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
@@ -1735,7 +1720,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const recording = started ? <TimeLeft used={elapsed} total={sessionSeconds} /> : null
   // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
-  // Leave is in the bar only once the assessment has started (Start assessment pressed). Until then the
+  // Leave is in the bar only once the assessment has started (Ivy has announced it, at the end of the walkthrough). Until then the
   // candidate's picture and its controls are at the right end of the bar; when Leave comes they give it room.
   const leaveButton = started && (
     <span className="leave-in flex">
@@ -1769,31 +1754,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
   // The walkthrough's controls: a small widget in the bottom left corner of the workspace, over it, for as long
-  // as the walkthrough is on. Previous, Next and Start assessment, and nothing else (no count: Aswin did not want
-  // the number; and what was "Skip" is "Start assessment", which is what skipping the rest comes to). Start
-  // assessment is the primary button, at the same place the whole way; it starts the assessment whenever it is
-  // pressed. When Ivy has shown everything, Previous and Next give way to Replay walkthrough.
+  // as the walkthrough is on. Previous and Next, and nothing else: no count (Aswin did not want the number), no
+  // Skip and no Start assessment. Next goes on a stop at a time; on the last stop it takes the candidate to
+  // Ivy's announcement, which is the start of the assessment, and the widget goes.
   // It is in the left corner because the right one has the chat's input and Run tests and Submit, which she
   // points at.
   const walkWidget = walking && (
-    <div data-walk={walkDone ? 'done' : walkAt + 1} data-walk-widget className="fade-in absolute bottom-4 left-4 z-[46] flex items-center gap-1 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1.5 shadow-lg">
-      {walkDone ? (
-        <TsrButton type="tertiary-gray" icon="o-arrow-path" data-act="walk-replay" onClick={() => walkTo(0, 'replay')}>
-          Replay walkthrough
-        </TsrButton>
-      ) : (
-        <>
-          <TsrButton type="tertiary-gray" icon="o-chevron-left" data-act="walk-back" disabled={walkAt === 0} onClick={() => walkTo(walkAt - 1, 'back')}>
-            Previous
-          </TsrButton>
-          <TsrButton type="tertiary-gray" iconRight="o-chevron-right" data-act="walk-next" onClick={walkNext}>
-            Next
-          </TsrButton>
-        </>
-      )}
-      <span aria-hidden className="mx-1 h-5 w-px bg-[var(--tsr-border-subtle)]" />
-      <TsrButton type="primary" data-act="start-assessment" onClick={begin}>
-        Start assessment
+    <div data-walk={walkAt + 1} data-walk-widget className="fade-in absolute bottom-4 left-4 z-[46] flex items-center gap-1 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1.5 shadow-lg">
+      <TsrButton type="tertiary-gray" icon="o-chevron-left" data-act="walk-back" disabled={walkAt === 0} onClick={() => walkTo(walkAt - 1, 'back')}>
+        Previous
+      </TsrButton>
+      <TsrButton type="tertiary-gray" iconRight="o-chevron-right" data-act="walk-next" onClick={walkNext}>
+        Next
       </TsrButton>
     </div>
   )
@@ -1992,7 +1964,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 z-[45] ${pinned ? 'right-[328px] max-[1000px]:right-[300px]' : 'right-0'} ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
               {/* At the foot, her line keeps clear of the walkthrough's widget in the left corner: on a window too
                   narrow for both, the line starts to the right of it. */}
-              <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`} style={walking && spot !== 'run' ? { paddingLeft: 'max(2.5rem, calc(373px - (100vw - 880px) / 2))' } : undefined}>
+              <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`} style={walking && spot !== 'run' ? { paddingLeft: 'max(2.5rem, calc(230px - (100vw - 880px) / 2))' } : undefined}>
                 <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">

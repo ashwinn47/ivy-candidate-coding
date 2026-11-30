@@ -19,7 +19,7 @@ export const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600
 
 // The bar the Test Taker has over the time is left out (Aswin: "remove the blue bar above the timer"): the
 // time is on one line with the switch and its label.
-// `used`: the seconds gone since Start assessment. The time starts from zero and counts up (Aswin: "timer should
+// `used`: the seconds gone since the assessment started. The time starts from zero and counts up (Aswin: "timer should
 // start from zero"), where the Test Taker's counts the time left down. It stops at `total`.
 export function TimeLeft({ used, total }: { used: number; total: number }) {
   const hidden = useTimerHidden()

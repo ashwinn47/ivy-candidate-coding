@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Start assessment button: Ivy announces the start (v198)
+
+Aswin: "no need for start assessment button. Let ivy announce the assessment begins now and the timer and recording starts. User can click next till the point where ivy announces". The walkthrough's widget is Previous and Next only. After the last stop (said to its end, or passed with Next) the assessment starts by itself: Ivy says "That is the workspace. The assessment begins now. The timer and the recording have started. I will check in after each step.", and with her line the timer, the recording mark and Leave come on and the widget goes. Start assessment, Replay walkthrough and the line asking to press the button are gone. This reverses the v189 choice that nothing starts by itself, and with it the candidate can no longer skip the walkthrough in one press or play it again (Previous still goes back while it is on). The presenter's `n` still skips it.
+
+Checked headless (scratchpad `v198.cjs`): two buttons at every stop, Previous off at the first, back a stop works, and after Next on the last stop (13) the timer runs from zero, the recording mark and Leave are on, the widget is gone and the announcement is in the chat. Not checked: the walkthrough left to run to its end by itself with the voice, `?demo`, `?walk=big`.
+
 ## A file Ivy points at is scrolled into the clear (v197)
 
 Aswin, with a picture of the README row half under Progress, with the ring, Ivy's pointer and the walkthrough's widget all on top of one another: "i don't want this clutter to happen. scroll to show the file". Whatever Ivy rings is brought into the open first: if it is in a list that scrolls (the project files, the brief, the chat) and is not fully in view, or is under the walkthrough's widget, the list scrolls until it is in the middle of what can be seen (`reveal` in `src/Session.tsx`). Something already in the clear is left where it is. The ring is also cut to what can be seen of its part, so it never runs on over Progress, and the ring and the pointer follow the list while it scrolls.
