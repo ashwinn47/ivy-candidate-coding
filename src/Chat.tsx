@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import { HELP_TOPICS, INVITE, STARTER } from './task'
+import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 
 // The chat with Ivy, after the agentic chat of the Tessera Chat file (page V3 Agentic, node 3276:43806, the pane
 // of the frames 00.2 to 00.24; the parts are on the pages Bubbles, Headers, Inputs and Cards as "Livy / ...").
@@ -132,7 +133,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
     box.current?.focus()
   }, [waiting])
   return (
-    <div data-chat-input data-state={disabled ? 'disabled' : waiting ? 'waiting' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : hearing ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
+    <div data-chat-input data-state={disabled ? 'disabled' : waiting ? 'waiting' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : hearing ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 px-4 pb-2 pt-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"
@@ -149,7 +150,15 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
         className="t-p2 block w-full resize-none bg-transparent text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
       />
       <div className="flex h-9 items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-1 items-center">{status}</span>
+        {/* Ivy's orb at 32 on the left (v236): orange while she speaks, blue and moving with the microphone while she
+            listens; Send on the right as before, on once something is typed. The row sits 8 from the foot, so it
+            is level with Submit in the workspace's bar beside it (52 high, its button in the middle). */}
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <span data-chat-orb={speaking || waiting ? 'ivy' : hearing ? 'you' : 'ivy'} className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center">
+            <IvyOrb turn={speaking || waiting || !hearing ? 'ivy' : 'you'} speaking={speaking} size={ORB_MARK} />
+          </span>
+          {status}
+        </span>
         <span className="flex shrink-0 items-center gap-2">
           {ready && (
             <span data-chat-count className="t-p3 tabular mr-1 text-[var(--tsr-text-subtle)]">
