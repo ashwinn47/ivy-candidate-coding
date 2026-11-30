@@ -140,8 +140,8 @@ function OnCall({ moment }: { moment: Moment }) {
           micOn,
           timer: <TimeLeft used={24} total={3600} />,
           leave: (
-            <TsrButton type="primary-destructive" icon="o-stop">
-              End
+            <TsrButton type="primary-destructive" icon="o-phone-down">
+              Leave
             </TsrButton>
           ),
           controls: tools.controls,

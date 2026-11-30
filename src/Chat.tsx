@@ -212,7 +212,7 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?/, say: 'The timer is here, in the middle of the top bar. It counts up from the start. The switch beside it hides it.', at: ['[data-timer]'] },
   { match: /record(ed|ing)?/, say: 'The red mark on your picture, here, says the session is being recorded.', at: ['[data-self-view]', '[data-self-card]'] },
-  { match: /leave|exit|quit|\bend\b|close/, say: 'End is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
+  { match: /leave|exit|quit|end (the )?(session|call|assessment)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
 ]
 // A line that asks where something is: "where is...", "I cannot find...", "show me...", "which tab...".

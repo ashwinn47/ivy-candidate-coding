@@ -156,7 +156,7 @@ The tests are in \`src/App.test.jsx\`. You can add your own there, and they run 
 
 After that Ivy asks four short questions about your work, and the session ends.
 
-**End**, at the top right of the window, ends the session without submitting. Your work is saved.
+**Leave**, at the top right of the window, ends the session without submitting. Your work is saved.
 `,
       ),
     ],

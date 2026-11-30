@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## End is Leave again (v170)
+
+Aswin: "change end back to leave". The bar's button is "Leave" with the hung-up phone again, its dialog "Leave the session?" with Stay and Leave, and the help page, its picture and Ivy's answer say Leave. It stays a primary destructive button. "Start assessment" from v167 stays.
+
 ## No bar over the timer (v169)
 
 Aswin: "remove the blue bar above the timer". The 4 px bar the Test Taker has over the time is gone. The switch, "Hide Timer" and the time are on one line, centred in the bar's height.
