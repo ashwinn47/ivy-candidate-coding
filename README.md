@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The candidate cannot stop a response of Ivy's (v201)
+
+Aswin, with a picture of the "You stopped this response" line: "don't let the user stop any response". Nothing the candidate does cuts Ivy short now.
+
+- The Stop button is gone from the chat's input, and the "You stopped this response" line with it (`ChatStopped`, the `stopped` tone and `onStop` are removed).
+- The microphone button is off (half strength, not pressable) while she is saying a line. It used to stop her and open.
+- A question asked while she is saying a line no longer cuts the line, which v199 had it do. Her line goes into the chat whole at once, the question under it with the three dots, she finishes saying the line, and the answer starts the moment it ends. Asked while she is quiet, the answer still starts at once.
+- Whether she is saying a line is now counted from the line itself (`lineOn`), not read from her state, which stays "speaking" after some lines. This is what keeps the v199 fix (no waiting for her next scripted line).
+
+Checked headless (scratchpad `v201.cjs`): no Stop button and the microphone off while she speaks, a press on it does nothing, a question asked during the start announcement has the announcement whole over it and its answer when the announcement ends (7 seconds later), a question asked when she is quiet is answered in under a tenth of a second, no stopped line anywhere. Not checked: with the real voice, the Storybook stories by eye.
+
 ## Less space around the rule on the landing page (v200)
 
 Aswin, with a picture of the duration and expiry, the rule, the agreement line and Start: "too much spacing". The space over the rule is 24 (it was 40) and under it 24 (it was 32). Nothing else on the page moved: the 40 between the Ivy line and the numbers and the 40 over Help are as they were.

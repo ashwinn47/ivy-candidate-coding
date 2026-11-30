@@ -74,17 +74,6 @@ export function ChatNote({ tone, t, after = false, children }: { tone?: 'ok' | '
   )
 }
 
-// Under a line of Ivy's that the candidate stopped from the composer: the file's "Stopped label", a stop glyph
-// and the words in the subtle colour. The line itself is kept whole.
-export function ChatStopped() {
-  return (
-    <p data-stopped className="flex items-center gap-1.5 text-[var(--tsr-text-subtle)]">
-      <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-[3px] bg-[var(--tsr-text-subtle)]" />
-      You stopped this response
-    </p>
-  )
-}
-
 // Ivy is about to answer: the three dots of the file's typing indicator (Loading tier 1), where her reply will be.
 export function ChatTyping() {
   return (
@@ -122,15 +111,15 @@ function SendGlyph() {
 // hairline over it, which the pane draws. 16 inside. The text is on top; under it a row with what the session
 // has to say at the left (that Ivy is listening) and, at the right, the count once something is typed and the
 // buttons. Send and the microphone are Tessera's secondary button, 36 square (Aswin: "the send and mic button in
-// chat input use secondary button"): Send at half strength with nothing to send, at full strength when there is. While Ivy speaks, Stop is there (Running), and beside Send once something is typed (Running +
-// typing). Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls
-// (Multiline). The stop glyph is in the subtle text colour, as in the file's "You stopped this response" line:
-// the file's button has it in the border colour, which is hard to see.
+// chat input use secondary button"): Send at half strength with nothing to send, at full strength when there is.
+// Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls (Multiline).
+// There is no Stop: the candidate cannot cut Ivy short (Aswin: "don't let the user stop any response"). While
+// she speaks the microphone is off (`talk.off`), and what is typed is answered when her line ends.
 // The microphone is the input's main action while nothing is typed (`talk`): in Send's place, it opens the
 // microphone for one thing said. Open, it is shown pressed (the selected fill of an icon button) and a press
 // sends what was heard or closes it. Once something is typed, Send takes the place back.
 export const CHAT_MAX = 500
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, onStop, disabled = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void } }) {
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, status, talk }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; status?: ReactNode; talk?: { on: boolean; onPress: () => void; off?: boolean } }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -145,9 +134,8 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
     onSend(text.trim())
     setText('')
   }
-  const stop = speaking && !!onStop
   return (
-    <div data-chat-input data-state={disabled ? 'disabled' : stop ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : talk?.on ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
+    <div data-chat-input data-state={disabled ? 'disabled' : speaking ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : talk?.on ? 'hearing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"
@@ -171,17 +159,12 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
               {text.length}/{CHAT_MAX}
             </span>
           )}
-          {stop && (
-            <button type="button" data-act="chat-stop" title="Stop Ivy speaking" aria-label="Stop Ivy speaking" onClick={onStop} className="t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]">
-              <span aria-hidden className="h-3.5 w-3.5 rounded-sm bg-[var(--tsr-text-subtle)]" />
-            </button>
-          )}
           {talk && !ready && !disabled && (
-            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} onClick={talk.onPress} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
+            <button type="button" data-act="chat-talk" aria-pressed={talk.on} title={talk.on ? 'Stop listening' : 'Talk to Ivy'} aria-label={talk.on ? 'Stop listening' : 'Talk to Ivy'} disabled={talk.off} onClick={talk.onPress} className={`disabled:cursor-not-allowed disabled:opacity-50 t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${talk.on ? 'bg-[var(--tsr-border-subtle)]' : 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]'}`}>
               <Fa name="o-microphone" size={20} />
             </button>
           )}
-          {(ready || (!stop && !(talk && !disabled))) && (
+          {(ready || !(talk && !disabled)) && (
             <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${ready && !disabled ? 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]' : 'pointer-events-none opacity-50'}`}>
               <SendGlyph />
             </button>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, MicBars, ivyAnswer } from '../Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, MicBars, ivyAnswer } from '../Chat'
 import { IvyMark, Spoken } from '../Ivy'
 import { Fa, TsrButton } from '../tessera'
 import { CANDIDATE } from '../task'
@@ -77,9 +77,9 @@ export const Thread: Story = {
   ),
 }
 
-// The time of a turn shows on hover, under it. A reply the candidate stopped, and the dots before she answers.
+// The time of a turn shows on hover, under it. And the dots before she answers.
 export const Actions: Story = {
-  name: 'Time on hover, a stopped reply, about to answer',
+  name: 'Time on hover, about to answer',
   render: () => (
     <Pane>
       <div className="bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
@@ -91,7 +91,6 @@ export const Actions: Story = {
         </ChatLine>
         <ChatLine who="ivy" t="10:21">
           <p>The Terminal is this tab. Commands go on its prompt.</p>
-          <ChatStopped />
         </ChatLine>
         <ChatLine who="you" t="10:22">
           How long do I have?
@@ -117,7 +116,7 @@ export const Input: Story = {
         </Pane>
         <Pane>
           <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-            <ChatInput onSend={send} speaking onStop={() => {}} />
+            <ChatInput onSend={send} speaking />
           </div>
         </Pane>
         <Pane>

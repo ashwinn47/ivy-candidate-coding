@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -7,7 +7,7 @@ import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken, YouOrb } from './Ivy'
 import { TimeLeft } from './TimeLeft'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, isQuestion, ivyAnswer } from './Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
@@ -25,7 +25,7 @@ type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 // `turn`: which of Ivy's turns a line of hers belongs to. A turn ends when she stops to wait for the candidate.
-type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' | 'stopped'; turn?: number }
+type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; turn?: number }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'chat' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
@@ -418,8 +418,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Ivy's turn in hand: it moves on each time she stops to wait (for an answer, or for a part of the brief to be
   // read), so what she says after the wait starts a new bubble even when nothing was said back in the thread.
   const turnNo = useRef(0)
-  // The candidate pressed Stop in the composer while Ivy spoke.
-  const stoppedByHand = useRef(false)
   // The candidate has asked something and Ivy has not begun to answer: the thread shows her typing dots.
   // `answering`: the line she is on is that answer; her first word takes the dots away.
   const [owed, setOwed] = useState(false)
@@ -433,26 +431,34 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // A line can be cut short by another one starting (the candidate moves on in the walkthrough): the line that
   // was cut still goes into the thread, but only the line now being said may clear what is on screen.
   const sayTurn = useRef(0)
-  // The line she is saying now, and whether it is in the thread already. A question that cuts her line short
-  // puts the line in the thread first, so it stays over the question and does not turn up under it.
+  // How many of her lines are being said at this moment (one, or none; two for an instant when a line is cut by
+  // the next). The candidate cannot stop a line of hers (Aswin: "don't let the user stop any response"): there
+  // is no Stop in the chat's input, the microphone does not open while she speaks, and a question asked while
+  // she speaks waits for the end of her line. It is answered the moment the line ends.
+  const lineOn = useRef(0)
+  // The line she is saying now, and whether it is in the thread already. A question asked while she says it
+  // puts the line in the thread whole there and then, so the question comes under it and not in the middle of
+  // it; she says the rest of the line aloud, and the dots under the question show the answer is coming.
   const inFlight = useRef<{ text: string; kept: boolean } | null>(null)
   const sayNow = useCallback(async (text: string) => {
     if (!alive.current || skip.current) return
     const mine = ++sayTurn.current
     const line = { text, kept: false }
     inFlight.current = line
+    lineOn.current++
     setIvy('speaking')
     setCaption('')
     setSaying(text)
-    await speak(text, (upto) => mine === sayTurn.current && setCaption(text.slice(0, upto)))
+    await speak(text, (upto) => mine === sayTurn.current && !line.kept && setCaption(text.slice(0, upto)))
+    lineOn.current--
     if (inFlight.current === line) inFlight.current = null
     if (!alive.current) return
-    // Stopped from the composer: the line is kept whole, and the thread says under it that it was stopped.
-    if (!skip.current && !line.kept) add('ivy', text, stoppedByHand.current ? 'stopped' : undefined)
-    stoppedByHand.current = false
+    if (!skip.current && !line.kept) add('ivy', text)
     if (mine !== sayTurn.current) return
     setCaption('')
     setSaying('')
+    // Her line is said: what was asked or signalled while she spoke is taken now.
+    window.setTimeout(() => alive.current && nudgeRef.current(), 0)
   }, [])
   // Between two of her lines Ivy deals with what the candidate has signalled (a camera left off):
   // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
@@ -1247,9 +1253,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (!pending && !asideRun.current) return Promise.resolve()
     return (asideRun.current ??= doAsides().finally(() => (asideRun.current = null)))
   }
-  // A signal that arrives while Ivy speaks waits for her next line or for her to stop; otherwise she takes it now.
+  // A signal that arrives while Ivy says a line waits for the end of the line; otherwise she takes it now. (It
+  // goes by the line itself, not by her state: after some lines her state stays "speaking" until the next.)
   const nudge = () => {
-    if (ivyRef.current !== 'speaking' && !talkRef.current && joined && where.current.phase !== 'done') void runAsides.current()
+    if (lineOn.current === 0 && !talkRef.current && joined && where.current.phase !== 'done') void runAsides.current()
   }
   nudgeRef.current = nudge
   // The microphone in the chat's input. While Ivy waits for an answer it is open already, and the button closes
@@ -1264,8 +1271,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       return voice ? sendVoice(voice) : setHeldOff(true)
     }
     if (talk) return voice ? sendVoice(voice) : (setTalk(false), nudge())
-    track('Talk Pressed', { phase, while_ivy_spoke: ivy === 'speaking' })
-    if (ivy === 'speaking') (stopSpeaking(), setIvy('quiet'))
+    // Not while she is saying a line: the button is off then, and this keeps a key press out as well.
+    if (lineOn.current > 0) return
+    track('Talk Pressed', { phase })
     setTalk(true)
   }
   // Text copied somewhere else cannot be pasted into the code or the terminal (copy and paste inside the workspace
@@ -1403,11 +1411,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ask(text, 'typed')
   }
   const ask = (text: string, how: 'typed' | 'voice') => {
-    // She answers at once (see below), so a line she is in the middle of is cut here: it goes into the thread
-    // whole now, over the question.
-    const cuts = joined && where.current.phase !== 'done'
     const line = inFlight.current
-    if (cuts && line && !line.kept && !skip.current) ((line.kept = true), add('ivy', line.text), setCaption(''))
+    if (line && !line.kept && !skip.current && where.current.phase !== 'hello') ((line.kept = true), add('ivy', line.text), setCaption(''))
     add('you', text)
     const a = ivyAnswer(text)
     // What was asked is not sent, only what kind of answer it got and whether a help page opened for it.
@@ -1416,12 +1421,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Where something is: she points at it while she says it (in the workspace; there is nothing to point at before).
     pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
     setOwed(true)
-    // Asked something, she answers at once, whatever she was doing (Aswin: "respond quickly when asked
-    // anything"). A line she is in the middle of stops there (it is in the thread whole) and the answer comes
-    // in its place; her script goes on after the answer. An answer she is giving to an earlier question is cut
-    // the same way, and the new one follows it.
-    if (cuts) (stopSpeaking(), void runAsides.current())
-    else nudge()
+    // Asked something, she answers at once (Aswin: "respond quickly when asked anything"); asked while she is
+    // saying a line, she answers the moment the line ends (she is not cut short).
+    nudge()
   }
   askRef.current = ask
   offPathRef.current = offPath
@@ -1770,11 +1772,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The thread as turns: a run of lines from one side is one turn, with the time of its last line. A note of
   // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
   // (the last thing in the thread, if it is hers).
-  const turns: { who: Line['who']; texts: string[]; stops: boolean[]; t: string; tone?: Line['tone']; turn?: number }[] = []
+  const turns: { who: Line['who']; texts: string[]; t: string; tone?: Line['tone']; turn?: number }[] = []
   for (const l of lines) {
     const last = turns[turns.length - 1]
-    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), last.stops.push(l.tone === 'stopped'), (last.t = l.t))
-    else turns.push({ who: l.who, texts: [l.text], stops: [l.tone === 'stopped'], t: l.t, tone: l.tone, turn: l.turn })
+    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), (last.t = l.t))
+    else turns.push({ who: l.who, texts: [l.text], t: l.t, tone: l.tone, turn: l.turn })
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
   // The walkthrough's controls: a small widget in the bottom left corner of the workspace, over it, for as long
@@ -1905,10 +1907,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     // The time is under the last turn of a run from one side.
                     <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
                       {turn.texts.map((text, k) => (
-                        <Fragment key={k}>
-                          <p>{text}</p>
-                          {turn.stops[k] && <ChatStopped />}
-                        </Fragment>
+                        <p key={k}>{text}</p>
                       ))}
                       {i === openTurn && (
                         <p data-saying>
@@ -1939,14 +1938,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               </div>
 
               {/* The composer, at the foot of the pane under a hairline: what the candidate types goes to Ivy, as an
-                  answer when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
+                  answer when she is waiting for one, as a question any other time. Nothing in it stops her: while she
+                  says a line the microphone is off, and what is typed then is answered when the line ends. */}
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}
                   placeholder={ivy === 'listening' && !talk ? 'Say it, or type your answer' : canTalk ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
-                  speaking={ivy === 'speaking' && !paused && !talk}
-                  onStop={() => ((stoppedByHand.current = true), track('Ivy Stopped', { phase }), stopSpeaking())}
-                  talk={canTalk ? { on: hearing, onPress: pressMic } : undefined}
+                  speaking={!!saying && !paused && !talk}
+                  talk={canTalk ? { on: hearing, onPress: pressMic, off: !!saying && !hearing } : undefined}
                   // She hears the candidate: their orb, blue, which moves while they speak. Their words are in the
                   // thread as she hears them. With the microphone muted or the camera off, the top bar says so.
                   status={
