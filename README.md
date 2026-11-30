@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The conversation room from Figma, with no chat (v215)
+
+Aswin: "use this for conversation only", with the Figma page V8 Interview Rooms (node 946:3967), then "no need for chat here". The page has three takes on the same voice-only room; asked, he chose the two-colour orb, with the Figma centre and the top bar kept (timer, recording dot, Leave).
+
+- **The room** (`src/alt/Conversation.tsx`): one white stage under the top bar, with the Figma corner ornaments. The title in H1 counts down the questions: "We have a few questions for you. It will be short" (the Figma copy reads "We have few questions for you, It will be short"), "2 more to go", "1 more to go", "Final question", "All set! Thank you". Under it the orb in the Figma 500 box, orange while Ivy speaks, blue while she listens, green at the end, crossfading (the Figma SVGs). Under the orb one line in N1, text tertiary: what Ivy says as she says it, what she hears the candidate say, or the question while she waits. Finish under it at the end.
+- **No chat.** `AltShell` takes `chat={false}`; the room is the whole width. The candidate answers out loud only. Their picture stays in the bar (`SelfView` takes `pinnable={false}`), since there is no column to keep it in.
+- **Walkthrough stops**: the orb, the line, the title.
+
+Checked headless (scratchpad `v215.cjs` with `v215-conversation.cjs`): no chat; the orb orange while she speaks and blue while she listens; the spoken answer shown under the orb; a short answer gets "say a little more", then the follow-up; a question answered in the line; the titles counting down to "All set! Thank you" with the green orb; Finish to the feedback page. Not checked: dark mode, a real microphone.
+
 ## The spreadsheet version (v214)
 
 The third version of the v212 prompt ("Excel session ... with ivy voice"; asked, Aswin chose a spreadsheet without Excalidraw), "Data analyst spreadsheet assessment", 40 minutes (`src/alt/Spreadsheet.tsx`, `src/alt/formula.ts`). The shared shell of v212 round a small sheet of a bookshop chain's sales: six stores (Bengaluru, Chennai, Delhi, Kochi, Mumbai, Pune), January to March.

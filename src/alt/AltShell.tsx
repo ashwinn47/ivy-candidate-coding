@@ -38,8 +38,9 @@ export type Ctl = {
 }
 
 // `remark`: see useIvy. `onNext`: the version's own part for the presenter's Next (drawing on the board for the
-// candidate, filling the sheet); true when it has done something.
-export function AltShell({ answer, remark, onNext, main, side, run, step }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string }) {
+// candidate, filling the sheet); true when it has done something. `chat` false: no chat column (the conversation
+// version, v215: Ivy's stage takes the whole width, and the candidate only talks).
+export function AltShell({ answer, remark, onNext, main, side, run, step, chat = true }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string; chat?: boolean }) {
   const [stage, setStage] = useState<'setup' | 'room' | 'feedback' | 'done'>('setup')
   const [camId, setCamId] = useState('')
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -209,6 +210,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step }: { an
           media={
             <SelfView
               recording={started}
+              pinnable={chat}
               thumb={
                 <VideoTile on={!!stream} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-9 w-16 rounded-md!">
                   <SelfVideo stream={stream} />
@@ -228,7 +230,8 @@ export function AltShell({ answer, remark, onNext, main, side, run, step }: { an
         <div className="flex min-h-0 flex-1">
           {side && <aside data-alt-side className="flex w-[264px] shrink-0 flex-col border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">{side(ctl)}</aside>}
           <main data-alt-main className="relative min-w-0 flex-1">{main(ctl)}</main>
-          {/* Ivy's chat: open from the start of the room to the end (v209). */}
+          {/* Ivy's chat: open from the start of the room to the end (v209); none in the conversation version. */}
+          {chat && (
           <aside data-chat="in" className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1000px]:w-[300px]">
             <ChatHeader title="Ivy" icon={<IvyMark size={16} state={ivy.ivy} />} height={45} />
             {pinned && (
@@ -255,6 +258,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step }: { an
               />
             </div>
           </aside>
+          )}
         </div>
         {/* The walkthrough's Previous and Next, in the bottom left corner while Ivy shows the room. */}
         {walkAt >= 0 && (

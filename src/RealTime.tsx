@@ -179,8 +179,9 @@ export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) =>
 export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
 
 // `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
-export function SelfView({ thumb, preview, controls, notice, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean }) {
-  const pinned = useSelfPinned()
+// `pinnable` false: a room with no column to keep the picture in (the conversation version): it stays in the bar.
+export function SelfView({ thumb, preview, controls, notice, recording, pinnable = true }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean; pinnable?: boolean }) {
+  const pinned = useSelfPinned() && pinnable
   const [peek, setPeek] = useState(false)
   useEffect(() => {
     if (!peek) return
@@ -195,12 +196,12 @@ export function SelfView({ thumb, preview, controls, notice, recording }: { thum
       <button
         type="button"
         data-act="self-view"
-        title="Keep your camera in the corner"
+        title={pinnable ? 'Keep your camera in the corner' : 'Your camera'}
         onMouseEnter={() => setPeek(true)}
         onMouseLeave={() => setPeek(false)}
         onFocus={() => setPeek(true)}
         onBlur={() => setPeek(false)}
-        onClick={() => (setPeek(false), track('Camera Kept In Corner', { by: 'bar' }), pinSelf(true))}
+        onClick={() => (pinnable ? (setPeek(false), track('Camera Kept In Corner', { by: 'bar' }), pinSelf(true)) : setPeek((v) => !v))}
         className="t-focus-gray relative flex shrink-0 rounded-md"
       >
         {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-1 top-1 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}

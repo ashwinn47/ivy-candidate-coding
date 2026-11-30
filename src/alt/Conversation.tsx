@@ -1,16 +1,26 @@
 import { useRef, useState } from 'react'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom, wordsIn } from './answers'
-import { IvyMark, Spoken, YouOrb } from '../Ivy'
+import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
+import orbIvy from './room/orb-ivy.svg'
+import orbYou from './room/orb-you.svg'
+import orbDone from './room/orb-done.svg'
+import ornBl from './room/orn-bl.svg'
+import ornTr from './room/orn-tr.svg'
+import ornBr from './room/orn-br.svg'
+import ornTl1 from './room/orn-tl1.svg'
+import ornTl2 from './room/orn-tl2.svg'
+import ornTl3 from './room/orn-tl3.png'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
 
-// Version 1: a conversation with Ivy alone (UX-1344's audio interview, in the coding UI's layout family). No
-// workspace: the middle of the room is Ivy's own stage, with the question she is on in large type, how far along
-// the interview is, and what she hears the candidate say. Five questions, each with a follow-up; a short answer
-// gets "could you say a little more". The candidate answers out loud (the microphone is always on), or types in
-// the chat.
+// Version 1: a conversation with Ivy alone (UX-1344's audio interview). Since v215 the room is the Figma design
+// "Audio Bi-directional" (V8 Interview Rooms, two-colour orb): under the top bar, one white stage with the corner
+// ornaments, a title that counts down the questions, the orb (orange while Ivy speaks, blue
+// while she listens, green at the end) and one line under it: what she
+// says, or what she hears. No chat: the candidate only talks. Five questions, each
+// with a follow-up; a short answer gets "could you say a little more".
 const QUESTIONS = [
   {
     ask: 'Tell me about a front-end project you are proud of. What did you build, and what was your part in it?',
@@ -52,7 +62,12 @@ export function ConversationSession() {
   const [over, setOver] = useState(false)
   const current = useRef('')
   const answer = answerFrom(
-    [{ match: /how many (questions|more)|questions (left|are there)|how far/, say: () => `There are five questions in all. We are on question ${Math.max(1, at + 1)}.` }],
+    [
+      {
+        match: /how many (questions|more)|questions (left|are there)|how far/,
+        say: () => `There are five questions in all. We are on question ${Math.max(1, at + 1)}.`,
+      },
+    ],
     () => current.current,
   )
   const ask = async (ctl: Ctl, text: string, demo: string) => {
@@ -65,10 +80,9 @@ export function ConversationSession() {
     const { ivy } = ctl
     await ivy.say(`Hello ${CANDIDATE.first}. This is your interview with ${COMPANY}, for the front-end developer role. It is a conversation: I ask you five questions, and you answer out loud, in your own words.`)
     await ctl.walk([
-      { sel: '[data-conv-question]', say: 'Each question shows here, in large type, while you answer it.' },
-      { sel: '[data-conv-progress]', say: 'This shows how far along we are. There are five questions, and I may ask a follow-up to each.' },
-      { sel: '[data-thread]', say: 'Everything we say is written in the chat, so you can read a question again.' },
-      { sel: '[data-chat-foot]', say: 'Your microphone stays on. Just answer out loud once I have finished speaking. You can also type here.' },
+      { sel: '[data-conv-orb]', say: 'When this circle is orange, I am speaking. When it turns blue, I am listening to you.' },
+      { sel: '[data-conv-line]', say: 'What I say, and what I hear you say, is written here.' },
+      { sel: '[data-conv-title]', say: 'This shows how many questions are left. Your microphone stays on, so just answer out loud once I have finished speaking.' },
     ])
     await ctl.begin('The interview begins now. The timer and the recording have started. There are no wrong answers; take your time.')
     for (let i = 0; i < QUESTIONS.length && ivy.alive.current; i++) {
@@ -87,55 +101,63 @@ export function ConversationSession() {
     setOver(true)
   }
 
+  // The title counts down, as in the Figma frames.
+  const left = QUESTIONS.length - 1 - at
+  const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`
+
   return (
     <AltShell
+      chat={false}
       answer={answer}
       run={run}
       step={at < 0 ? 'Opening' : at >= QUESTIONS.length ? 'Closing' : `Question ${at + 1} of ${QUESTIONS.length}`}
-      main={(ctl) => (
-        <div data-conv className="flex h-full flex-col items-center justify-center overflow-auto bg-[var(--tsr-bg-surface)] px-10 py-12">
-          <div className="flex w-full max-w-[640px] flex-col gap-8">
-            {/* How far along: a block per question, and which one this is. */}
-            <div data-conv-progress className="flex items-center gap-3">
-              <span className="flex flex-1 gap-1" aria-hidden>
-                {QUESTIONS.map((_, i) => (
-                  <span key={i} className={`h-1 flex-1 rounded-full ${i < at || over ? 'bg-[var(--tsr-interactive-primary)]' : i === at ? 'bg-[var(--tsr-interactive-primary)] opacity-50' : 'bg-[var(--tsr-border-subtle)]'}`} />
-                ))}
-              </span>
-              <span className="t-p3 tabular shrink-0 text-[var(--tsr-text-body)]">
-                {over ? 'All questions answered' : at < 0 ? `${QUESTIONS.length} questions` : `Question ${at + 1} of ${QUESTIONS.length}`}
-              </span>
-            </div>
-            <div data-conv-question className="flex min-h-[180px] flex-col gap-4">
-              <IvyMark size={40} state={ctl.ivy.ivy} />
-              <h2 className="t-h2 text-[var(--tsr-text-primary)]">
-                {asked ? (ctl.ivy.saying === asked ? <Spoken text={asked} upto={ctl.ivy.caption.length} /> : asked) : over ? 'Thank you. That was the last question.' : ctl.started ? 'The first question is on its way.' : 'Ivy will ask you five questions.'}
-              </h2>
-            </div>
-            {/* What she hears, as she hears it; or that she is listening. */}
-            <div data-conv-you className="flex min-h-12 items-start gap-3">
-              {ctl.ivy.voice ? (
-                <>
-                  <YouOrb size={24} speaking />
-                  <p className="t-p1 caret text-[var(--tsr-text-primary)]">{ctl.ivy.voice}</p>
-                </>
-              ) : ctl.ivy.hearing && ctl.ivy.waitingFor ? (
-                <>
-                  <YouOrb size={24} />
-                  <p className="t-p1 text-[var(--tsr-text-body)]">Ivy is listening. Answer out loud, or type in the chat.</p>
-                </>
-              ) : null}
-            </div>
-            {over && (
-              <div>
+      main={(ctl) => {
+        const { ivy } = ctl
+        const lastIvy = [...ivy.lines].reverse().find((l) => l.who === 'ivy')?.text ?? ''
+        // Whose turn it is: the orb's colour.
+        const orb = over && !ivy.saying ? 'done' : ivy.saying || !ivy.hearing ? 'ivy' : 'you'
+        const line = ivy.voice ? <span className="caret">{ivy.voice}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
+        return (
+          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[var(--tsr-bg-surface)] px-10 py-8">
+            {/* The corner ornaments, where the Figma frame has them. */}
+            <span aria-hidden className="pointer-events-none absolute inset-0">
+              <img src={ornBl} alt="" width={197} height={282} className="absolute -bottom-[111px] -left-[110px] rotate-180" />
+              <img src={ornTr} alt="" width={295} height={293} className="absolute -right-[115px] -top-[110px] opacity-80" />
+              <img src={ornBr} alt="" width={306} height={221} className="absolute -bottom-[66px] -right-[66px]" />
+              <img src={ornTl1} alt="" width={50} height={50} className="absolute -top-[86px] left-[58px] -scale-x-100 opacity-80" />
+              <img src={ornTl2} alt="" width={126} height={126} className="absolute -left-[116px] -top-[40px] -scale-x-100 opacity-80" />
+              <img src={ornTl3} alt="" width={70} height={70} className="absolute left-[17px] top-[102px] -scale-x-100 opacity-80" />
+            </span>
+            <div className="relative flex w-full max-w-[960px] flex-col items-center gap-6 text-center">
+              <h1 data-conv-title className="t-h1 text-[var(--tsr-text-primary)]">
+                {title}
+              </h1>
+              <div className="flex w-full flex-col items-center p-6">
+                <div data-conv-orb className="relative size-[min(500px,46vh)] shrink-0">
+                  {(
+                    [
+                      ['ivy', orbIvy],
+                      ['you', orbYou],
+                      ['done', orbDone],
+                    ] as const
+                  ).map(([k, src]) => (
+                    <img key={k} src={src} alt="" aria-hidden className={`absolute inset-0 size-full transition-opacity duration-300 ${orb === k ? 'opacity-100' : 'opacity-0'}`} />
+                  ))}
+                  <span className="sr-only">{orb === 'ivy' ? 'Ivy is speaking' : orb === 'you' ? 'Ivy is listening' : 'Done'}</span>
+                </div>
+                <p data-conv-line aria-live="polite" className="t-n1 min-h-[45px] max-w-[900px] text-[var(--tsr-text-tertiary)]">
+                  {line}
+                </p>
+              </div>
+              {over && (
                 <TsrButton type="primary" data-act="finish" onClick={ctl.finish}>
                   Finish
                 </TsrButton>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )
+      }}
     />
   )
 }
