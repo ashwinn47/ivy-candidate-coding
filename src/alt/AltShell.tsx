@@ -4,7 +4,7 @@ import { SessionBar, SelfView, SelfCard, VideoTile, LeaveButton, useSelfPinned }
 import { SelfVideo } from '../SelfVideo'
 import { TimeLeft } from '../TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping } from '../Chat'
-import { Spoken, YouOrb } from '../Ivy'
+import { Spoken } from '../Ivy'
 import { Fa, TsrButton, TsrModal } from '../tessera'
 import { Feedback } from '../Feedback'
 import { IvyPointer, Spotlight, type IvyAt } from '../Session'
@@ -249,14 +249,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
                 waiting={ivy.replying}
                 speaking={!!ivy.saying && !paused}
                 hearing={ivy.hearing}
-                status={
-                  ivy.hearing && (
-                    <span data-listening className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
-                      <YouOrb size={16} speaking={!!ivy.voice} />
-                      Ivy is listening
-                    </span>
-                  )
-                }
               />
             </div>
           </aside>

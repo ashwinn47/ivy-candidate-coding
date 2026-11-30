@@ -7,7 +7,7 @@ import { KindSwitch } from './KindSwitch'
 import { PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
-import { Spoken, YouOrb } from './Ivy'
+import { Spoken } from './Ivy'
 import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, isQuestion, ivyAnswer } from './Chat'
@@ -1921,16 +1921,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   waiting={replying}
                   speaking={!!saying && !paused}
                   hearing={hearing}
-                  // She hears the candidate: their orb, blue, which moves while they speak. Their words are in the
-                  // thread as she hears them. With the camera off, the top bar says so.
-                  status={
-                    hearing && (
-                      <span data-listening className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
-                        <YouOrb size={16} speaking={youSpeak} />
-                        Ivy is listening
-                      </span>
-                    )
-                  }
+                  // That she hears the candidate is the orb in the input's corner, blue and moving with their voice
+                  // (v236; the "Ivy is listening" line beside it went then). Their words are in the thread as she
+                  // hears them.
                 />
               </div>
 
