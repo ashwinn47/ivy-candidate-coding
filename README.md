@@ -149,7 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
-## Face ID and Voice ID for consent and set-up (v175)
+## Face ID and Voice ID undone; only the orb is kept, as Ivy on her set-up screen (v176)
+
+Aswin, on v175: "undo. use only the orb for ivy in mic, cam and audio setup". All of v175 is taken back: `src/Identity.tsx` and the file's cards and pictures are gone, the landing page asks for the biometric consent again, and Ivy takes the candidate through the sound, the microphone and the camera herself, as before v175.
+
+One thing from the Figma page stays: **the orb, as Ivy** (`IvyOrb` in `src/Ivy.tsx`, the picture in `src/assets/ivy-orb.svg`). On her own screen (`src/Setup.tsx`) the orb, 96 across, is over her name where her spark was, and her line is under the name. It does not move. The line that kept room for the assessment's name over her head is gone (the bar has been on that screen from its first step since v166), and the column starts higher, so her line is 14 lower than it was.
+
+The orb is on that screen for the whole of it, which includes the opening call after Start assessment: it is one screen, and taking the orb away at Start would move everything under it. In the chat and in the workspace Ivy is still her spark.
+
+Checked headless at 1440 by 900 (scratchpad `v176.cjs`): the landing page, the set-up from its first step to Start assessment and on to the workspace as before v175; the orb 96 across, 24 under the bar and 16 over her name; no spark in her head on that screen. Not checked: a phone width, dark mode.
+
+## Face ID and Voice ID for consent and set-up (v175, undone in v176)
 
 Aswin gave the Interview Rooms file (`lQ1tIyNmElefY5jsAK3sNt`) at the page "Voice Biometrics" (node 946:3967) and said "use this for biometric consent and setup". The page has a Face ID flow and three versions of a Voice ID conversation. Asked which, he chose the gradient orb with its ring, and that the flow replaces Ivy's own sound, microphone and camera checks. It is `src/Identity.tsx`, with the file's pictures in `src/assets/identity/`.
 

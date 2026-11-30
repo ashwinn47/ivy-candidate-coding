@@ -49,9 +49,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
   const [missed, setMissed] = useState(false)
   const box = useRef<HTMLButtonElement>(null)
   const prior = priorConsent === undefined ? givenBefore() : priorConsent
-  // Consent to the photo and the voice recording is given on the Face ID and Voice ID cards that follow Start
-  // (src/Identity.tsx), so this page no longer asks for it. The step it had is still below, not reached.
-  const asksBiometric = false
+  const asksBiometric = INVITE.captures.length > 0 && !prior
   const [doc, setDoc] = useState<null | 'Privacy Policy' | 'Terms and Conditions'>(null)
   const refuse = () => (setMissed(true), box.current?.focus(), track('Continue Pressed Without Agreeing', { page: view }))
   // Reported: that the page was seen (or seen after the invitation closed), each agreement, and the start.

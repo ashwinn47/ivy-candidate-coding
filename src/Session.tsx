@@ -14,7 +14,6 @@ import { BARS, DeviceSettings, useMicLevel } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { LeaveEarly } from './Entrance'
-import { Identity } from './Identity'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -317,9 +316,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }, [spot, brief, pointSel, ivyAt])
   // The set-up, for the presenter's bar: how to move through it, and what the moves on either side are called.
   const setupCtl = useRef<SetupControl | null>(null)
-  // Face ID and Voice ID are done (or the session was opened past them).
-  const [identified, setIdentified] = useState(from !== undefined && from >= 1)
-  const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Face ID', prev: null })
+  const [setupStep, setSetupStep] = useState<{ next: string; prev: string | null }>({ next: 'Sound check', prev: null })
   // Whether the files pane is on screen: Progress sits in its bottom half, and comes to the chat pane when it is not.
   const [filesOpen, setFilesOpen] = useState(window.innerWidth >= 1100)
   // Progress folded down to its grey line, by a click on that line. It opens by itself when there is something
@@ -1893,11 +1890,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </div>
         {/* Set-up, guided by Ivy: sound, microphone and camera, one at a time (consent is given on the landing page). Her first button is the
             gesture browsers need before sound. */}
-        {/* Before the set-up's last step: Face ID and Voice ID, the platform's cards. They are the candidate's
-            consent to the photo and the recording, and they prove the camera and the microphone, so Ivy's own
-            sound, microphone and camera checks are not run after them: her screen comes up at its last step. */}
-        {!joined && !identified && <Identity auto={demo} control={setupCtl} onStep={setSetupStep} leave={leaveButton} onDone={() => setIdentified(true)} />}
-        {((!joined && identified) || onCall) && (
+        {(!joined || onCall) && (
           <Setup
             auto={demo}
             control={setupCtl}
@@ -1905,7 +1898,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // Opened past the set-up with the candidate already in (Previous in the flow control, a story): the
             // screen comes up as the set-up leaves it, all three checks done and the camera on. A link that
             // jumps ahead (`?at=`) still starts with the set-up itself.
-            start={{ step: 'ready', mic: 'heard', cam: 'on' }}
+            start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
             dock={{ controls: callControls, camOn, micOn, leave: leaveButton }}
             call={
