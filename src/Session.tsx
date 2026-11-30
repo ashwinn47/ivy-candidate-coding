@@ -999,7 +999,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setIvy('quiet')
     startedAt.current = Date.now() - gone
     setStarted(true)
-    track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: walkSkipped.current, walk: walkRef.current })
+    track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: walkSkipped.current || !walkDone, at_stop: Math.min(walkAt + 1, walkStops.length), walk: walkRef.current })
     lastActivity.current = Date.now()
     window.setTimeout(() => alive.current && void sayNow(WALK_BEGUN), 60)
   }
@@ -1766,20 +1766,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
   // The walkthrough's controls: a small widget in the bottom left corner of the workspace, over it, for as long
-  // as the walkthrough is on. Previous, Next and Skip, and nothing else (no count: Aswin did not want the number).
-  // When Ivy has shown everything, the same widget has Replay walkthrough and Start assessment. It is in the left
-  // corner because the right one has the chat's input and Run tests and Submit, which she points at.
+  // as the walkthrough is on. Previous, Next and Start assessment, and nothing else (no count: Aswin did not want
+  // the number; and what was "Skip" is "Start assessment", which is what skipping the rest comes to). Start
+  // assessment is at the same place the whole way; it starts the assessment whenever it is pressed. When Ivy has
+  // shown everything, Previous and Next give way to Replay walkthrough and Start assessment is the primary button.
+  // It is in the left corner because the right one has the chat's input and Run tests and Submit, which she
+  // points at.
   const walkWidget = walking && (
     <div data-walk={walkDone ? 'done' : walkAt + 1} data-walk-widget className="fade-in absolute bottom-4 left-4 z-[46] flex items-center gap-1 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1.5 shadow-lg">
       {walkDone ? (
-        <>
-          <TsrButton type="tertiary-gray" icon="o-arrow-path" data-act="walk-replay" onClick={() => walkTo(0, 'replay')}>
-            Replay walkthrough
-          </TsrButton>
-          <TsrButton type="primary" data-act="start-assessment" onClick={begin}>
-            Start assessment
-          </TsrButton>
-        </>
+        <TsrButton type="tertiary-gray" icon="o-arrow-path" data-act="walk-replay" onClick={() => walkTo(0, 'replay')}>
+          Replay walkthrough
+        </TsrButton>
       ) : (
         <>
           <TsrButton type="tertiary-gray" icon="o-chevron-left" data-act="walk-back" disabled={walkAt === 0} onClick={() => walkTo(walkAt - 1, 'back')}>
@@ -1788,12 +1786,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           <TsrButton type="tertiary-gray" iconRight="o-chevron-right" data-act="walk-next" onClick={walkNext}>
             Next
           </TsrButton>
-          <span aria-hidden className="mx-1 h-5 w-px bg-[var(--tsr-border-subtle)]" />
-          <TsrButton type="tertiary-gray" data-act="walk-skip" onClick={() => walkTo(walkStops.length, 'skip')}>
-            Skip
-          </TsrButton>
         </>
       )}
+      <span aria-hidden className="mx-1 h-5 w-px bg-[var(--tsr-border-subtle)]" />
+      <TsrButton type={walkDone ? 'primary' : 'tertiary-gray'} data-act="start-assessment" onClick={begin}>
+        Start assessment
+      </TsrButton>
     </div>
   )
   // The strip is in the top bar, before Leave, for the whole session (it was in the chat in v162 to v164).
@@ -1989,7 +1987,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // It sits at the foot, and goes to the top for the one stop that is about the foot (the bar with Run
             // tests and Submit), so it never covers what she is pointing at.
             <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 z-[45] ${pinned ? 'right-[328px] max-[1000px]:right-[300px]' : 'right-0'} ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>
-              <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`}>
+              {/* At the foot, her line keeps clear of the walkthrough's widget in the left corner: on a window too
+                  narrow for both, the line starts to the right of it. */}
+              <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`} style={walking && spot !== 'run' ? { paddingLeft: 'max(2.5rem, calc(373px - (100vw - 880px) / 2))' } : undefined}>
                 <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">

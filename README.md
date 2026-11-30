@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Skip is Start assessment (v192)
+
+Aswin: "rename skip to start assessment". The widget's third control is "Start assessment" from the first stop on: pressed at any stop it starts the assessment there and then (the timer and the recording begin, the whole workspace clears, the chat comes in), which is what skipping the rest came to. It is at the same place in the widget the whole way. When Ivy has shown everything, Previous and Next give way to Replay walkthrough and Start assessment becomes the primary button, with her ring on it. There is no separate end state to skip to any more: the end is reached by going through the stops.
+
+So that her line at the foot keeps clear of the widget on a narrower window, it starts to the right of the widget when the two would meet.
+
+Checked headless at 1440 by 900 (scratchpad `v192.cjs`): Previous (off at the first stop), Next and Start assessment in the widget; pressed at the second stop, the timer starts, the recording mark comes and nothing is left blurred; gone through to the end, Replay walkthrough and a filled Start assessment with her ring on it; Replay back to the first stop. And at 1440, 1280 and 1100 wide (`v192b.cjs`) the widget covers neither her orb nor her line.
+
 ## The walkthrough's controls are a widget in the bottom corner, without the count (v191)
 
 Aswin, on "Walkthrough 2 of 13" with its arrows and Skip in the top bar: "don't want to see number. just next, previous and skip. and show somewhere at the bottom corner like a widget".
