@@ -798,7 +798,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             {(!orb || (call.state && call.state !== 'listening' && !call.voice)) && <div className="flex h-12 items-start overflow-hidden">{waiting}</div>}
             {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to
                 write on in its place once it is pressed. Talking is what the screen is for. */}
-            {call.answer && call.state && call.state !== 'camera' && <TypeAnswer onSend={call.answer} />}
+            {/* Not in the orb look (v234: "this not needed since its going to be interactive"): the call is spoken. */}
+            {!orb && call.answer && call.state && call.state !== 'camera' && <TypeAnswer onSend={call.answer} />}
             </>
           ) : (
             replies

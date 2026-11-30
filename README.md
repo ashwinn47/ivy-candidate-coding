@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Type instead on the call (v234)
+
+Aswin, with a screenshot of "Type instead" under Ivy's line on coding's opening call: "this not needed since its going to be interactive". In the orb look the call has no Type instead; the candidate answers out loud (the plain look, still used by the stories, keeps it).
+
+Checked headless (scratchpad `v233-coding.cjs` at 1100 by 800): nothing under the line while Ivy listens on the call; the spoken answer shown as the caption and on into the workspace.
+
 ## No call controls under Ivy's line, and the narrow set-up in the orb look (v233)
 
 Aswin, with a screenshot of a camera and a settings button under Ivy's line on coding's opening call: "what is the cam n setting icon doing here?". They are the call's controls, which the set-up put under the line whenever the candidate's picture was not in the top bar. In the orb look they are gone from there; the orb and the line are the whole screen (the top bar keeps its settings beside the picture). Looking for where they came from turned up a set-up still in the old look: on a window under 820 wide the app treats it as a phone (`PhoneFlow` in `App.tsx`: the set-up, then the page that says the coding part needs a laptop), and that set-up now has the orb look as well.
