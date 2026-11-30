@@ -158,7 +158,8 @@ export function ConversationSession() {
         const { ivy } = ctl
         const lastIvy = [...ivy.lines].reverse().find((l) => l.who === 'ivy')?.text ?? ''
         // Whose turn it is: the orb's colour.
-        const orb = over && !ivy.saying ? 'done' : ivy.saying || !ivy.hearing ? 'ivy' : 'you'
+        // Blue exactly while she waits for the candidate's answer, orange while she speaks (v228).
+        const orb = over && !ivy.saying ? 'done' : ivy.saying ? 'ivy' : ivy.waitingFor ? 'you' : 'ivy'
         // While the candidate answers, the words she picks up are lit (text primary), and the orb nods as each new
         // word comes in (v225: "live answer feedback").
         const line = ivy.voice ? <span className="caret">{lit(ivy.voice, caughtIn(QUESTIONS[at]))}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy

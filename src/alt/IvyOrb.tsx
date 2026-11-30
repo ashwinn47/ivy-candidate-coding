@@ -12,6 +12,11 @@ export type OrbTurn = 'ivy' | 'you' | 'done'
 export const ORB_LARGE = 380
 export const ORB_SMALL = 100
 const ROOM = 1.1
+// While the candidate talks the sphere pulses with their voice (down to 0.8 across at the loudest) and its
+// surface flows faster, quick to rise and fall, so it is plain that they are heard (v228: "show some movement in
+// blue orb to show user audio is being detected"). The calm preset's own is too slight to see. No grow-in
+// entrance: a new orb is simply there (v227).
+const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.8, activityRiseMs: 60, activityFallMs: 220, listeningSpeedRange: 1.4 }
 // The large orb where the window is tall enough for it with nothing scrolling (760 and up), the small one
 // otherwise.
 export function useOrbSize() {
@@ -54,7 +59,7 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
           size={Math.round(size * ROOM)}
           interactive={false}
           aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
-          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / ROOM }, motion: { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0 } }}
+          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / ROOM, listeningMinScale: 0.8 }, motion: LISTEN_MOTION }}
         />
       </span>
     </span>
@@ -102,7 +107,10 @@ function useMicLevel(on: boolean) {
           an.getByteTimeDomainData(buf)
           let sum = 0
           for (const v of buf) sum += ((v - 128) / 128) ** 2
-          setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4))
+          // Speech is quiet in RMS terms (about 0.02 to 0.15): below a small gate it is silence, above it the
+          // level rises fast, so the orb clearly answers the voice (v228).
+          const rms = Math.sqrt(sum / buf.length)
+          setLevel(rms < 0.012 ? 0 : Math.min(1, (rms - 0.012) * 12))
         }
         raf = requestAnimationFrame(tick)
       })

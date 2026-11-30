@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb is blue while Ivy waits, and moves with the candidate's voice (v228)
+
+Aswin: "the orb should turn blue and wait for candidates response show some movement in blue orb to show user audio is being detected".
+
+- **Blue while she waits.** In the room the orb is blue exactly while Ivy waits for the candidate's answer, orange while she speaks, green at the end (it was blue whenever she was quiet and the microphone open, which did not say she was waiting).
+- **It moves with the voice.** The microphone's level is gated (below about 0.012 RMS is silence) and rises fast above it (to 1 at about 0.1, ordinary speech), where it was the raw level times four and barely moved anything. The blue sphere pulses with it down to 0.8 across (the calm preset's 0.9 was hard to see), and its surface flows faster as the voice is louder; quick to rise (60 ms) and fall (220 ms). With no sound it rests at its full size.
+
+Checked headless (scratchpad `v228-listen.cjs`): the orb is blue as Ivy waits on the first question; with Chrome's fake microphone (a quiet beep) the sphere's scale swings between 0.94 and 0.98 over 3 s in the beep's rhythm; with a silent microphone it settles at 1. Not checked: a real voice (expected to move it further, toward 0.8).
+
 ## Two orb sizes: 380 and 100 (v227)
 
 Aswin: "i want only 2 size of orbs used 380px and 100px". The orb is now one of two sizes, its sphere's width at rest: 380 (`ORB_LARGE`) or 100 (`ORB_SMALL`), in `src/alt/IvyOrb.tsx`. Its place is a tenth larger (418, 110), for the swell while Ivy speaks (orb-ui's calm preset: 0.9 to 1.1 with the sound).
