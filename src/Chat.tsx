@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
-import { HELP_TOPICS, INVITE } from './task'
+import { HELP_TOPICS, INVITE, STARTER } from './task'
 
 // The chat with Ivy, after the agentic chat of the Tessera Chat file (page V3 Agentic, node 3276:43806, the pane
 // of the frames 00.2 to 00.24; the parts are on the pages Bubbles, Headers, Inputs and Cards as "Livy / ...").
@@ -215,15 +215,82 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /leave|exit|quit|end (the )?(session|call|assessment)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
 ]
-// A line that asks where something is: "where is...", "I cannot find...", "show me...", "which tab...".
-const asksWhere = (q: string) => /\bwhere\b|\bwhere's\b|can ?not find|can't find|cannot see|can't see|\bfind\b|\blocate\b|show me|point (me )?(to|at)|which (tab|button|file|pane|one)|how do i (open|get to|see|find)/.test(q)
+// A line that asks where something is: "where is...", "I cannot find...", "show me...", "point it out",
+// "which tab...".
+const asksWhere = (q: string) => /\bwhere\b|\bwhere's\b|\bwheres\b|can ?not find|can't find|cannot see|can't see|\bfind\b|\blocate\b|show (me|us|it|that|this|where)|\bpoint\b|highlight|which (tab|button|file|pane|one)|how do i (open|get to|see|find)/.test(q)
+
+const onScreen = (sel: string) => {
+  const r = document.querySelector(sel)?.getBoundingClientRect()
+  return !!r && r.width > 0 && r.height > 0
+}
+
+// A file of the project, asked for by its name ("where is BookCard", "show me books.js"). Its row in the files
+// is pointed at; if its folder is shut, the folder is, and she says to open it. The three files the list above
+// has its own words for are left to it.
+const OWN_WORDS = new Set(['README.md', 'src/App.jsx', 'src/App.test.jsx'])
+function findFile(q: string): { say: string; point: string[] } | null {
+  if (typeof document === 'undefined') return null
+  for (const f of STARTER) {
+    if (OWN_WORDS.has(f.name)) continue
+    const base = f.name.split('/').pop()!
+    const stem = base.replace(/\.[^.]+$/, '').toLowerCase()
+    if (!q.includes(base.toLowerCase()) && !(stem.length >= 4 && new RegExp(`\\b${stem}\\b`).test(q))) continue
+    const row = `[data-spot="file:${f.name}"]`
+    if (onScreen(row)) return { say: `${base} is here, in the files.`, point: [row] }
+    const parts = f.name.split('/').slice(0, -1)
+    while (parts.length) {
+      const dir = `[data-spot="dir:${parts.join('/')}"]`
+      if (onScreen(dir)) return { say: `${base} is in the ${parts[parts.length - 1]} folder, here. Open the folder to see it.`, point: [dir] }
+      parts.pop()
+    }
+    return { say: `${base} is in the project files, on the left.`, point: ['[data-spot="files"]'] }
+  }
+  return null
+}
+
+// Anything else that is on the screen and has a name: a button, a tab, a field. The words of the question that
+// say what is asked for (not "where", "the", "button") are looked for in the names the things on screen carry
+// (their label, their tooltip, their placeholder, their own text), and the best match is pointed at. This is
+// how she can point at what the list above has no entry for, and at things added later.
+const SKIP = new Set('where wheres is are was the a an can could would you please show me us point out to at find locate i cannot cant can not see which one how do does did open get it its my your this that these those of in on for and or button buttons tab tabs pane panel icon thing things located there here what look like want need go have has be exactly again screen page window workspace editor'.split(' '))
+let pointNo = 0
+function findOnScreen(q: string): { say: string; point: string[] } | null {
+  if (typeof document === 'undefined') return null
+  const words = q.replace(/[^a-z0-9.\s-]/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !SKIP.has(w))
+  if (!words.length) return null
+  let best: { el: HTMLElement; label: string; score: number } | null = null
+  for (const el of document.querySelectorAll<HTMLElement>('button, [role="tab"], a[href], input, textarea, select, [data-spot]')) {
+    if (el.closest('[data-thread], [data-presenter], [role="dialog"], .monaco-editor, [aria-hidden="true"]')) continue
+    const r = el.getBoundingClientRect()
+    if (r.width <= 0 || r.height <= 0 || r.bottom < 0 || r.top > window.innerHeight) continue
+    const label = (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || (el.innerText || '').split('\n')[0] || '').trim()
+    if (!label || label.length > 48) continue
+    const names = label.toLowerCase().replace(/[^a-z0-9.\s-]/g, ' ').split(/\s+/).filter(Boolean)
+    let score = 0
+    for (const w of words) {
+      if (names.includes(w)) score += 2
+      else if (w.length >= 4 && names.some((n) => n.startsWith(w) || (n.length >= 4 && w.startsWith(n)))) score += 1
+    }
+    // A name made of few words that are all asked for is a better answer than a long one that has one of them.
+    if (score > 0 && (!best || score > best.score || (score === best.score && label.length < best.label.length))) best = { el, label, score }
+  }
+  if (!best) return null
+  document.querySelectorAll('[data-ivy-point]').forEach((e) => e.removeAttribute('data-ivy-point'))
+  best.el.setAttribute('data-ivy-point', String(++pointNo))
+  return { say: `It is here: ${best.label}.`, point: [`[data-ivy-point="${pointNo}"]`] }
+}
 
 // What Ivy says to something typed or said that is not an answer to her own question. She explains the project
 // and how the workspace works; she does not give the fix. A question about where something is gets it pointed at
 // (`point`); a how-to question opens its help page (`open`). The first match wins, so the narrower ones come first.
 export function ivyAnswer(text: string): { say: string; open?: string; point?: string[] } {
   const q = text.toLowerCase()
-  if (asksWhere(q)) {
+  // Where something is: a file by its name, then the places she has her own words for. Anything else on the
+  // screen that carries the name asked for comes last, after the questions she has answers to.
+  const where = asksWhere(q)
+  if (where) {
+    const file = findFile(q)
+    if (file) return file
     const place = PLACES.find((p) => p.match.test(q))
     if (place) return { say: place.say, point: place.at }
   }
@@ -233,10 +300,16 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
   if (/chatgpt|copilot|\bclaude\b|\bgemini\b|\bai\b|assistant/.test(q)) return { say: 'Work it out yourself here. At the end I will ask whether you used any tool, and what you kept from it.' }
   if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'The session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }
   if (/which task|what (do i|should i) do|what now|what next|where do i start|next step/.test(q)) return { say: 'Progress, under the files, shows the step you are on. The tasks go in order, and each one is in the README.' }
+  // Asked where something is: whatever on the screen has that name is pointed at, before a help page is opened.
+  const seen = where ? findOnScreen(q) : null
+  if (seen) return seen
   const topic = HELP_TOPICS.find((t) => t.match.test(text))
   if (topic) return { say: `I have opened the help page on ${topic.topic}.`, open: topic.file }
+  // Asked where something is, and nothing on the screen has that name.
+  if (where) return { say: 'I cannot see that on the screen. Tell me the name it has there, or what you want to do, and I will point at it.' }
   return { say: 'I have noted that for the team. If it is about the project, the README has the brief, and I can explain any part of it.' }
 }
 
 // A typed line that asks something, as against one that answers what Ivy asked.
-export const isQuestion = (text: string) => /\?\s*$/.test(text) || /^(how|what|where|when|why|which|who|can|could|do|does|is|are|should|may)\b/i.test(text.trim())
+// A request to be shown something counts as one ("point out the terminal", "show me the tests").
+export const isQuestion = (text: string) => /\?\s*$/.test(text) || /^(how|what|where|when|why|which|who|can|could|do|does|is|are|should|may|point|show|find|locate|highlight)\b/i.test(text.trim())
