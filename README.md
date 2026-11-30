@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No camera button beside the small picture in the bar (v211)
+
+Aswin: "no need to show camera icon in collapsed view". In the top bar, beside the candidate's small picture, there is only Settings now; the camera on and off button is gone from there, on the opening call and over the workspace (`barControls` in `src/Session.tsx`, handed to the set-up as `barControls` on `SetupDock` and `SetupCall`). The tile in the corner, the expanded view, keeps the camera button and Settings as before. The camera-off notice in the bar is unchanged.
+
+My reading: "collapsed view" is the small picture in the bar, as against the tile in the corner, and "camera icon" is the camera button there. Say if it was another camera icon.
+
+Checked headless (scratchpad `v210.cjs`): the bar's buttons are the picture, Settings and Leave; in the corner only Leave is left in the bar. Not checked: the corner tile's buttons by eye, the opening call by eye.
+
 ## Nothing in the bar while the camera is in the corner (v210)
 
 Aswin, with a picture of the dashed box with the red dot and the arrows-in glyph that held the picture's place in the top bar while the picture was kept in the corner: "no need to show this". While the picture is in the corner the bar shows nothing of it: no mark, no controls, no notice. The red recording dot goes with the picture to the tile in the corner (`SelfCard recording`), and the tile's own button puts it all back in the bar.

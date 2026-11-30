@@ -1738,6 +1738,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
     </>
   )
+  // In the top bar, beside the small picture, only Settings: the camera button is on the tile in the corner, not
+  // in the bar (Aswin: "no need to show camera icon in collapsed view").
+  const barControls = <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
   const onCall = joined && phase === 'hello'
   // What the top bar says, beside the candidate's picture, about that picture and the sound: a camera that is off (and, once Ivy has asked
@@ -1780,7 +1783,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // Recording starts when the walkthrough of the workspace is over, with the timer: the mark is there from then.
       recording={started}
       notice={callNotice}
-      controls={callControls}
+      controls={barControls}
       thumb={
         <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-9 w-16 rounded-md!">
           <SelfVideo stream={selfView} />
@@ -1999,7 +2002,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
-            dock={{ controls: callControls, camOn, micOn }}
+            dock={{ controls: callControls, barControls, camOn, micOn }}
             call={
               onCall
                 ? {
@@ -2015,6 +2018,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     timer: recording,
                     answer: sendTyped,
                     controls: callControls,
+                    barControls,
                   }
                 : undefined
             }

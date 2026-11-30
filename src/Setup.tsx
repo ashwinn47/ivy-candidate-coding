@@ -91,16 +91,18 @@ export type SetupCall = {
   stream: MediaStream | null
   camOn: boolean
   micOn: boolean
-  // The recording timer, Leave, and the call's controls (microphone, camera, settings).
+  // The recording timer, Leave, and the call's controls (camera, settings). `barControls`: the ones beside the
+  // small picture in the top bar (settings only; the camera button is on the tile).
   timer: ReactNode
   controls: ReactNode
+  barControls?: ReactNode
 }
 // Once the camera check is done the candidate's picture leaves the middle of the screen for the corner, with the
 // call's controls under it, built as it is beside the workspace: the same tile, the same row of controls.
 // `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
 // `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
 // shift when the call starts and Leave comes.
-export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean }
+export type SetupDock = { controls: ReactNode; barControls?: ReactNode; camOn: boolean; micOn: boolean }
 // Typing an answer on the call, kept out of the way: Aswin did not like the outlined box with its send button
 // under Ivy's question, where the candidate is meant to talk. It is a link, "Type instead". Pressed, the link's
 // place holds one line to write on (a hairline under it, no box) and a plain send mark; Enter sends. The slot
@@ -657,7 +659,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           media={
             docked && (
               <SelfView
-                controls={tools?.controls}
+                controls={tools?.barControls ?? tools?.controls}
                 thumb={where === 'bar' ? picture : null}
                 preview={
                   <VideoTile on={!!pic} name={CANDIDATE.name} initials={CANDIDATE.initials} avatarPx={64} {...(tools ? { mic: tools.micOn ? ('on' as const) : ('off' as const) } : {})} className="aspect-[284/172] w-full">

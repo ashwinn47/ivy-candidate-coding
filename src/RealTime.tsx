@@ -160,9 +160,9 @@ export function LeaveButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-// The candidate's own picture and its controls, as one strip: a small picture (64 by 36), then camera and
-// settings. It is in the top bar, before Leave, for the whole session. The microphone is not in it: it is the
-// chat input's own button.
+// The candidate's own picture and its controls, as one strip: a small picture (64 by 36), then settings. It is
+// in the top bar, before Leave, for the whole session. No microphone (it is always on) and no camera button (it
+// is on the tile in the corner: Aswin, "no need to show camera icon in collapsed view").
 // Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
 // the pointer is on it. Pressing it takes the picture, with its controls and its notices, out of the bar and
 // keeps them in the corner of the window as a tile of their own (`SelfCard`); the bar then shows nothing of it
