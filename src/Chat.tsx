@@ -210,7 +210,8 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
   { match: /microphone|\bmic\b|mute/, say: 'The microphone is here, in the chat. It is open when you press it, and when I ask you something.', at: ['[data-act="chat-talk"]', '[data-chat-input]'] },
   { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
-  { match: /timer|clock|time( left)?|recording/, say: 'The clock is here, at the top left. The session is recorded while it runs.', at: ['[data-recording]'] },
+  { match: /timer|clock|time( left)?/, say: 'The time left is here, in the middle of the top bar. The switch beside it hides it.', at: ['[data-timer]'] },
+  { match: /record(ed|ing)?/, say: 'The red mark on your picture, here, says the session is being recorded.', at: ['[data-self-view]', '[data-self-card]'] },
   { match: /leave|exit|quit|end (the )?(session|call)|close/, say: 'Leave is here, at the top right. It ends the session without submitting.', at: ['[data-leave]'] },
   { match: /chat|message|talk to you|ask you/, say: 'We talk here. Type in the box at the foot, or just say it when I am listening.', at: ['[data-chat-input]', '[data-thread]'] },
 ]
@@ -227,7 +228,7 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
     if (place) return { say: place.say, point: place.at }
   }
   if (/\bhint\b|\bstuck\b|the answer|solution|solve it|fix it for|do it for|what is wrong|what's wrong/.test(q)) return { say: 'I cannot give you the fix. Run the tests: the name of each failing test says what is expected, and the task in the README says the same in words.' }
-  if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The clock is at the top left.` }
+  if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The time left is in the middle of the top bar.` }
   if (/\bgoogle\b|\bsearch the web\b|\bdocs?\b|\bmdn\b|stack ?overflow|look (it|things) up/.test(q)) return { say: 'Yes. The browser, the console, the React docs and MDN are all fine to use.' }
   if (/chatgpt|copilot|\bclaude\b|\bgemini\b|\bai\b|assistant/.test(q)) return { say: 'Work it out yourself here. At the end I will ask whether you used any tool, and what you kept from it.' }
   if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'The session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }

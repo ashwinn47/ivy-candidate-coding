@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The top bar is the Test Taker bar (v163)
+
+Aswin sent a picture of the top bar of the existing candidate experience (logo, the Hide Timer switch and the time left with its bar, the language menu, "Chat with Alvy") and said: "Replace the header bar with this. remove language and chat with alvy and add leave button (primary-destructive)".
+
+- **The bar** (`SessionBar` in `src/RealTime.tsx`) is that bar: 64 high, 60 at the sides (24 on a narrow window), a hairline under it. The company's logo at the left, the timer in the middle, Leave at the right as a primary destructive button. It is the same bar on the opening call and over the workspace.
+- **The timer** (`src/TimeLeft.tsx`, brought back from v155 at its full size) is the Test Taker's: the Hide Timer switch and its label, then a block 105 wide with a 4 px bar over the time left as HH:MM:SS. It counts the assessment's 60 minutes down; the bar is the share that is left. Hidden, the block keeps its room. Ivy still says ten and five minutes left, and hands the work in at zero, as since v154.
+- **Gone from the bar:** the timer that counted up with "Recording" beside it, and the assessment's name in the middle. That the session is recorded is now a red mark on the candidate's small picture (`recording` on `SelfView`). The name is still the page's title in the browser tab.
+- **The picture strip**, while there is no chat to hold it (the opening call, the walkthrough before the chat is in, the chat closed), is at the right of the bar before Leave. What the session has to say about the camera comes before the picture there, so the picture and Leave do not move.
+- Asked where the time is, Ivy points at the timer in the middle; asked about recording, at the picture.
+
+The logo is this prototype's company (Northwind), where the picture has Talview's: it is the slot for the tenant's logo. The language menu and "Chat with Alvy" are left out as asked.
+
+Checked headless at 1440 by 900 (scratchpad `v163.cjs`): the bar 64 high with logo, timer and Leave where the picture has them, Leave filled red, the time counting down, the switch hiding it with its room kept, the strip in the bar before the chat is in and out of it after. Not checked: the bar on the opening call by eye, narrow windows, dark mode.
+
 ## The picture strip is in the chat, without a microphone button (v162)
 
 Aswin: "move the video tile strip with video tile, mic, cam and setting button over the divider in chat. remove the mic from near the video tile. the send and mic button in chat input use secondary button".

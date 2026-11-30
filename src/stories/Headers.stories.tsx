@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
+import { TimeLeft } from '../TimeLeft'
 import { LiveTimer, PageHeader, PushPaneHeader, SelfView, SessionBar, VideoTile, type CallNotice } from '../RealTime'
 import { Fa } from '../tessera'
 import { CANDIDATE } from '../task'
@@ -42,7 +43,7 @@ export const PageHeaders: Story = {
         timer={<LiveTimer time="02:15" label="Recording" />}
         title="This is an example of a very very very long title that keeps going on and on and on and on and on and on and on"
         actions={
-          <TsrButton type="tertiary-destructive" icon="o-phone-down">
+          <TsrButton type="primary-destructive" icon="o-phone-down">
             Leave
           </TsrButton>
         }
@@ -61,7 +62,7 @@ export const PushPaneHeaders: Story = {
           title="Ivy"
           height={45}
           actions={
-            <TsrButton type="tertiary-destructive" icon="o-phone-down">
+            <TsrButton type="primary-destructive" icon="o-phone-down">
               Leave
             </TsrButton>
           }
@@ -80,7 +81,7 @@ export const PushPaneHeaders: Story = {
 // The session's top bar (v143): the same bar on the opening call and over the workspace. The timer at the left,
 // the name of the assessment in the middle, Leave at the right; 45 high, 4 of padding, a hairline under it.
 const leave = (
-  <TsrButton type="tertiary-destructive" icon="o-phone-down">
+  <TsrButton type="primary-destructive" icon="o-phone-down">
     Leave
   </TsrButton>
 )
@@ -95,13 +96,14 @@ const controls = (
 // picture is the camera-off one. Press it to open the large one.
 const media = (notice: CallNotice | null = null) => (
   <SelfView
+    recording
     notice={notice}
     controls={controls}
     thumb={<VideoTile on={false} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} className="h-9 w-16 rounded-md!" />}
     preview={<VideoTile on={false} name={CANDIDATE.name} mic="on" initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full" />}
   />
 )
-const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <LiveTimer time="02:15" label="Recording" /> : undefined} media={media(notice)} title="Front-end developer coding assessment" actions={leave} />
+const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <TimeLeft left={3465} total={3600} /> : undefined} media={media(notice)} actions={leave} />
 export const SessionBars: Story = {
   name: "The session's top bar",
   render: () => (

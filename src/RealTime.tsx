@@ -1,3 +1,4 @@
+import { CompanyLogo } from './Brand'
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { Fa, TsrIconButton, type FaName } from './tessera'
 import { track } from './analytics'
@@ -125,22 +126,25 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
   )
 }
 
-// The session's top bar: one bar across the window for the whole session, the same on the opening call and over
-// the workspace, so nothing in it moves when the workspace comes up. 45 high (the workspace's strip), 4 of
-// padding, a hairline under it. At the left, what is being recorded: the timer, then the candidate's own picture
-// and its controls (`media`). The name of the assessment is in the middle, and the session's one action, Leave,
-// at the right. The name is cut short before it reaches either side.
-export function SessionBar({ timer, media, title, actions, className = '', ...rest }: { timer?: ReactNode; media?: ReactNode; title: string; actions?: ReactNode; className?: string; inert?: boolean }) {
+// The session's top bar: the top bar of the existing candidate experience (Figma: V8 | Test Taker Experience,
+// Top Nav, State With timer, Device Web), which Aswin gave as a picture and asked for in place of the bar this
+// app had. 64 high, 60 at the sides (24 on a narrow window), a hairline under it. The logo at the left, the
+// timer in the middle, and at the right what the candidate can do. There the right has the language menu and
+// "Chat with Alvy"; here both are left out and the session's one action, Leave, is at the end, with the
+// candidate's own picture and its controls (`media`) before it while there is no chat to hold them.
+// It is the same bar on the opening call and over the workspace.
+export const SESSION_BAR = 64
+export function SessionBar({ timer, media, actions, className = '', ...rest }: { timer?: ReactNode; media?: ReactNode; actions?: ReactNode; className?: string; inert?: boolean }) {
   return (
-    <header data-session-bar className={`grid shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-3 border-b border-[var(--tsr-border-subtle)] p-1 ${className}`} style={{ height: WORKSPACE_STRIP }} {...rest}>
-      <div className="flex min-w-0 items-center gap-2 justify-self-start">
-        {timer}
-        {media}
+    <header data-session-bar className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-[var(--tsr-border-subtle)] px-[60px] py-2 max-[1100px]:px-6 ${className}`} style={{ height: SESSION_BAR }} {...rest}>
+      <div data-bar-logo className="flex min-w-0 items-center justify-self-start">
+        <CompanyLogo size={32} />
       </div>
-      <h1 data-session-title className="t-h5 min-w-0 truncate text-[var(--tsr-text-primary)]" title={title}>
-        {title}
-      </h1>
-      <div className="flex items-center justify-self-end">{actions}</div>
+      <div className="flex items-center justify-self-center">{timer}</div>
+      <div className="flex min-w-0 max-w-full items-center gap-3 justify-self-end">
+        {media}
+        {actions}
+      </div>
     </header>
   )
 }
@@ -165,7 +169,8 @@ export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) =>
 export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
 
 // `up`: the strip is low on the page (over the chat's input), so the large picture opens over it, not under.
-export function SelfView({ thumb, preview, controls, notice, up = false }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; up?: boolean }) {
+// `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
+export function SelfView({ thumb, preview, controls, notice, up = false, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; up?: boolean; recording?: boolean }) {
   const pinned = useSelfPinned()
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -186,8 +191,9 @@ export function SelfView({ thumb, preview, controls, notice, up = false }: { thu
         onFocus={() => setPeek(true)}
         onBlur={() => setPeek(false)}
         onClick={() => (setPeek(false), track(pinned ? 'Camera Put Back In Bar' : 'Camera Kept In Corner', { by: 'bar' }), pinSelf(!pinned))}
-        className="t-focus-gray flex shrink-0 rounded-md"
+        className="t-focus-gray relative flex shrink-0 rounded-md"
       >
+        {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-1 top-1 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}
         {pinned ? (
           // The picture is in the corner: its place in the bar is kept, with a mark for bringing it back.
           <span data-self-away className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-body)]">
@@ -204,13 +210,13 @@ export function SelfView({ thumb, preview, controls, notice, up = false }: { thu
         </div>
       )}
       {notice && !pinned && (
-        <p data-self-notice role="status" className={`ml-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
+        <p data-self-notice role="status" className={`flex min-w-0 items-center gap-1.5 t-p3 ${up ? 'ml-1' : 'order-first mr-1'} ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
       )}
       {peek && !pinned && (
-        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute left-0 z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]'}`}>
+        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'bottom-[calc(100%+8px)] left-0' : 'right-0 top-[calc(100%+8px)]'}`}>
           {preview}
         </div>
       )}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { LiveTimer } from '../RealTime'
+import { TimeLeft } from '../TimeLeft'
 import { TsrButton, TsrIconButton } from '../tessera'
 import { Setup, type SetupAt } from '../Setup'
 import { Diagnostics, type Results } from '../Diagnostics'
@@ -138,9 +138,9 @@ function OnCall({ moment }: { moment: Moment }) {
           stream,
           camOn: tools.camOn,
           micOn,
-          timer: <LiveTimer time="00:24" label="Recording" />,
+          timer: <TimeLeft left={3576} total={3600} />,
           leave: (
-            <TsrButton type="tertiary-destructive" icon="o-phone-down">
+            <TsrButton type="primary-destructive" icon="o-phone-down">
               Leave
             </TsrButton>
           ),
