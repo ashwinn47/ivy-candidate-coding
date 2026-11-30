@@ -9,7 +9,7 @@ import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
-import { ChatInput } from './Chat'
+import { CHAT_MAX } from './Chat'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -102,6 +102,46 @@ export type SetupCall = {
 // `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
 // shift when the call starts and Leave comes.
 export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; leave?: ReactNode }
+// Typing an answer on the call, kept out of the way: Aswin did not like the outlined box with its send button
+// under Ivy's question, where the candidate is meant to talk. It is a link, "Type instead". Pressed, the link's
+// place holds one line to write on (a hairline under it, no box) and a plain send mark; Enter sends. The slot
+// is the same height either way, so nothing under or over it moves.
+function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const send = () => {
+    const t = text.trim()
+    if (!t) return
+    onSend(t)
+    setText('')
+  }
+  if (!open)
+    return (
+      <button type="button" data-act="call-type" onClick={() => setOpen(true)} className="t-focus-gray t-p2 fade-in flex h-9 w-fit items-center rounded text-[var(--tsr-text-body)] underline decoration-[var(--tsr-border-strong)] underline-offset-4 hover:text-[var(--tsr-text-primary)]">
+        Type instead
+      </button>
+    )
+  return (
+    <div data-call-type className="fade-in flex h-9 max-w-[440px] items-center gap-2 border-b border-[var(--tsr-border-primary)] transition-colors duration-150 focus-within:border-[var(--tsr-interactive-primary)]">
+      <input
+        autoFocus
+        value={text}
+        maxLength={CHAT_MAX}
+        placeholder="Type your answer"
+        aria-label="Your answer"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) (e.preventDefault(), send())
+        }}
+        className="t-p1 min-w-0 flex-1 bg-transparent text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
+      />
+      <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!text.trim()} onClick={send} className="t-focus-gray flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--tsr-text-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-elevated)] disabled:pointer-events-none disabled:opacity-40">
+        <Fa name="o-paper-airplane" size={18} />
+      </button>
+    </div>
+  )
+}
+
 export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock, leave }: { leave?: ReactNode; onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
@@ -657,12 +697,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
                 <div className="flex h-full items-start">{waiting}</div>
               )}
             </div>
-            {/* While she waits, the answer can be typed as well: the same box as in the chat, on a card here. */}
-            {call.answer && call.state && call.state !== 'camera' && (
-              <div data-call-type className="fade-in max-w-[440px] overflow-hidden rounded-lg border border-[var(--tsr-border-primary)]">
-                <ChatInput onSend={call.answer} placeholder="Or type your answer" />
-              </div>
-            )}
+            {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to
+                write on in its place once it is pressed. Talking is what the screen is for. */}
+            {call.answer && call.state && call.state !== 'camera' && <TypeAnswer onSend={call.answer} />}
             </>
           ) : (
             replies

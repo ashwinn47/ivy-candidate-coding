@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Typing on the call is a link, not a box (v184)
+
+Aswin sent a picture of the opening call (Ivy's question, "Ivy is listening", and the outlined "Or type your answer" box with its send button): "i'm not liking this". Asked which part, he chose the typing box.
+
+The box is gone from that screen. In its place is a quiet link, "Type instead" (`TypeAnswer` in `src/Setup.tsx`). Pressed, the link's place holds one line to write on, with a hairline under it and no box, the cursor already in it, and a plain send mark at its end; Enter sends. The slot is 36 high either way, so her question and the listening line do not move. The screen is for talking, and typing is there for whoever asks for it.
+
+Checked headless at 1440 by 900 (scratchpad `v184.cjs`): the link and no box while she waits; pressed, a line with only a bottom hairline, focused, and nothing moved; a typed answer sent with Enter is taken and she goes on. Not checked: a phone width, dark mode.
+
 ## Terms, privacy and consent after the Test Taker's "Terms of Service & Consent" (v183)
 
 Aswin: "refer terms, privacy, biometric consent, forms, etc need from" the file "V8 | Test Taker Experience" (`nA3xzxZUUt4QcKcFUCONp9`). The page he linked, "CX (Web)", has the assessment's landing page and its onboarding but none of these; they are on the page "Enrollments (Web)", in the section "Enrollment (Web) | Handoff": a details form (name, country, age), the "Terms of Service & Consent" screen (frame 4107:30746), face capture and photo ID capture. Asked how much of it should go in, he chose to restyle what the app already has and add no step.
