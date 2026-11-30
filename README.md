@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb has its earlier colours again (v187)
+
+Aswin, on the purple, orange and green of v185: "not happy with orb color. use the colors like before". The orb keeps its mesh shape and its drifting blobs, and has the colours it had in v180 again: the pink and blue of the Interview Rooms AI-Orb for Ivy (red 400 under blue 400, blue 300, red 300 and red 200), and blues for the candidate (blue 600 under blue 400, 300, 500 and 50). Only `TONES` in `src/Ivy.tsx` changed.
+
+Checked headless and by eye at four times the size (scratchpad `v185.cjs`): pink with blue in it while Ivy speaks and when still, blue while the fake microphone sounds.
+
 ## Recording starts after the walkthrough (v186)
 
 Aswin: "recording will start after the walkthrough". Recording now starts at the same moment as the timer (v172): when Ivy's walkthrough of the workspace is over.

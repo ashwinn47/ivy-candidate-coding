@@ -14,11 +14,13 @@ export type IvyState = 'speaking' | 'listening' | 'quiet'
 // at its own pace, so the colours keep folding into each other and the loop has no seam. When she stops they
 // stop where they are. While the candidate speaks it is the same orb in blues, drifting. All are drawn in the
 // same box of `size`, so nothing beside the mark moves. With reduced motion it is always still.
-// The colours are Tailwind's, as Tessera allows where it has no token: purple 600 under purple 400, orange
-// 400, green 400 and blue 500 for Ivy; blue 700 under blue 500, 400, 300 and 200 for the candidate.
+// The colours are the ones the orb had before it became a mesh (v180), which Aswin asked to have back ("not
+// happy with orb color. use the colors like before"): the pink and blue of the Interview Rooms AI-Orb for Ivy
+// (red 400 under blue 400, blue 300, red 300 and red 200), and blue 600 under blue 400, 300, 500 and 50 for the
+// candidate. Purple, orange and green, which v185 took from the reference, are gone.
 const TONES = {
-  ivy: { base: '#9333EA', blobs: ['#C084FC', '#FB923C', '#4ADE80', '#3B82F6'] },
-  you: { base: '#1D4ED8', blobs: ['#3B82F6', '#93C5FD', '#60A5FA', '#BFDBFE'] },
+  ivy: { base: '#F87171', blobs: ['#FECACA', '#93C5FD', '#60A5FA', '#FCA5A5'] },
+  you: { base: '#2563EB', blobs: ['#93C5FD', '#60A5FA', '#3B82F6', '#EFF6FF'] },
 }
 export function IvyMark({ size = 18, state = 'quiet', className = '' }: { size?: number; state?: IvyState | 'hearing'; className?: string }) {
   const tone = state === 'hearing' ? 'you' : 'ivy'
