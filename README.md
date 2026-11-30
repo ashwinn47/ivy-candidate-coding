@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing page has less empty space (v196)
+
+Aswin, with a picture of the landing page: "too much empty space". He did not say which part, so this is my reading: each half of the page held a small thing in the middle of a large empty pane. The picture now grows with its half (as wide as the half and as high as the window allow, up to 600; it was 440), and the words sit in the middle of their half instead of against the divider with the rest of the half empty. Type sizes, the words themselves and the one-column phone layout are as they were. The space over and under the words is still there, since nothing was added to the page.
+
+Checked headless (scratchpad `v196.cjs`) at 1440, 1280, 1100 and 1920 wide and at 390: the picture's size and margins, the words centred, no scrolling, and the consent page still fits at 1440. Not checked: dark mode, the closed-invitation page by eye.
+
 ## The typing line turns back into the link when clicked away from (v195)
 
 Aswin, on the opening call's "Type your answer" line: "when i click out the input should turn back to button". A press anywhere outside the line with nothing typed turns it back into the "Type instead" link. Escape with nothing typed does the same. If something is typed the line stays open, so the words are not put out of sight (my choice, not asked for).

@@ -107,12 +107,14 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full @max-[819px]:flex-col">
-          {/* The picture. It stays where it is from one page to the next. */}
+          {/* The picture. It stays where it is from one page to the next. It grows with its half of the page (as
+              wide as the half and as high as the window allow, up to 600), so the half is not mostly empty. */}
           <section data-landing-picture aria-hidden className="flex flex-1 basis-1/2 items-center justify-center bg-[var(--tsr-bg-muted)] p-8 @max-[819px]:flex-none @max-[819px]:basis-auto @max-[819px]:py-4">
-            <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[440px] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
+            <img src="/illustrations/working.svg" alt="" className={`w-full max-w-[min(600px,calc(100dvh-11rem))] @max-[819px]:max-w-[150px] ${closed ? 'opacity-50 grayscale' : ''}`} />
           </section>
           <section className="flex flex-1 basis-1/2 flex-col justify-center border-l border-[var(--tsr-border-subtle)] px-12 py-10 @max-[819px]:justify-start @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
-            <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
+            {/* The words are in the middle of their half, as the picture is in the middle of its own. */}
+            <div className={`mx-auto w-full transition-opacity duration-200 ease-out @max-[819px]:mx-0 ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
                   <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
