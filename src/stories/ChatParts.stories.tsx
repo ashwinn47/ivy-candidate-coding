@@ -17,8 +17,8 @@ const Pane = ({ children, h }: { children: ReactNode; h?: number }) => (
   </div>
 )
 const leave = (
-  <TsrButton type="primary-destructive" icon="o-phone-down">
-    Leave
+  <TsrButton type="primary-destructive" icon="o-stop">
+    End
   </TsrButton>
 )
 

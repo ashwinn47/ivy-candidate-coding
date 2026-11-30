@@ -553,7 +553,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       {at.step === 'ready' && !call && (
         <Actions>
           <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
-            Begin
+            Start assessment
           </TsrButton>
         </Actions>
       )}

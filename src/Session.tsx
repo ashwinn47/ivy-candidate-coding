@@ -1645,8 +1645,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
   const leaveButton = (
     <span data-leave className="flex">
-      <TsrButton type="primary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
-        Leave
+      <TsrButton type="primary-destructive" icon="o-stop" onClick={() => setLeaving(true)}>
+        End
       </TsrButton>
     </span>
   )
@@ -1979,18 +1979,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
       {leaving && (
         <TsrModal
-          title="Leave the session?"
+          title="End the assessment?"
           onClose={() => setLeaving(false)}
           footer={
             <>
               <TsrButton onClick={() => setLeaving(false)}>Stay</TsrButton>
               <TsrButton type="primary-destructive" data-act="leave" onClick={() => (track('Session Left', { phase, submitted, seconds_in_workspace: phase === 'hello' ? 0 : secondsSince(workT0.current) }), setLeaving(false), stopSpeaking(), setPhase('done'))}>
-                Leave
+                End
               </TsrButton>
             </>
           }
         >
-          <p className="t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Leaving ends the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you leave.'}</p>
+          <p className="t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Ending closes the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you end it now.'}</p>
         </TsrModal>
       )}
 

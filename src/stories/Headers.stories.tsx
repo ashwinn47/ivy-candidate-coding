@@ -43,8 +43,8 @@ export const PageHeaders: Story = {
         timer={<LiveTimer time="02:15" label="Recording" />}
         title="This is an example of a very very very long title that keeps going on and on and on and on and on and on and on"
         actions={
-          <TsrButton type="primary-destructive" icon="o-phone-down">
-            Leave
+          <TsrButton type="primary-destructive" icon="o-stop">
+            End
           </TsrButton>
         }
       />
@@ -62,8 +62,8 @@ export const PushPaneHeaders: Story = {
           title="Ivy"
           height={45}
           actions={
-            <TsrButton type="primary-destructive" icon="o-phone-down">
-              Leave
+            <TsrButton type="primary-destructive" icon="o-stop">
+              End
             </TsrButton>
           }
         />
@@ -81,8 +81,8 @@ export const PushPaneHeaders: Story = {
 // The session's top bar (v143): the same bar on the opening call and over the workspace. The timer at the left,
 // the name of the assessment in the middle, Leave at the right; 45 high, 4 of padding, a hairline under it.
 const leave = (
-  <TsrButton type="primary-destructive" icon="o-phone-down">
-    Leave
+  <TsrButton type="primary-destructive" icon="o-stop">
+    End
   </TsrButton>
 )
 const controls = (

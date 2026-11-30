@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Leave is End, and Begin is Start assessment (v167)
+
+Aswin: "rename leave to end and accordingly change the icon. rename begin to start assessment". The bar's button is "End" with a stop mark where the hung-up phone was; its dialog is "End the assessment?" with Stay and End. The set-up's last button is "Start assessment". The help page, the picture in it and Ivy's answer to "where do I leave" say End. The hooks keep their names (`[data-leave]`, `[data-act="setup-begin"]`), and the event is still `Session Left`.
+
 ## The bar is on every page, and the timer comes with Begin (v166)
 
 Aswin: "keep the header throughout the flow with the timer hidden which will appear and start only when clicked on begin". The top bar is now on every page of the flow, not only from the camera check on:

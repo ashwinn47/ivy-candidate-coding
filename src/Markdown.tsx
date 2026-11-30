@@ -80,7 +80,7 @@ function Where({ at, label }: { at: Part; label: string }) {
       <rect x="0" y="176" width="330" height="24" fill={C.fill} />
       <line x1="0" y1="176" x2="330" y2="176" stroke={C.soft} />
       <rect x="6" y="181" width="34" height="14" rx="4" fill="var(--tsr-destructive-primary)" />
-      <text x="23" y="191" fontSize="7.5" textAnchor="middle" fill={C.white}>Leave</text>
+      <text x="23" y="191" fontSize="7.5" textAnchor="middle" fill={C.white}>End</text>
       <rect x="222" y="181" width="52" height="14" rx="4" fill={C.white} stroke={at === 'run' ? C.blue : C.line} strokeWidth={at === 'run' ? 2 : 1} />
       <text x="248" y="191" fontSize="7.5" textAnchor="middle" fill={C.text}>Run tests</text>
       <rect x="280" y="181" width="44" height="14" rx="4" fill={C.blue} stroke={at === 'submit' ? C.text : 'none'} strokeWidth="2" />
