@@ -1770,9 +1770,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 <div ref={threadEnd} />
               </div>
 
-              {/* The composer, a box at the foot of the pane: what the candidate types goes to Ivy, as an answer
-                  when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
-              <div className="shrink-0 bg-[var(--tsr-bg-surface)] px-4 pb-4">
+              {/* The composer, at the foot of the pane under a hairline: what the candidate types goes to Ivy, as an
+                  answer when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
+              <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}
                   placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Ask Ivy anything'}

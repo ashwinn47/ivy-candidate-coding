@@ -652,7 +652,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             </div>
             {/* While she waits, the answer can be typed as well: the same box as in the chat, on a card here. */}
             {call.answer && call.state && call.state !== 'camera' && (
-              <div data-call-type className="fade-in max-w-[440px]">
+              <div data-call-type className="fade-in max-w-[440px] overflow-hidden rounded-lg border border-[var(--tsr-border-primary)]">
                 <ChatInput onSend={call.answer} placeholder="Or type your answer" />
               </div>
             )}

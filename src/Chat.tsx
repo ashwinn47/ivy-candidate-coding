@@ -8,7 +8,7 @@ import { HELP_TOPICS, INVITE } from './task'
 // people (a bubble for each side, Alvy in the AI gradient), V4 Assessment Engine is an authoring assistant, and
 // the Mobile pages are the same parts at phone width. V3 is the one where an agent leads, so Ivy follows V3.
 // The pane is one white surface: a Chat Header (a hairline under it, the spark and the name in H5), the thread
-// 16 in from the sides with 32 between turns, and the composer, a box of its own at the foot.
+// 16 in from the sides with 32 between turns, and the composer at the foot under a hairline.
 // What the agent says is plain text across the pane, P2, with no bubble and no name over it. What the candidate
 // says is the Sender bubble at the right (bg-accent-elevated, radius 12, 10 of padding). The time of a turn
 // shows on hover only, under it, where the file has its row of message actions.
@@ -104,12 +104,13 @@ function SendGlyph() {
   )
 }
 
-// The composer (Livy / Chat input): a box of its own, a hairline round it, radius 8, 16 inside. The text is on
-// top; under it a row with what the session has to say at the left (that Ivy is listening) and, at the right,
-// the count once something is typed and the buttons. Send is a 36 button: outlined and at half strength with
-// nothing to send (Idle), filled when there is (Typing). While Ivy speaks, Stop is there (Running), and beside
-// Send once something is typed (Running + typing). The box takes the primary colour when the text has the
-// focus (Focused). Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls
+// The composer, after Livy / Chat input, without its box: Aswin took the outline off ("remove the input outline
+// and just add a divider between the chats and the input"), so in the pane it is the foot of the surface with a
+// hairline over it, which the pane draws. 16 inside. The text is on top; under it a row with what the session
+// has to say at the left (that Ivy is listening) and, at the right, the count once something is typed and the
+// buttons. Send is a 36 button: outlined and at half strength with nothing to send (Idle), filled when there is
+// (Typing). While Ivy speaks, Stop is there (Running), and beside Send once something is typed (Running +
+// typing). Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls
 // (Multiline). The stop glyph is in the subtle text colour, as in the file's "You stopped this response" line:
 // the file's button has it in the border colour, which is hard to see.
 export const CHAT_MAX = 500
@@ -130,7 +131,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
   }
   const stop = speaking && !!onStop
   return (
-    <div data-chat-input data-state={disabled ? 'disabled' : stop ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : 'idle'} className={`flex cursor-text flex-col gap-4 rounded-lg border p-4 transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--tsr-interactive-primary)] focus-within:shadow-[0_0_0_0.5px_var(--tsr-interactive-primary)] ${disabled ? 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)]' : 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
+    <div data-chat-input data-state={disabled ? 'disabled' : stop ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : 'idle'} className={`flex cursor-text flex-col gap-4 p-4 ${disabled ? 'bg-[var(--tsr-bg-muted)]' : 'bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"

@@ -111,17 +111,17 @@ export const Input: Story = {
     return (
       <div className="flex flex-col gap-6">
         <Pane>
-          <div className="bg-[var(--tsr-bg-surface)] p-4">
+          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
             <ChatInput onSend={send} />
           </div>
         </Pane>
         <Pane>
-          <div className="bg-[var(--tsr-bg-surface)] p-4">
+          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
             <ChatInput onSend={send} speaking onStop={() => {}} />
           </div>
         </Pane>
         <Pane>
-          <div className="bg-[var(--tsr-bg-surface)] p-4">
+          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
             <ChatInput
             onSend={send}
             placeholder="Say it, or type your answer"

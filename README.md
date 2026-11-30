@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The input has no outline, and a divider over it (v160)
+
+Aswin, on the boxed composer of v157: "remove the input outline and just add a divider between the chats and the input". The box is gone (`ChatInput` has no border, no radius and no focus outline); the input is the foot of the pane with a hairline across the pane over it (`[data-chat-foot]` in `src/Session.tsx`). Everything inside is as it was: the text on top, the count and the buttons in a row under it, Send outlined and at half strength when empty and filled when there is something to send, Stop while Ivy speaks. This departs from Livy / Chat input in the Chat file, which is a box. On the opening call, where the input stands by itself on the page, it keeps an outline of its own (`[data-call-type]` in `src/Setup.tsx`).
+
+Checked headless at 1440 by 900 (scratchpad `v160.cjs`): no border or radius on the input, a 1 px hairline over it across the pane, no outline on focus.
+
 ## No Copy in the chat (v159)
 
 Aswin, on the Copy button under Ivy's latest reply: "No need for copy here". The message actions of v157 are gone: no Copy under Ivy's replies or under the candidate's messages (`CopyAction`, and the `copy` and `latest` props of `ChatLine`, are removed). What stays in that place is the time of a turn, at the right, on hover only, as in the file. Nothing in the thread is a button now.
