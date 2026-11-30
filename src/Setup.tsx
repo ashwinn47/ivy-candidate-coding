@@ -12,6 +12,7 @@ import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
 import { CHAT_MAX } from './Chat'
 import { IvyOrb } from './alt/IvyOrb'
+import { TwoLines } from './alt/TwoLines'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -606,7 +607,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           {cams.length > 1 && !pickCam && <TsrButton onClick={() => setPickCam(true)}>Use another camera</TsrButton>}
         </Actions>
       )}
-      {at.step === 'ready' && !call && (
+      {at.step === 'ready' && !call && !orb && (
         <Actions>
           <TsrButton type="primary" data-act="setup-begin" onClick={() => onDone(camId, log)}>
             Continue
@@ -652,6 +653,33 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // has the orb small and beside Ivy's line, not over it, so all of it fits the window (Aswin: "resize the orb
   // and align the caption horizontally with the orb to fit in the setup components").
   const busy = orb && ((camUp && !docked) || (at.step === 'mic' && at.mic === 'blocked') || (at.step === 'camera' && at.cam === 'blocked') || failing || (at.step === 'sound' && at.sound === 'help') || (micUp && at.mic === 'quiet'))
+  // The orb and Ivy's line move only when the layout changes between those two (v224: "the orb shouldn't move up
+  // and down"): played from where they were to where they are, the orb shrinking or growing as it goes (300 ms,
+  // the same ease as the picture's). Within a layout nothing over the line changes height, so the orb stays put.
+  const orbEl = useRef<HTMLSpanElement>(null)
+  const lineEl = useRef<HTMLDivElement>(null)
+  const flip = useRef<{ busy: boolean; orb: DOMRect | null; line: DOMRect | null }>({ busy, orb: null, line: null })
+  useLayoutEffect(() => {
+    if (!orb) return
+    const o = orbEl.current?.getBoundingClientRect() ?? null
+    const l = lineEl.current?.getBoundingClientRect() ?? null
+    const was = flip.current
+    if (was.busy !== busy && was.orb && o && o.width > 0) {
+      const ease = { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
+      orbEl.current!.animate([{ transformOrigin: 'top left', transform: `translate(${was.orb.left - o.left}px, ${was.orb.top - o.top}px) scale(${was.orb.width / o.width})` }, { transformOrigin: 'top left', transform: 'none' }], ease)
+      if (was.line && l) lineEl.current!.animate([{ transform: `translate(${was.line.left - l.left}px, ${was.line.top - l.top}px)` }, { transform: 'none' }], ease)
+    }
+    flip.current = { busy, orb: o, line: l }
+  })
+  // In the orb look there is no Continue: once Ivy has said the set-up is done, the interview starts by itself
+  // (v224: "no need for continue button start seamlessly after setup is done"). The room has the same title,
+  // orb and line in the same places, so only the words change.
+  useEffect(() => {
+    if (!orb || call || at.step !== 'ready' || !said) return
+    const t = window.setTimeout(() => onDone(camId, log), 700)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orb, call, at.step, said])
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, ...(call ? { 'data-call': call.ivy } : {}) }
 
   return (
@@ -699,13 +727,18 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         {orb ? (
           <>
             <h1 className="t-h1 text-[var(--tsr-text-primary)]">{at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
-            <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
+            {/* Side by side, the orb sits at the top of the row: a line of three rows grows downward, the orb stays. */}
+            <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
+                <span ref={orbEl} className="flex">
                 <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? 80 : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
+                </span>
               </div>
-              <p data-setup-line className={`${busy ? 't-n2 min-h-[72px] content-center' : 't-n1 min-h-[90px] max-w-[900px]'} text-[var(--tsr-text-tertiary)] ${turn}`}>
-                {speaking ? <Spoken text={line} upto={shown.length} /> : line}
-              </p>
+              <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-20 flex-1 items-center' : 'w-full max-w-[900px]'}`}>
+                <TwoLines data-setup-line lh={busy ? 36 : 45} className={`${busy ? 't-n2 w-full' : 't-n1'} text-[var(--tsr-text-tertiary)] ${turn}`}>
+                  {speaking ? <Spoken text={line} upto={shown.length} /> : line}
+                </TwoLines>
+              </div>
             </div>
           </>
         ) : (

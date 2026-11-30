@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb stays still, captions are two lines, and the set-up runs into the interview (v224)
+
+Aswin: "the orb shouldn't move up and down only when setup transition smoothly to horizontally aligned with caption and move up to show the setup components", then "captions show only 2 lines at a time", then "no need for continue button start seamlessly after setup is done". Three prompts on the same screens, made in one version.
+
+- **The orb stays still.** In the room the stack was centred, so the orb moved whenever the line changed length or Finish came; now the room is laid out from the top, the line is always two lines high and Finish's room is kept before it comes. In the set-up the orb sits in the same place on every step with the large orb; beside the line it is in a row of a fixed width, so the line's length does not move it either.
+- **The one move it makes.** When a set-up step has something to show (the camera's picture, the browser's help, a field, the diagnostics), the orb shrinks and slides to the left of the line, and the two go up to make room; when the step ends they go back. Played from where they were to where they are (300 ms, the picture's ease), the orb scaling as it goes.
+- **Two lines of caption** (`src/alt/TwoLines.tsx`), in the room and the set-up: while Ivy speaks, the line with the word she is on stays in view (the second line once the first has been read), and the lines slide up as she goes (200 ms); otherwise the end of the text is in view (the candidate's newest words, the end of her line). The whole text stays in the page for screen readers.
+- **No Continue.** In the orb set-up, once Ivy has said the set-up is done, the interview starts by itself after a beat (700 ms). The room now has the set-up's title position, orb size (96 to 320, from the window's height) and orb place, so the move from one to the other changes only the words.
+
+Checked headless (scratchpad `v224-still.cjs`, which samples the orb's box every 150 ms): at 1000 by 548 the orb is at one place on every set-up step with the large orb (top 129, 128 across), one place beside the line (left 120), and in the room exactly where it was at the end of the set-up; the same at 1440 by 790 (top 141, 320 across). The move beside the line runs as an animation. The flow goes from the set-up into the room with no Continue. Not checked: how the move looks to the eye at full speed (only sampled), a real voice's pace against the two-line captions.
+
 ## The busy set-up steps have the orb beside Ivy's line (v223)
 
 Aswin, with a screenshot of the blocked-microphone step (the browser help over the row of checks, its captions centred): "this also is cluttered", then "you can resize the orb and align the caption horizontally with the orb to fit in the setup components". In the orb set-up, a step with something to show (the camera's picture, the browser's help to unblock the microphone or camera, a device field, the diagnostics) has the orb at 80 beside Ivy's line, in N2 and left aligned, instead of a large orb over a line in N1. The steps with only a button keep the large orb over the line. What is under the line is left aligned (the help's captions no longer centred).

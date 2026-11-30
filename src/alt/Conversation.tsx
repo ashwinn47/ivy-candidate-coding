@@ -4,6 +4,7 @@ import { answerFrom, wordsIn } from './answers'
 import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
 import { IvyOrb } from './IvyOrb'
+import { TwoLines } from './TwoLines'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
 
@@ -89,9 +90,11 @@ export function ConversationSession() {
     setOver(true)
   }
 
-  // The orb's box: the Figma frame's 500, smaller on a short window so the room never scrolls (v222): what is
-  // not the orb (the bars, the title, two lines, Finish and the gaps) takes about 420.
-  const fitOrb = () => Math.round(Math.max(120, Math.min(500, window.innerHeight - 420)))
+  // The orb: the set-up's size and place (v224), so the set-up runs into the room with only the words changing:
+  // the title at the top, the orb under it as large as the window's height allows (96 to 320), then the line,
+  // always two lines high (TwoLines), and Finish's room kept before it comes. Nothing is centred on what it
+  // holds, so the orb never moves (v224: "the orb shouldn't move up and down"), and nothing scrolls (v222).
+  const fitOrb = () => Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))
   const [orbPx, setOrbPx] = useState(fitOrb)
   useEffect(() => {
     const fit = () => setOrbPx(fitOrb())
@@ -115,24 +118,26 @@ export function ConversationSession() {
         const orb = over && !ivy.saying ? 'done' : ivy.saying || !ivy.hearing ? 'ivy' : 'you'
         const line = ivy.voice ? <span className="caret">{ivy.voice}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
         return (
-          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[var(--tsr-bg-surface)] px-10 py-[clamp(0.5rem,3vh,2rem)]">
-            <div className="relative flex w-full max-w-[960px] flex-col items-center gap-[clamp(0.5rem,2.5vh,1.5rem)] text-center">
+          <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center overflow-hidden bg-[var(--tsr-bg-surface)] px-5 pb-[clamp(0.5rem,2vh,1rem)] pt-[clamp(0.5rem,3vh,2rem)]">
+            <div className="relative flex w-full max-w-[960px] flex-col items-center text-center">
               <h1 data-conv-title className="t-h1 text-[var(--tsr-text-primary)]">
                 {title}
               </h1>
-              <div className="flex w-full flex-col items-center px-6 py-[clamp(0.25rem,2vh,1.5rem)]">
-                <div data-conv-orb className="flex shrink-0 items-center justify-center" style={{ width: orbPx, height: orbPx }}>
+              <div className="flex w-full flex-col items-center">
+                <div data-conv-orb className="flex shrink-0 items-center justify-center py-[clamp(0.25rem,2vh,1rem)]">
                   <IvyOrb turn={orb} speaking={!!ivy.saying} size={orbPx} />
                 </div>
-                <p data-conv-line aria-live="polite" className="t-n1 min-h-[45px] max-w-[900px] text-[var(--tsr-text-tertiary)]">
+                <TwoLines data-conv-line lh={45} className="t-n1 w-full max-w-[900px] text-[var(--tsr-text-tertiary)]">
                   {line}
-                </p>
+                </TwoLines>
               </div>
-              {over && (
-                <TsrButton type="primary" data-act="finish" onClick={ctl.finish}>
-                  Finish
-                </TsrButton>
-              )}
+              <div className="mt-[clamp(0.5rem,2.5vh,1.5rem)] flex h-9 items-center">
+                {over && (
+                  <TsrButton type="primary" data-act="finish" onClick={ctl.finish}>
+                    Finish
+                  </TsrButton>
+                )}
+              </div>
             </div>
           </div>
         )
