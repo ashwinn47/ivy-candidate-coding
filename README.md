@@ -149,7 +149,13 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
-## Face ID and Voice ID undone; only the orb is kept, as Ivy on her set-up screen (v176)
+## The orb is removed (v177)
+
+Aswin: "remove orb". The orb of v176 is gone from Ivy's set-up screen (`IvyOrb` and its picture are removed). The screen is as it was in v174: her spark, her name and "AI agent" in one row over her line. Nothing from the Figma page "Voice Biometrics" is left in the app; the source is the same as at v174 apart from the version number.
+
+Checked headless at 1440 by 900 (scratchpad `v176.cjs`): no orb on the set-up screen, and the set-up runs to Start assessment as before.
+
+## Face ID and Voice ID undone; only the orb is kept, as Ivy on her set-up screen (v176, the orb removed in v177)
 
 Aswin, on v175: "undo. use only the orb for ivy in mic, cam and audio setup". All of v175 is taken back: `src/Identity.tsx` and the file's cards and pictures are gone, the landing page asks for the biometric consent again, and Ivy takes the candidate through the sound, the microphone and the camera herself, as before v175.
 

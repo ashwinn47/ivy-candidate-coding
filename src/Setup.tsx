@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IvyOrb, Spoken } from './Ivy'
+import { IvyMark, Spoken } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
-import { CANDIDATE } from './task'
+import { CANDIDATE, COMPANY, ROLE } from './task'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
@@ -429,9 +429,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    // Who is speaking: on this screen Ivy is the orb, with her name and what she is under it. Nothing moves:
-    // her line under it shows when she speaks.
-    <div data-ivy-head data-ivy-state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} className="flex items-center gap-2">
+    // Who is speaking, as the Livy pane names Livy: the spark, her name, and what she is. One row, nothing
+    // moving: her line under it shows when she speaks.
+    <div data-ivy-head className="flex items-center gap-2">
+      <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
       <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
       <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
     </div>
@@ -609,9 +610,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           whatever she says; and the row of checks is held at the foot of the page, whatever is over it. The
           camera's picture is as large as leaves room for the button under it and that row, so the page does
           not grow when the button comes. */}
-      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(5.5rem,calc(16vh-4.375rem))]">
-        {/* Ivy, as the orb, over her name and her line. */}
-        <IvyOrb size={96} className="mb-4" />
+      <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]">
+        {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
+        <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
+          {ROLE} assessment · {COMPANY}
+        </p>
         <div className="mb-4">{head}</div>
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}
         {call ? (

@@ -1,4 +1,3 @@
-import icOrb from './assets/ivy-orb.svg'
 import icSpark from './assets/chat/sparkle.svg'
 
 // Ivy as the candidate sees her: an agent, not a person. There is no face, no video and nothing to lip sync.
@@ -11,20 +10,6 @@ export type IvyState = 'speaking' | 'listening' | 'quiet'
 
 export function IvyMark({ size = 18, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
   return <img aria-hidden alt="" data-ivy-mark={state} src={icSpark} width={size} height={size} className={`shrink-0 ${className}`} />
-}
-
-// Ivy as an orb: on her own screen, where she takes the candidate through the sound, the microphone and the
-// camera (and holds the opening call), she is shown as the orb of the Interview Rooms file (Figma
-// `lQ1tIyNmElefY5jsAK3sNt`, page "Voice Biometrics", the User-Orb of the section "Orb", 1181:318). Only the orb
-// is taken from that page. The picture is a 600 box with the orb 350 across in its middle; it is drawn so that
-// the orb itself is `size` across. It does not move.
-export function IvyOrb({ size = 96, className = '' }: { size?: number; className?: string }) {
-  const box = (size * 600) / 350
-  return (
-    <span data-ivy-orb aria-hidden className={`relative block shrink-0 ${className}`} style={{ width: size, height: size }}>
-      <img alt="" src={icOrb} className="absolute max-w-none" style={{ width: box, height: box, left: (size - box) / 2, top: (size - box) / 2 }} />
-    </span>
-  )
 }
 
 // A line of Ivy's while she is saying it: the whole line is there from her first word, so nothing grows or
