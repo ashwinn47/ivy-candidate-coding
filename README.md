@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's mark is the AI-Orb while she speaks (v178)
+
+Aswin gave the AI-Orb component of the Interview Rooms file (`lQ1tIyNmElefY5jsAK3sNt`, node 1724:5133) and said "use this component for when Ivy is speaking". It is a small sphere with pink and blue light in it, in four variants (AI=1 to 4) where the light is at a different place on the sphere.
+
+`IvyMark` in `src/Ivy.tsx` draws it whenever her state is speaking, in place of her spark: the four variants (`src/assets/ivy-orb/ai-1.svg` to `ai-4.svg`) follow each other in a 2.4 second loop, each fading into the next (`.ivy-orb` in `src/index.css`). When she stops, listens or is quiet, the mark is her spark again. Both are drawn in the same box, so nothing beside the mark moves. With reduced motion the orb is still.
+
+It shows in the three places her mark carries her state: over her line on her own screen (24), in the band at the foot of the workspace during the walkthrough (32), and in the chat's header (16). Where no state is given (the landing page, the list of who changed a file) it is always her spark.
+
+The orb is pale: the file shows it on a dark ground, and on this app's white surfaces it is faint, most of all at 16 in the chat's header.
+
+Checked headless at 1440 by 900 (scratchpad `v178.cjs`): in each of the three places, the orb with its four pictures loaded while she speaks, one fading into the next, and her spark in the same box when she does not. Not checked: dark mode, reduced motion.
+
 ## The orb is removed (v177)
 
 Aswin: "remove orb". The orb of v176 is gone from Ivy's set-up screen (`IvyOrb` and its picture are removed). The screen is as it was in v174: her spark, her name and "AI agent" in one row over her line. Nothing from the Figma page "Voice Biometrics" is left in the app; the source is the same as at v174 apart from the version number.
