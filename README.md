@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The picture strip stays beside Leave, and the bar has 24 at its sides (v165)
+
+Aswin: "maintain the video tile and buttons near the leave button through out the session. reduce the left and right side padding to 24px". The candidate's small picture with camera and settings is in the top bar, before Leave, for the whole session. It no longer moves into the chat when the chat comes in: the row it had there in v162 to v164, and the divider over it, are gone (`up` and `end` on `SelfView` are removed). The bar has 24 at its sides at every width, where the Test Taker file has 60 on a wide window.
+
+Checked headless at 1440 by 900 (scratchpad `v165.cjs`): the strip at the same place in the bar before the chat is in and after, nothing of it in the chat, 24 of padding at each side.
+
 ## The picture strip has a divider over it, and settings at its right end (v164)
 
 Aswin: "add a divider between the the thread and the video tile strip. move the setting button to the right". In the chat the strip is a row of its own between two hairlines, the thread over it and the input under it (`[data-chat-self]`, 8 over and under the picture). The picture and the camera button are at the left; settings is at the right end of the row (`end` on `SelfView`), in line with the input's button under it. In the top bar, where the strip is while there is no chat, camera and settings stay together.

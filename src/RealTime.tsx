@@ -128,7 +128,7 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
 
 // The session's top bar: the top bar of the existing candidate experience (Figma: V8 | Test Taker Experience,
 // Top Nav, State With timer, Device Web), which Aswin gave as a picture and asked for in place of the bar this
-// app had. 64 high, 60 at the sides (24 on a narrow window), a hairline under it. The logo at the left, the
+// app had. 64 high, 24 at the sides (the file has 60 on a wide window; Aswin asked for 24), a hairline under it. The logo at the left, the
 // timer in the middle, and at the right what the candidate can do. There the right has the language menu and
 // "Chat with Alvy"; here both are left out and the session's one action, Leave, is at the end, with the
 // candidate's own picture and its controls (`media`) before it while there is no chat to hold them.
@@ -136,7 +136,7 @@ export function PageHeader({ timer, title, actions, className = '', style }: { t
 export const SESSION_BAR = 64
 export function SessionBar({ timer, media, actions, className = '', ...rest }: { timer?: ReactNode; media?: ReactNode; actions?: ReactNode; className?: string; inert?: boolean }) {
   return (
-    <header data-session-bar className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-[var(--tsr-border-subtle)] px-[60px] py-2 max-[1100px]:px-6 ${className}`} style={{ height: SESSION_BAR }} {...rest}>
+    <header data-session-bar className={`grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-[var(--tsr-border-subtle)] px-6 py-2 ${className}`} style={{ height: SESSION_BAR }} {...rest}>
       <div data-bar-logo className="flex min-w-0 items-center justify-self-start">
         <CompanyLogo size={32} />
       </div>
@@ -150,9 +150,8 @@ export function SessionBar({ timer, media, actions, className = '', ...rest }: {
 }
 
 // The candidate's own picture and its controls, as one strip: a small picture (64 by 36), then camera and
-// settings. On the opening call and until the chat is in, the strip is in the top bar, after the timer. Beside
-// the workspace, with the chat up, it is in the chat, over the divider of the input (v162). The microphone is
-// not in it: it is the chat input's own button.
+// settings. It is in the top bar, before Leave, for the whole session. The microphone is not in it: it is the
+// chat input's own button.
 // Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
 // the pointer is on it. Pressing it takes the picture, with its controls and its notices, out of the bar and
 // keeps them in the corner of the window as a tile of their own (`SelfCard`); the place the picture had in the
@@ -168,10 +167,8 @@ const pinSubs = new Set<() => void>()
 export const pinSelf = (v: boolean) => ((pinnedSelf = v), pinSubs.forEach((f) => f()))
 export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), () => void pinSubs.delete(f)), () => pinnedSelf)
 
-// `up`: the strip is low on the page (over the chat's input), so the large picture opens over it, not under.
 // `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
-// `end`: a control kept at the far end of the strip, away from the picture (settings, in the chat).
-export function SelfView({ thumb, preview, controls, end, notice, up = false, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; end?: ReactNode; notice?: CallNotice | null; up?: boolean; recording?: boolean }) {
+export function SelfView({ thumb, preview, controls, notice, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean }) {
   const pinned = useSelfPinned()
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -181,7 +178,7 @@ export function SelfView({ thumb, preview, controls, end, notice, up = false, re
     return () => document.removeEventListener('keydown', key)
   }, [peek])
   return (
-    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className={`relative flex min-w-0 items-center gap-1 ${end ? 'w-full' : ''}`}>
+    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className="relative flex min-w-0 items-center gap-1">
       <button
         type="button"
         data-act="self-view"
@@ -211,18 +208,13 @@ export function SelfView({ thumb, preview, controls, end, notice, up = false, re
         </div>
       )}
       {notice && !pinned && (
-        <p data-self-notice role="status" className={`flex min-w-0 items-center gap-1.5 t-p3 ${up ? 'ml-1' : 'order-first mr-1'} ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
+        <p data-self-notice role="status" className={`order-first mr-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
       )}
-      {end && !pinned && (
-        <div data-call-end className="ml-auto flex shrink-0 items-center">
-          {end}
-        </div>
-      )}
       {peek && !pinned && (
-        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'bottom-[calc(100%+8px)] left-0' : 'right-0 top-[calc(100%+8px)]'}`}>
+        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg right-0 top-[calc(100%+8px)]`}>
           {preview}
         </div>
       )}
