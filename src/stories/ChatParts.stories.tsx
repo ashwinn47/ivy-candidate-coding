@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, ivyAnswer } from '../Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, MicBars, ivyAnswer } from '../Chat'
 import { IvyMark, Spoken } from '../Ivy'
 import { Fa, TsrButton } from '../tessera'
 import { CANDIDATE } from '../task'
@@ -104,7 +104,7 @@ export const Actions: Story = {
 
 // Type something and send it: the answer under the box is what Ivy would say to it.
 export const Input: Story = {
-  name: 'Composer: idle, typed, while she speaks, while she listens',
+  name: 'Composer: idle, typed, while she speaks, while she listens, the microphone closed and open',
   render: () => {
     const [sent, setSent] = useState<string[]>([])
     const send = (t: string) => setSent((s) => [...s, t])
@@ -132,6 +132,27 @@ export const Input: Story = {
               </span>
             }
           />
+          </div>
+        </Pane>
+        {/* Where the browser gives words for speech: the microphone is the main action while nothing is typed. */}
+        <Pane>
+          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
+            <ChatInput onSend={send} placeholder="Talk to Ivy, or type" talk={{ on: false, onPress: () => {} }} />
+          </div>
+        </Pane>
+        <Pane>
+          <div className="border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
+            <ChatInput
+              onSend={send}
+              placeholder="Talk to Ivy, or type"
+              talk={{ on: true, onPress: () => {} }}
+              status={
+                <span className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
+                  <MicBars lit={9} of={23} />
+                  Ivy is listening
+                </span>
+              }
+            />
           </div>
         </Pane>
         <div className="w-[328px] bg-[var(--tsr-bg-surface)] p-4 empty:hidden">

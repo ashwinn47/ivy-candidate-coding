@@ -149,6 +149,22 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Talking to Ivy from the input (v161)
+
+Aswin: "users are mostly typing to chat with ivy. How can we make them talk to ivy". The cause was in the build: Ivy heard the candidate only while she waited for an answer of her own asking, so a question during the work could only be typed, and the input read as a text chat. He asked for the first three of five proposals.
+
+- **A microphone in the input, for a question at any time.** While nothing is typed, the input's main action is the microphone, filled, where Send was (`talk` on `ChatInput`, `[data-act="chat-talk"]`). A press opens the microphone for one thing said: the words show in the thread as she hears them, two seconds of quiet send them, and she answers as she does a typed question (and points, if it asks where something is). Pressed again it sends what was heard, or closes if nothing was. Open and silent for ten seconds, it closes by itself. Pressed while she speaks, it stops her first. Once something is typed, Send has the place back.
+- **While she waits for an answer** the microphone is open already, as before, and the same button is shown pressed; a press closes it for that answer (to type, or to think aloud) and another opens it.
+- **She does not speak over the candidate.** Her next scripted line, and anything she has to say on the side (a time warning, a check-in), waits while the microphone is open from a press.
+- **Talking is the resting state.** The placeholder is "Talk to Ivy, or type".
+- **The candidate sees they are heard.** While she hears them, the foot of the input shows their own level, in the bars of the set-up's microphone check at the size of a line of text (`MicBars`, fed by `useMicLevel`), beside "Ivy is listening". Their words are in the thread as she hears them.
+
+Where the browser gives no words for speech (anything but Chrome and Edge) there is nothing to answer a spoken question from, so the microphone is not offered there and the input is as it was. It is also not there in `?demo`. A press with the microphone muted in the top bar unmutes it. Event: `Talk Pressed` (phase, whether she was speaking); a spoken question is `Question Asked By Voice` as before.
+
+Not built: a key for it (every easy key is taken by the editor, the terminal or the browser), proposals 4 and 5 (a spoken question practised in the walkthrough; Ivy saying that she can be asked aloud).
+
+Checked headless at 1440 by 900 with speech to text stood in for (scratchpad `v161.cjs`): the microphone in Send's place and "Talk to Ivy, or type"; a press opens it, the level moves with the fake microphone, the words show as heard and are sent, she answers; pressed while she speaks she stops and hears; pressed again with nothing said it closes; typing brings Send back; left open and silent it closes after ten seconds. Not checked: a real microphone and Chrome's own speech to text, how well it copes with keyboard noise, dark mode.
+
 ## The input has no outline, and a divider over it (v160)
 
 Aswin, on the boxed composer of v157: "remove the input outline and just add a divider between the chats and the input". The box is gone (`ChatInput` has no border, no radius and no focus outline); the input is the foot of the pane with a hairline across the pane over it (`[data-chat-foot]` in `src/Session.tsx`). Everything inside is as it was: the text on top, the count and the buttons in a row under it, Send outlined and at half strength when empty and filled when there is something to send, Stop while Ivy speaks. This departs from Livy / Chat input in the Chat file, which is a box. On the opening call, where the input stands by itself on the page, it keeps an outline of its own (`[data-call-type]` in `src/Setup.tsx`).
