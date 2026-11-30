@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Start assessment is the primary button throughout (v194)
+
+Aswin, on the walkthrough widget: "make start assessment primary button". Start assessment is the filled primary button at every stop of the walkthrough, not only at its end. Previous and Next stay quiet beside it.
+
+Checked headless (scratchpad `v192.cjs`): the button filled at the first stop, the second, the end and after Replay.
+
 ## Leave comes when the assessment starts (v193)
 
 Aswin: "show leave only after candidate clicks start assessment or assessment begins after the walkthrough. till then show the video tile and icons in the top right corner and when assessment starts push the tile and button a little towards the left and add leave button".

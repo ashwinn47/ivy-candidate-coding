@@ -1771,8 +1771,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The walkthrough's controls: a small widget in the bottom left corner of the workspace, over it, for as long
   // as the walkthrough is on. Previous, Next and Start assessment, and nothing else (no count: Aswin did not want
   // the number; and what was "Skip" is "Start assessment", which is what skipping the rest comes to). Start
-  // assessment is at the same place the whole way; it starts the assessment whenever it is pressed. When Ivy has
-  // shown everything, Previous and Next give way to Replay walkthrough and Start assessment is the primary button.
+  // assessment is the primary button, at the same place the whole way; it starts the assessment whenever it is
+  // pressed. When Ivy has shown everything, Previous and Next give way to Replay walkthrough.
   // It is in the left corner because the right one has the chat's input and Run tests and Submit, which she
   // points at.
   const walkWidget = walking && (
@@ -1792,7 +1792,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </>
       )}
       <span aria-hidden className="mx-1 h-5 w-px bg-[var(--tsr-border-subtle)]" />
-      <TsrButton type={walkDone ? 'primary' : 'tertiary-gray'} data-act="start-assessment" onClick={begin}>
+      <TsrButton type="primary" data-act="start-assessment" onClick={begin}>
         Start assessment
       </TsrButton>
     </div>
