@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb is Ivy's mark at all times, with more contrast (v180)
+
+Aswin: "make the orb more contrasting and keep it static when not taking. Don't show the icon".
+
+- **No icon.** Her spark is not shown anywhere any more (its file is removed). `IvyMark` is always the orb: on the landing page, on her own screen, in the band at the foot of the workspace, in the chat's header, in a file's history.
+- **Still when nobody is talking.** The orb's light moves only while Ivy speaks (pink and blue) or while the candidate speaks (blue). Otherwise it is the pink and blue orb, not moving.
+- **More contrast.** The file's orb is drawn for a dark ground and was nearly white on this app's surfaces. Its gradient now starts at blue 400 (the file has blue 300), the two inner lights are at 45% so less of it burns out to white, and it has a hairline round it in its own colour. The blue one goes from blue 400 to blue 600.
+
+Checked headless with a fake microphone (scratchpad `v180.cjs`), and by eye at three times the size: the orb moving while Ivy speaks, blue and moving while the fake microphone sounds, still with no animation when nobody talks, and no spark left on the page. Not checked: dark mode, reduced motion.
+
 ## The orb moves without a step, and is blue while the candidate speaks (v179)
 
 Aswin: "animate the orb more seamlessly. create a blue variant if the same orb when candidate is speaking".
