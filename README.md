@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing page's checkbox is level with its text (v181)
+
+Aswin sent a picture of the "I agree to the..." row: "checkbox is not aligned with the text". The box sat 2 lower than the line. Its button is as high as a line of the text (20) with the mark in its middle, and had 2 of margin over it besides; the margin is gone (`check` in `src/Landing.tsx`).
+
+Checked headless (scratchpad `v181.cjs`): the middle of the mark and the middle of the first line of the text are at the same height.
+
 ## The orb is Ivy's mark at all times, with more contrast (v180)
 
 Aswin: "make the orb more contrasting and keep it static when not taking. Don't show the icon".

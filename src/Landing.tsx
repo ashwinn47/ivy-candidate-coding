@@ -84,8 +84,9 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
   )
   const check = (on: boolean, flip: () => void, hook: string, why: string, children: React.ReactNode) => (
     <>
+      {/* The box is as high as a line of the text (20), with the mark in its middle, so the two sit level. */}
       <div className="flex items-start gap-2">
-        <button ref={box} type="button" role="checkbox" aria-checked={on} aria-invalid={missed && !on} aria-describedby={missed && !on ? 'landing-missed' : undefined} aria-label={why} data-act={hook} onClick={() => (flip(), setMissed(false))} className="t-focus mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded">
+        <button ref={box} type="button" role="checkbox" aria-checked={on} aria-invalid={missed && !on} aria-describedby={missed && !on ? 'landing-missed' : undefined} aria-label={why} data-act={hook} onClick={() => (flip(), setMissed(false))} className="t-focus flex h-5 w-5 shrink-0 items-center justify-center rounded">
           <span className={`flex rounded ${missed && !on ? 'ring-2 ring-[var(--tsr-error-strong)]' : ''}`}>
             <TsrCheckbox on={on} />
           </span>
