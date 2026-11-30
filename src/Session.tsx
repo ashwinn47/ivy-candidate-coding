@@ -990,6 +990,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (!on) return
       setReveal(null)
       setIvy('quiet')
+      // The assessment's time starts here, when the walkthrough is over and the workspace is the candidate's.
+      startedAt.current = Date.now() - gone
       setStarted(true)
       track('Walkthrough Finished', { seconds: secondsSince(workT0.current), skipped: !!skip.current, walk: walkRef.current })
       skip.current = null
@@ -1363,7 +1365,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camOn, joined, phase])
-  const elapsed = joined ? Math.round((Date.now() - startedAt.current) / 1000) : 0
+  // Counted from the end of the walkthrough: the set-up, the opening call and the walkthrough are not in it.
+  const elapsed = joined && started ? Math.round((Date.now() - startedAt.current) / 1000) : 0
   // The assessment's time. While the candidate is working, Ivy says when ten minutes are left and when five are:
   // at once if she is not speaking, else after the line she is on, and the chat opens for it if it was closed,
   // so the line is seen as well as heard. When the time is out the work is handed in as it stands (an open
@@ -1640,9 +1643,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const canRun = phase === 'coding' && started
 
   // The timer, in the middle of the top bar: the timer of the existing candidate experience, here counting up from
-  // zero at Start assessment. That the session is recorded is a red mark on the candidate's own picture.
+  // zero. It is not in the bar until the walkthrough of the workspace is over; it comes and starts then. That the session is recorded is a red mark on the candidate's own picture.
   const sessionSeconds = INVITE.minutes * 60
-  const recording = <TimeLeft used={elapsed} total={sessionSeconds} />
+  const recording = started ? <TimeLeft used={elapsed} total={sessionSeconds} /> : null
   // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
   // Before Start assessment there is nothing to lose: it goes straight to the page that says they have left.
@@ -1920,7 +1923,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               if (id) setCamId(id)
               // The conversation of the set-up goes on in the session's chat: the same lines, at the head of the thread.
               setLines((l) => [...talk, ...l])
-              startedAt.current = Date.now() - gone
               setJoined(true)
             }}
           />

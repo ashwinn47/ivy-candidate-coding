@@ -109,7 +109,7 @@ export function Landing({ onStart, onLeave, closedDays, priorConsent }: { onStar
   return (
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
       {/* The assessment's top bar, here with the logo and Leave: it is on every page of the flow, and its timer
-          comes with Start assessment. */}
+          comes when the walkthrough of the workspace is over. */}
       <SessionBar actions={onLeave && <LeaveButton onClick={onLeave} />} />
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full @max-[819px]:flex-col">

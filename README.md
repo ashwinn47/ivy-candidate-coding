@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The timer starts after the walkthrough (v172)
+
+Aswin: "timer should start after walkthrough of the editor". The timer is not in the bar during the set-up, the opening call or Ivy's walkthrough of the workspace. It comes, at 00:00:00, when the walkthrough is over and she says the workspace is the candidate's (`started` in `src/Session.tsx`; the clock's zero is set there, not at Start assessment). The assessment's 60 minutes, her ten and five minute lines and the hand-in at the end are counted from the same moment, so the call and the walkthrough no longer use any of the time.
+
+Checked headless at 1440 by 900 (scratchpad `v172.cjs`): no timer after the set-up, during the walkthrough, or when the chat comes in; 00:00:01 a moment after the walkthrough ends, and counting.
+
 ## Leave is on every page (v171)
 
 Aswin: "leave button should be there throughout the flow". Leave is in the bar from the landing page on: the landing page, every step of the set-up, the call and the workspace (`LeaveButton` in `src/RealTime.tsx`).

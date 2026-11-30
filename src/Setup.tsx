@@ -400,7 +400,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   }, [at])
   const docked = wide && camUp && at.step === 'ready'
   // The top bar is there on every step, as on every page of the flow: the logo alone at first; the picture goes
-  // into it when the camera check is done; the timer and Leave come with Begin.
+  // into it when the camera check is done; the timer comes later, when the walkthrough of the workspace is over.
   const bar = true
   // Where the picture is: large in the column; small in the top bar; or, pressed out of the bar, a tile in the
   // corner of the window.
