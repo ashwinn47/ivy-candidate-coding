@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The walkthrough's controls are a widget in the bottom corner, without the count (v191)
+
+Aswin, on "Walkthrough 2 of 13" with its arrows and Skip in the top bar: "don't want to see number. just next, previous and skip. and show somewhere at the bottom corner like a widget".
+
+The controls have left the top bar. They are a small floating widget in the bottom left corner of the workspace (`walkWidget` in `src/Session.tsx`): Previous, Next, a hairline, Skip. No count and no title. It is there for as long as the walkthrough is on, over whatever is under it, and is gone once the assessment is started. When Ivy has shown everything, the same widget has Replay walkthrough and Start assessment, and her cursor and ring go to that button there.
+
+It is in the left corner because the right one has the chat's input, and Run tests and Submit, which she points at during the walkthrough. The middle of the top bar is empty until the timer comes.
+
+Checked headless at 1440 by 900 (scratchpad `v191.cjs`), and by eye: the widget at the bottom left with its three controls and no number; the walkthrough steps, goes back, skips, replays and starts as in v189.
+
 ## The candidate has a blue orb of their own, beside "Ivy is listening" (v190)
 
 Aswin sent the "Ivy is listening" line with its green microphone icon: "don't change the ivy orb to blue when candidate is speaking. instead show a blue orb instead of mic icon when candidate is expected to speak. and add motion to blue orb when candidate is speaking".
