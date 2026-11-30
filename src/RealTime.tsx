@@ -170,7 +170,8 @@ export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), 
 
 // `up`: the strip is low on the page (over the chat's input), so the large picture opens over it, not under.
 // `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
-export function SelfView({ thumb, preview, controls, notice, up = false, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; up?: boolean; recording?: boolean }) {
+// `end`: a control kept at the far end of the strip, away from the picture (settings, in the chat).
+export function SelfView({ thumb, preview, controls, end, notice, up = false, recording }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; end?: ReactNode; notice?: CallNotice | null; up?: boolean; recording?: boolean }) {
   const pinned = useSelfPinned()
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -180,7 +181,7 @@ export function SelfView({ thumb, preview, controls, notice, up = false, recordi
     return () => document.removeEventListener('keydown', key)
   }, [peek])
   return (
-    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className="relative flex min-w-0 items-center gap-1">
+    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className={`relative flex min-w-0 items-center gap-1 ${end ? 'w-full' : ''}`}>
       <button
         type="button"
         data-act="self-view"
@@ -214,6 +215,11 @@ export function SelfView({ thumb, preview, controls, notice, up = false, recordi
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
+      )}
+      {end && !pinned && (
+        <div data-call-end className="ml-auto flex shrink-0 items-center">
+          {end}
+        </div>
       )}
       {peek && !pinned && (
         <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'bottom-[calc(100%+8px)] left-0' : 'right-0 top-[calc(100%+8px)]'}`}>

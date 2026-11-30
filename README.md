@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The picture strip has a divider over it, and settings at its right end (v164)
+
+Aswin: "add a divider between the the thread and the video tile strip. move the setting button to the right". In the chat the strip is a row of its own between two hairlines, the thread over it and the input under it (`[data-chat-self]`, 8 over and under the picture). The picture and the camera button are at the left; settings is at the right end of the row (`end` on `SelfView`), in line with the input's button under it. In the top bar, where the strip is while there is no chat, camera and settings stay together.
+
+Checked headless at 1440 by 900 (scratchpad `v164.cjs`): a 1 px hairline over the row, the picture and camera at the left, settings at the right with the same edges as the input's button. A check run straight after an edit can fail while the dev server reloads; run it again.
+
 ## The top bar is the Test Taker bar (v163)
 
 Aswin sent a picture of the top bar of the existing candidate experience (logo, the Hide Timer switch and the time left with its bar, the language menu, "Chat with Alvy") and said: "Replace the header bar with this. remove language and chat with alvy and add leave button (primary-destructive)".

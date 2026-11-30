@@ -1650,10 +1650,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   )
   // There is no microphone button among them: the microphone is in the chat's input, and it is open only when
   // it is pressed there or when Ivy waits for an answer.
+  const camControl = <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
+  const settingsControl = <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
   const callControls = (
     <>
-      <TsrIconButton icon={camOn ? 'o-video-camera' : 'o-video-camera-slash'} title={camOn ? 'Turn the camera off' : 'Turn the camera on'} selected={!camOn} onClick={() => setCamOn((v) => !v)} />
-      <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
+      {camControl}
+      {settingsControl}
     </>
   )
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
@@ -1679,7 +1681,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       up={up}
       recording
       notice={callNotice}
-      controls={callControls}
+      // In the chat the strip is as wide as the pane: the camera is beside the picture, settings at the far end.
+      controls={up ? camControl : callControls}
+      end={up ? settingsControl : undefined}
       thumb={
         <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={16} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-9 w-16 rounded-md!">
           <SelfVideo stream={selfView} />
@@ -1821,9 +1825,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
               {/* The composer, at the foot of the pane under a hairline: what the candidate types goes to Ivy, as an
                   answer when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
-              {/* The candidate's own picture with camera and settings, over the divider of the input. Until the
-                  chat is in (and when it is closed) the strip is in the top bar. */}
-              <div data-chat-self className="shrink-0 bg-[var(--tsr-bg-surface)] px-4 pb-2">
+              {/* The candidate's own picture with camera and settings, a row of its own between the thread and the
+                  input, a hairline over it and the input's under it. Until the chat is in (and when it is
+                  closed) the strip is in the top bar. */}
+              <div data-chat-self className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-4 py-2">
                 {selfStrip(true)}
               </div>
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
