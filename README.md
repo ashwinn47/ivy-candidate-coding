@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The candidate has a blue orb of their own, beside "Ivy is listening" (v190)
+
+Aswin sent the "Ivy is listening" line with its green microphone icon: "don't change the ivy orb to blue when candidate is speaking. instead show a blue orb instead of mic icon when candidate is expected to speak. and add motion to blue orb when candidate is speaking".
+
+- **Ivy's orb is hers alone.** It no longer turns blue while the candidate speaks (v179). It is pink and blue, moving while she speaks and still otherwise.
+- **The candidate's orb** (`YouOrb` in `src/Ivy.tsx`) is the same orb in blue, 16 across. It stands where the microphone icon stood, beside "Ivy is listening", whenever the candidate is expected to speak: on the opening call (`waiting` in `src/Setup.tsx`) and at the foot of the chat's input (`src/Session.tsx`).
+- **It is still while she waits and moves while they speak.** "Speaking" is the microphone's level, as before (`useVoiced`).
+- On the call, the candidate's words as she hears them take the place of "Ivy is listening" beside the orb, which stays, so it is there to move while they talk.
+- In the chat's input the orb also replaces the row of level bars that was there for browsers with speech to text: the orb moving is what shows the candidate they are heard.
+
+Checked headless at 1440 by 900 with a fake microphone (scratchpad `v190.cjs`): on the call, a blue orb and no icon beside "Ivy is listening", still and then moving as the fake microphone sounds, and Ivy's orb pink and blue throughout; words said into the stood-in speech to text appear beside the orb. Not checked: the chat's input by eye, a real voice, dark mode.
+
 ## Start assessment comes after the walkthrough, which can be stepped through, skipped and replayed (v189)
 
 Aswin: "start assessment button should come after walkthrough. candidate should be able to skip it and replay it and move through the walkthrough".

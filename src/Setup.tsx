@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IvyMark, Spoken } from './Ivy'
-import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel, useVoiced } from './Devices'
+import { IvyMark, Spoken, YouOrb } from './Ivy'
+import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
 import { SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
@@ -81,7 +81,7 @@ export type SetupCall = {
   line: string
   full: string
   ivy: 'speaking' | 'listening' | 'quiet'
-  // The candidate is speaking: her mark is the blue orb.
+  // The candidate is speaking: their orb, beside "Ivy is listening", moves.
   you?: boolean
   // The candidate's words as they are heard.
   voice: string
@@ -213,8 +213,6 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   }
   const listening = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet')
   const lit = useMicLevel(listening, micId, () => setTick((n) => n + 1))
-  // The candidate is speaking while she listens for them: her mark is the blue orb.
-  const voiced = useVoiced(lit, listening)
   // A voice is a level that stays up for a moment; a click or a bump does not count.
   const loud = useRef(0)
   // She listens once she has finished asking, so her own line and the room's noise under it are not taken for them.
@@ -473,10 +471,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    // Who is speaking: her mark (her spark; the orb while she speaks; the blue orb while the candidate does),
-    // her name, and what she is. One row; her line under it shows when she speaks.
+    // Who is speaking: her orb (its light moving while she speaks), her name, and what she is. One row; her
+    // line under it shows when she speaks.
     <div data-ivy-head className="flex items-center gap-2">
-      <IvyMark size={24} state={call ? (call.you ? 'hearing' : call.ivy) : speaking ? 'speaking' : voiced ? 'hearing' : listening ? 'listening' : 'quiet'} />
+      <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
       <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
       <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
     </div>
@@ -605,12 +603,29 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   )
 
   // On the call: what Ivy is waiting for, while she listens; and the candidate's words as she hears them.
-  const waiting = call?.state && (
-    <p data-listening={call.state} className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
-      <Fa name={call.state === 'camera' ? 'o-video-camera-slash' : call.state === 'muted' ? 'o-microphone-slash' : 'o-microphone'} size={13} className={call.state === 'listening' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-error-strong)]'} />
-      {call.state === 'camera' ? 'Turn your camera on to continue' : call.state === 'muted' ? 'You are muted' : 'Ivy is listening'}
-    </p>
-  )
+  // What she is waiting on. When it is the candidate's turn to speak: their orb, blue, where a microphone icon
+  // was, still while she waits and moving while they speak, with "Ivy is listening" beside it and, once they
+  // speak, their words as she hears them in its place. The orb stays for both, so it is there to move.
+  const waiting =
+    call &&
+    (call.voice || call.state) &&
+    (call.voice || call.state === 'listening' ? (
+      <div data-listening="listening" className="flex items-start gap-2">
+        <YouOrb size={16} speaking={!!call.you} className="mt-px" />
+        {call.voice ? (
+          <p data-call-voice className="t-p1 -mt-1 text-[var(--tsr-text-body)]">
+            <span className="caret">{call.voice}</span>
+          </p>
+        ) : (
+          <p className="t-p3 text-[var(--tsr-text-body)]">Ivy is listening</p>
+        )}
+      </div>
+    ) : (
+      <p data-listening={call.state} className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
+        <Fa name={call.state === 'camera' ? 'o-video-camera-slash' : 'o-microphone-slash'} size={13} className="text-[var(--tsr-error-strong)]" />
+        {call.state === 'camera' ? 'Turn your camera on to continue' : 'You are muted'}
+      </p>
+    ))
   const controls = tools && (
     <div data-call-controls className="flex h-13 items-center gap-3">
       {tools.controls}
@@ -687,15 +702,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           {call ? (
             <>
             {/* Two lines of room, always: a long answer shows its newest words. */}
-            <div className="flex h-12 flex-col justify-end overflow-hidden">
-              {call.voice ? (
-                <p data-call-voice className="t-p1 text-[var(--tsr-text-body)]">
-                  <span className="caret">{call.voice}</span>
-                </p>
-              ) : (
-                <div className="flex h-full items-start">{waiting}</div>
-              )}
-            </div>
+            <div className="flex h-12 items-start overflow-hidden">{waiting}</div>
             {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to
                 write on in its place once it is pressed. Talking is what the screen is for. */}
             {call.answer && call.state && call.state !== 'camera' && <TypeAnswer onSend={call.answer} />}

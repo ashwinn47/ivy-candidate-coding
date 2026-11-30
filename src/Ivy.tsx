@@ -8,9 +8,8 @@ export type IvyState = 'speaking' | 'listening' | 'quiet'
 
 // Ivy's mark is an orb. There is no icon: the spark that was her mark is not shown any more (Aswin: "Don't show
 // the icon"). The orb is the AI-Orb of the Interview Rooms file (Figma `lQ1tIyNmElefY5jsAK3sNt`, node
-// 1724:5133): a small sphere with pink and blue light in it. It is still while nobody is talking. While Ivy
-// speaks its light moves round it. While the candidate speaks it is the same orb in blue, moving. All are drawn
-// in the same box of `size`, so nothing beside the mark moves.
+// 1724:5133): a small sphere with pink and blue light in it. It is still while she is not talking. While she
+// speaks its light moves round it. It is hers alone: it does not change for the candidate (see `YouOrb`).
 // The file's component has four variants, AI=1 to 4. They are one drawing with three things changed: the
 // direction of its gradient (a quarter turn from one variant to the next) and where its two inner lights sit.
 // So the orb is drawn here once, from the file's own values, and those three things are moved without a break:
@@ -42,7 +41,7 @@ function Orb({ size, tone, state, moving, className }: { size: number; tone: Orb
   const still = !moving || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const move = (attributeName: string, values: string) => !still && <animate attributeName={attributeName} values={values} dur={LOOP} repeatCount="indefinite" />
   return (
-    <svg aria-hidden data-ivy-mark={state} data-ivy-orb={tone === YOU ? 'you' : 'ivy'} data-ivy-moving={moving ? '' : undefined} width={size} height={size} viewBox="0 0 100 100" fill="none" className={`shrink-0 overflow-visible ${className}`}>
+    <svg aria-hidden {...(tone === YOU ? { 'data-you-orb': state } : { 'data-ivy-mark': state })} data-ivy-orb={tone === YOU ? 'you' : 'ivy'} data-ivy-moving={moving ? '' : undefined} width={size} height={size} viewBox="0 0 100 100" fill="none" className={`shrink-0 overflow-visible ${className}`}>
       <defs>
         <filter id={`f${id}`} x="-25" y="-30" width="150" height="160" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feFlood floodOpacity="0" result="bg" />
@@ -80,8 +79,16 @@ function Orb({ size, tone, state, moving, className }: { size: number; tone: Orb
   )
 }
 
-export function IvyMark({ size = 18, state = 'quiet', className = '' }: { size?: number; state?: IvyState | 'hearing'; className?: string }) {
-  return <Orb size={size} tone={state === 'hearing' ? YOU : AI} state={state} moving={state === 'speaking' || state === 'hearing'} className={className} />
+export function IvyMark({ size = 18, state = 'quiet', className = '' }: { size?: number; state?: IvyState; className?: string }) {
+  return <Orb size={size} tone={AI} state={state} moving={state === 'speaking'} className={className} />
+}
+
+// The candidate's orb: the same orb in blue. It is not Ivy's mark turned blue (that was v179 to v188, and Aswin
+// took it out: "don't change the ivy orb to blue when candidate is speaking"). It stands where the microphone
+// icon stood, beside "Ivy is listening", whenever the candidate is expected to speak: still while she waits,
+// and its light moving while they are speaking.
+export function YouOrb({ size = 16, speaking = false, className = '' }: { size?: number; speaking?: boolean; className?: string }) {
+  return <Orb size={size} tone={YOU} state={speaking ? 'hearing' : 'listening'} moving={speaking} className={className} />
 }
 
 // A line of Ivy's while she is saying it: the whole line is there from her first word, so nothing grows or
