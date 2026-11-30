@@ -646,6 +646,12 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </div>
   )
 
+  // A check that did not go through: its diagnostics show under the step.
+  const failing = !call && ((at.step === 'sound' && at.sound === 'help') || (at.step === 'mic' && (at.mic === 'blocked' || at.mic === 'none' || at.mic === 'quiet')) || (at.step === 'camera' && (at.cam === 'blocked' || at.cam === 'none' || (at.cam === 'on' && (at.look === 'still' || at.look === 'dark')))))
+  // In the orb look, a step with something to show (the picture, the browser's help, a field, the diagnostics)
+  // has the orb small and beside Ivy's line, not over it, so all of it fits the window (Aswin: "resize the orb
+  // and align the caption horizontally with the orb to fit in the setup components").
+  const busy = orb && ((camUp && !docked) || (at.step === 'mic' && at.mic === 'blocked') || (at.step === 'camera' && at.cam === 'blocked') || failing || (at.step === 'sound' && at.sound === 'help') || (micUp && at.mic === 'quiet'))
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, ...(call ? { 'data-call': call.ivy } : {}) }
 
   return (
@@ -693,9 +699,13 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         {orb ? (
           <>
             <h1 className="t-h1 text-[var(--tsr-text-primary)]">{at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
-            {/* Smaller while the camera's picture is up, so the picture and the buttons under it fit. */}
-            <div data-setup-orb className="flex shrink-0 items-center justify-center py-[clamp(0.25rem,2vh,1rem)]">
-              <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={camUp && !docked ? Math.round(Math.max(64, Math.min(140, window.innerHeight * 0.12))) : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
+            <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
+              <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
+                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? 80 : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
+              </div>
+              <p data-setup-line className={`${busy ? 't-n2 min-h-[72px] content-center' : 't-n1 min-h-[90px] max-w-[900px]'} text-[var(--tsr-text-tertiary)] ${turn}`}>
+                {speaking ? <Spoken text={line} upto={shown.length} /> : line}
+              </p>
             </div>
           </>
         ) : (
@@ -708,11 +718,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           <p data-setup-line data-ivy-line className="setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[9.5rem]">
             {call.ivy === 'speaking' && call.full ? <Spoken text={call.full} upto={call.line.length} /> : call.line}
           </p>
-        ) : (
-          <p data-setup-line className={`${orb ? 't-n1 min-h-[90px] max-w-[900px] text-[var(--tsr-text-tertiary)]' : 'setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem]'} ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
+        ) : orb ? null : (
+          <p data-setup-line className={`setup-line min-h-[8rem] text-[var(--tsr-text-primary)] sm:min-h-[7.125rem] ${turn}`}>{speaking ? <Spoken text={line} upto={shown.length} /> : line}</p>
         )}
 
-        <div data-setup-body className={`flex flex-col ${orb ? 'mt-[clamp(0.5rem,2.5vh,1.5rem)] min-h-0 w-full max-w-[520px] flex-1 items-center gap-[clamp(0.5rem,2vh,1rem)]' : 'mt-6 gap-4'} ${turn}`}>
+        <div data-setup-body className={`flex flex-col ${orb ? 'mt-[clamp(0.5rem,2.5vh,1.5rem)] min-h-0 w-full max-w-[520px] flex-1 items-center gap-[clamp(0.5rem,2vh,1rem)] text-left' : 'mt-6 gap-4'} ${turn}`}>
           {/* What the step needs to show or set, only when it is needed, then what can be answered. */}
           {at.step === 'sound' && at.sound === 'help' && speakerField}
           {/* Blocked: the two presses that turn it back on, in pictures, for the candidate's browser. */}
@@ -738,7 +748,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             replies
           )}
           {/* A check that did not go through: diagnostics, and who to write to. */}
-          {!call && ((at.step === 'sound' && at.sound === 'help') || (at.step === 'mic' && (at.mic === 'blocked' || at.mic === 'none' || at.mic === 'quiet')) || (at.step === 'camera' && (at.cam === 'blocked' || at.cam === 'none' || (at.cam === 'on' && (at.look === 'still' || at.look === 'dark'))))) && <div data-setup-negative>{trouble}</div>}
+          {failing && <div data-setup-negative>{trouble}</div>}
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}

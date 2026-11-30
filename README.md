@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The busy set-up steps have the orb beside Ivy's line (v223)
+
+Aswin, with a screenshot of the blocked-microphone step (the browser help over the row of checks, its captions centred): "this also is cluttered", then "you can resize the orb and align the caption horizontally with the orb to fit in the setup components". In the orb set-up, a step with something to show (the camera's picture, the browser's help to unblock the microphone or camera, a device field, the diagnostics) has the orb at 80 beside Ivy's line, in N2 and left aligned, instead of a large orb over a line in N1. The steps with only a button keep the large orb over the line. What is under the line is left aligned (the help's captions no longer centred).
+
+Checked headless at 1000 by 548 (scratchpad `v222-blocked.cjs`): the blocked microphone (help 229 to 397, Try again 408 to 444, checks 519 to 537), the camera's picture (229 to 497), every other step as before, nothing scrolling.
+
 ## No scrolling in the conversation flow (v222)
 
 Aswin, with a screenshot of the conversation set-up's camera step running past the bottom of a short window: "i dont want scroll in any screen". Checked on every screen of the conversation flow at his window (about 1000 by 548) and at 1440 by 790; nothing scrolls now.
