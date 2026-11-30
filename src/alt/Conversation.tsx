@@ -4,18 +4,12 @@ import { answerFrom, wordsIn } from './answers'
 import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
 import { IvyOrb } from './IvyOrb'
-import ornBl from './room/orn-bl.svg'
-import ornTr from './room/orn-tr.svg'
-import ornBr from './room/orn-br.svg'
-import ornTl1 from './room/orn-tl1.svg'
-import ornTl2 from './room/orn-tl2.svg'
-import ornTl3 from './room/orn-tl3.png'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
 
 // Version 1: a conversation with Ivy alone (UX-1344's audio interview). Since v215 the room is the Figma design
-// "Audio Bi-directional" (V8 Interview Rooms, two-colour orb): under the top bar, one white stage with the corner
-// ornaments, a title that counts down the questions, the orb (orange while Ivy speaks, blue
+// "Audio Bi-directional" (V8 Interview Rooms, two-colour orb): under the top bar, one white stage (its corner
+// ornaments taken out in v220), a title that counts down the questions, the orb (orange while Ivy speaks, blue
 // while she listens, green at the end; drawn by orb-ui since v217, see IvyOrb) and one line under it: what she
 // says, or what she hears. No chat: the candidate only talks, and no walkthrough (v219). Five questions, each
 // with a follow-up; a short answer gets "could you say a little more".
@@ -120,15 +114,6 @@ export function ConversationSession() {
         const line = ivy.voice ? <span className="caret">{ivy.voice}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
         return (
           <div data-conv data-orb={orb} className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[var(--tsr-bg-surface)] px-10 py-8">
-            {/* The corner ornaments, where the Figma frame has them. */}
-            <span aria-hidden className="pointer-events-none absolute inset-0">
-              <img src={ornBl} alt="" width={197} height={282} className="absolute -bottom-[111px] -left-[110px] rotate-180" />
-              <img src={ornTr} alt="" width={295} height={293} className="absolute -right-[115px] -top-[110px] opacity-80" />
-              <img src={ornBr} alt="" width={306} height={221} className="absolute -bottom-[66px] -right-[66px]" />
-              <img src={ornTl1} alt="" width={50} height={50} className="absolute -top-[86px] left-[58px] -scale-x-100 opacity-80" />
-              <img src={ornTl2} alt="" width={126} height={126} className="absolute -left-[116px] -top-[40px] -scale-x-100 opacity-80" />
-              <img src={ornTl3} alt="" width={70} height={70} className="absolute left-[17px] top-[102px] -scale-x-100 opacity-80" />
-            </span>
             <div className="relative flex w-full max-w-[960px] flex-col items-center gap-6 text-center">
               <h1 data-conv-title className="t-h1 text-[var(--tsr-text-primary)]">
                 {title}

@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No corner shapes in the conversation room (v220)
+
+Aswin: "remove assets from corners in conversation only screen". The Figma ornaments are gone from the conversation room; the stage is plain white with the title, the orb and the line.
+
+Checked headless: the room without them, the full run to feedback.
+
 ## No walkthrough in the conversation version (v219)
 
 Aswin: "no need for walkthrough in conversation only". After her hello Ivy goes straight to the start (the timer and the recording); the hello now says to answer once she has finished speaking. The set-up's last line reads "Recording starts when the interview begins."
