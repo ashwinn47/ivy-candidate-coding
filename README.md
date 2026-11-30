@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The typing line turns back into the link when clicked away from (v195)
+
+Aswin, on the opening call's "Type your answer" line: "when i click out the input should turn back to button". A press anywhere outside the line with nothing typed turns it back into the "Type instead" link. Escape with nothing typed does the same. If something is typed the line stays open, so the words are not put out of sight (my choice, not asked for).
+
+Checked headless (scratchpad `v195.cjs`): the link back after a press outside, the line and its words kept when something is typed, the link back after Escape. Not checked: phone widths, dark mode.
+
 ## Start assessment is the primary button throughout (v194)
 
 Aswin, on the walkthrough widget: "make start assessment primary button". Start assessment is the filled primary button at every stop of the walkthrough, not only at its end. Previous and Next stay quiet beside it.

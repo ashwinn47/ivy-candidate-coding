@@ -104,7 +104,8 @@ export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean }
 // Typing an answer on the call, kept out of the way: Aswin did not like the outlined box with its send button
 // under Ivy's question, where the candidate is meant to talk. It is a link, "Type instead". Pressed, the link's
 // place holds one line to write on (a hairline under it, no box) and a plain send mark; Enter sends. The slot
-// is the same height either way, so nothing under or over it moves.
+// is the same height either way, so nothing under or over it moves. A press outside the line (or Escape) with
+// nothing typed turns it back into the link.
 function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -121,7 +122,13 @@ function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
       </button>
     )
   return (
-    <div data-call-type className="fade-in flex h-9 max-w-[440px] items-center gap-2 border-b border-[var(--tsr-border-primary)] transition-colors duration-150 focus-within:border-[var(--tsr-interactive-primary)]">
+    <div
+      data-call-type
+      // Pressed anywhere outside it with nothing typed, it is the link again. Something typed keeps it open, so
+      // the words are not put out of sight.
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && !text.trim() && setOpen(false)}
+      className="fade-in flex h-9 max-w-[440px] items-center gap-2 border-b border-[var(--tsr-border-primary)] transition-colors duration-150 focus-within:border-[var(--tsr-interactive-primary)]"
+    >
       <input
         autoFocus
         value={text}
@@ -131,6 +138,7 @@ function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) (e.preventDefault(), send())
+          if (e.key === 'Escape' && !text.trim()) setOpen(false)
         }}
         className="t-p1 min-w-0 flex-1 bg-transparent text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
       />
