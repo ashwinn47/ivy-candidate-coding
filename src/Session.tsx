@@ -1946,7 +1946,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   put back by the button at the end of its controls or by the mark it left in the bar. */}
               {pinned && (
                 <div className="shrink-0">
-                  <SelfCard controls={callControls} notice={callNotice}>
+                  <SelfCard controls={callControls} notice={callNotice} recording={started}>
                     <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} data-spot="self" className="aspect-[284/172] w-full">
                       <SelfVideo stream={selfView} />
                     </VideoTile>

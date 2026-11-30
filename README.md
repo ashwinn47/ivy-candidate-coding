@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Nothing in the bar while the camera is in the corner (v210)
+
+Aswin, with a picture of the dashed box with the red dot and the arrows-in glyph that held the picture's place in the top bar while the picture was kept in the corner: "no need to show this". While the picture is in the corner the bar shows nothing of it: no mark, no controls, no notice. The red recording dot goes with the picture to the tile in the corner (`SelfCard recording`), and the tile's own button puts it all back in the bar.
+
+Checked headless (scratchpad `v210.cjs`): in the workspace, pressing the picture leaves only Leave in the bar and the tile in the corner with the red dot; the tile's button brings the picture, camera, settings and the dot back to the bar. Not checked: the opening call's tile by eye.
+
 ## The chat cannot be closed (v209)
 
 Aswin: "don't let the chat close". The button in the workspace's tab bar that showed or hid the chat with Ivy is gone, with `onToggleChat` and the `chatOpen` state behind it. Once Ivy brings the chat in during the walkthrough it stays open to the end; there was no other way to close it (the chat's header has no close). The "Chat Shown" and "Chat Hidden" events are gone with it.

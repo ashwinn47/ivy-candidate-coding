@@ -165,8 +165,8 @@ export function LeaveButton({ onClick }: { onClick: () => void }) {
 // chat input's own button.
 // Pointing at the small picture (or reaching it with the keyboard) shows it large under the bar, for as long as
 // the pointer is on it. Pressing it takes the picture, with its controls and its notices, out of the bar and
-// keeps them in the corner of the window as a tile of their own (`SelfCard`); the place the picture had in the
-// bar then holds a mark, and pressing that, or the button on the tile, puts it all back.
+// keeps them in the corner of the window as a tile of their own (`SelfCard`); the bar then shows nothing of it
+// (Aswin, of the mark it used to hold: "no need to show this"), and the button on the tile puts it all back.
 // `notice` is what the session has to say about the picture or the sound, beside the controls: a camera that is
 // off, a microphone that is muted while an answer is waited for, and later what integrity checks find.
 export type CallNotice = { tone: 'warning' | 'error'; icon: FaName; text: string }
@@ -188,43 +188,36 @@ export function SelfView({ thumb, preview, controls, notice, recording }: { thum
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   }, [peek])
+  // In the corner, it is all on the tile there: the bar keeps nothing of it.
+  if (pinned) return null
   return (
-    <div data-self-view={notice ? notice.tone : 'calm'} {...(pinned ? { 'data-pinned': '' } : {})} data-spot="call" className="relative flex min-w-0 items-center gap-1">
+    <div data-self-view={notice ? notice.tone : 'calm'} data-spot="call" className="relative flex min-w-0 items-center gap-1">
       <button
         type="button"
         data-act="self-view"
-        aria-pressed={pinned}
-        title={pinned ? 'Put your camera back' : 'Keep your camera in the corner'}
+        title="Keep your camera in the corner"
         onMouseEnter={() => setPeek(true)}
         onMouseLeave={() => setPeek(false)}
         onFocus={() => setPeek(true)}
         onBlur={() => setPeek(false)}
-        onClick={() => (setPeek(false), track(pinned ? 'Camera Put Back In Bar' : 'Camera Kept In Corner', { by: 'bar' }), pinSelf(!pinned))}
+        onClick={() => (setPeek(false), track('Camera Kept In Corner', { by: 'bar' }), pinSelf(true))}
         className="t-focus-gray relative flex shrink-0 rounded-md"
       >
         {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-1 top-1 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}
-        {pinned ? (
-          // The picture is in the corner: its place in the bar is kept, with a mark for bringing it back.
-          <span data-self-away className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-body)]">
-            <Fa name="o-arrows-pointing-in" size={16} />
-          </span>
-        ) : (
-          thumb
-        )}
+        {thumb}
       </button>
-      {/* Kept in the corner, the picture takes its controls and its notices with it: the bar holds only the mark. */}
-      {controls && !pinned && (
+      {controls && (
         <div data-call-controls data-spot="controls" className="flex shrink-0 items-center gap-1">
           {controls}
         </div>
       )}
-      {notice && !pinned && (
+      {notice && (
         <p data-self-notice role="status" className={`order-first mr-1 flex min-w-0 items-center gap-1.5 t-p3 ${notice.tone === 'error' ? 'text-[var(--tsr-error-strong)]' : 'text-[var(--tsr-warning-strong)]'}`}>
           <Fa name={notice.icon} size={13} className="shrink-0" />
           <span className="min-w-0 truncate text-[var(--tsr-text-primary)]">{notice.text}</span>
         </p>
       )}
-      {peek && !pinned && (
+      {peek && (
         <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg right-0 top-[calc(100%+8px)]`}>
           {preview}
         </div>
@@ -238,10 +231,12 @@ export function SelfView({ thumb, preview, controls, notice, recording }: { thum
 // by 172) in a 328 column; under it a row shaped like the Dock (52 high, 8 around) with microphone, camera and
 // settings, and at its end the button that puts it all back in the bar. A notice lies over the top of the
 // picture, so nothing moves when it comes.
-export function SelfCard({ children, controls, notice }: { children: ReactNode; controls?: ReactNode; notice?: CallNotice | null }) {
+// `recording`: the red mark of the bar's picture comes with it to the tile.
+export function SelfCard({ children, controls, notice, recording }: { children: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean }) {
   return (
     <div data-self-card={notice ? notice.tone : 'calm'} className={`m-3 overflow-hidden rounded-xl border bg-[var(--tsr-bg-surface)] shadow-sm transition-colors duration-200 ${notice ? (notice.tone === 'error' ? 'border-[var(--tsr-error-strong)]' : 'border-[var(--tsr-warning-strong)]') : 'border-[var(--tsr-border-subtle)]'}`}>
       <div className="relative p-2 pb-0">
+        {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-4 top-4 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}
         {children}
         {notice && (
           <p data-self-notice role="status" className={`absolute inset-x-4 top-4 flex items-center gap-2 rounded-lg px-2 py-1.5 t-p3 shadow-sm ${notice.tone === 'error' ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-warning-strong)]'}`}>
