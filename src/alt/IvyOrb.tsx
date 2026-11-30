@@ -17,10 +17,10 @@ const ROOM = 1.1
 // blue orb to show user audio is being detected"). The calm preset's own is too slight to see. No grow-in
 // entrance: a new orb is simply there (v227).
 const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.8, activityRiseMs: 60, activityFallMs: 220, listeningSpeedRange: 1.4 }
-// The large orb where the window is tall enough for it with nothing scrolling (760 and up), the small one
-// otherwise.
+// The large orb where the window is tall enough for it with nothing scrolling and 40 clear over the set-up's
+// row of checks (800 and up; v229), the small one otherwise.
 export function useOrbSize() {
-  const pick = () => (window.innerHeight >= 760 ? ORB_LARGE : ORB_SMALL)
+  const pick = () => (window.innerHeight >= 800 ? ORB_LARGE : ORB_SMALL)
   const [size, setSize] = useState(pick)
   useEffect(() => {
     const fit = () => setSize(pick())

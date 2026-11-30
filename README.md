@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Room over the set-up's row of checks (v229)
+
+Aswin, with a screenshot of Allow camera sitting just over the row of checks: "button is too close". In the orb set-up the content hangs from the top and the row of checks from the foot, so the gap between them depended on the window: 9 at 760 high with the 380 orb. The row now always keeps 40 clear over it, and the 380 orb needs a window 800 high (it was 760), the height at which that fits; under 800 the orb is 100 (in the room too, so the set-up still runs into it unchanged).
+
+Checked headless (scratchpad `v222-blocked.cjs`, gap from the camera step's button to the row): 129 at 548 high, 343 at 790 (100 orb), 44 at 800, 101 at 860; nothing scrolls on any conversation screen at 1440 by 800 (`v222-scroll.cjs`).
+
 ## The orb is blue while Ivy waits, and moves with the candidate's voice (v228)
 
 Aswin: "the orb should turn blue and wait for candidates response show some movement in blue orb to show user audio is being detected".

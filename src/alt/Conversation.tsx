@@ -140,7 +140,7 @@ export function ConversationSession() {
   }
 
   // The orb: the set-up's size and place (v224), so the set-up runs into the room with only the words changing:
-  // the title at the top, the orb under it (380 on a window 760 high or more, 100 below that; v227), then the
+  // the title at the top, the orb under it (380 on a window 800 high or more, 100 below that; v227, v229), then the
   // line, always two lines high (TwoLines), and Finish's room kept before it comes. Nothing is centred on what it
   // holds, so the orb never moves (v224), and nothing scrolls (v222).
   const orbPx = useOrbSize()

@@ -788,7 +788,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         </div>
 
         {/* On a narrow window the picture stays in the column, and on the call the controls come under it. */}
-        <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-[clamp(0.5rem,2vh,1rem)]' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
+        <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-10' : 'mt-auto pt-8'}>{call ? !docked && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom
