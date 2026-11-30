@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { KindSwitch } from './KindSwitch'
-import { PRESENTER_OPEN } from './kind'
+import { KIND, PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
@@ -23,6 +23,7 @@ import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
+import { VoicePanel } from './VoicePanel'
 
 type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
@@ -71,7 +72,11 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
 const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
 // Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
-const CHAT_INTRO = 'From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step.'
+// Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line.
+const CHAT_INTRO =
+  KIND === 'coding2'
+    ? 'From here we talk on the right. Answer me out loud, or press Type a message to write. I check in after each step.'
+    : 'From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step.'
 // Two ways through the walkthrough, to compare: the chat opens when Ivy introduces it, after the brief; or her
 // words stay large to the end of the walkthrough and the chat opens last. The S key shows a switch between them.
 export type Walk = 'chat' | 'big'
@@ -1866,6 +1871,19 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
               {!filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
+              {/* Coding 2 (v240): the conversation version's voice panel in place of the thread and the composer. */}
+              {KIND === 'coding2' ? (
+                <VoicePanel
+                  turn={saying && !paused ? 'ivy' : ivy === 'listening' && !paused ? 'you' : 'ivy'}
+                  speaking={!!saying && !paused}
+                  line={voice ? <span className="caret">{voice}</span> : saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
+                  onSend={sendTyped}
+                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Type your answer' : 'Ask Ivy anything'}
+                  waiting={replying}
+                  hearing={hearing}
+                />
+              ) : (
+                <>
               {/* The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate
                   says in a bubble at the right, 32 between turns. Workspace events as one-line notes between
                   them. The foot keeps room for the time under the last turn. */}
@@ -1927,6 +1945,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 />
               </div>
 
+                </>
+              )}
                 </>
               ) : (
                 <div className="min-h-0 flex-1" />

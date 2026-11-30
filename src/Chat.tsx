@@ -107,7 +107,9 @@ function SendGlyph() {
 // candidate cannot turn it off (Aswin: "lets keep the mic on and not let the user turn if off"). `hearing` is
 // that she hears them now; the session puts what it says about it at the left (`status`).
 export const CHAT_MAX = 500
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean }) {
+// `orb` false: no orb on the left (Coding 2's panel has its own); `autoFocus`: the cursor in the box at once;
+// `onLeaveEmpty`: the box was left (or Escape pressed) with nothing in it (v240).
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -144,8 +146,11 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
         placeholder={placeholder}
         aria-label="Message to Ivy"
         onChange={(e) => setText(e.target.value)}
+        autoFocus={autoFocus}
+        onBlur={() => !text.trim() && onLeaveEmpty?.()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) (e.preventDefault(), send())
+          if (e.key === 'Escape' && !text.trim()) onLeaveEmpty?.()
         }}
         className="t-p2 block w-full resize-none bg-transparent text-[var(--tsr-text-primary)] outline-none placeholder:text-[var(--tsr-text-subtle)]"
       />
@@ -154,9 +159,11 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
             listens; Send on the right as before, on once something is typed. The row sits 8 from the foot, so it
             is level with Submit in the workspace's bar beside it (52 high, its button in the middle). */}
         <span className="flex min-w-0 flex-1 items-center gap-3">
-          <span data-chat-orb={speaking || waiting ? 'ivy' : hearing ? 'you' : 'ivy'} className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center">
-            <IvyOrb turn={speaking || waiting || !hearing ? 'ivy' : 'you'} speaking={speaking} size={ORB_MARK} />
-          </span>
+          {orb && (
+            <span data-chat-orb={speaking || waiting ? 'ivy' : hearing ? 'you' : 'ivy'} className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center">
+              <IvyOrb turn={speaking || waiting || !hearing ? 'ivy' : 'you'} speaking={speaking} size={ORB_MARK} />
+            </span>
+          )}
           {status}
         </span>
         <span className="flex shrink-0 items-center gap-2">

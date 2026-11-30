@@ -6,7 +6,7 @@ import { LIVE } from './mode'
 // The presenter picks one from the dropdown in the strip that opens on v; the choice is kept in this browser and
 // in the address (`?kind=`), and the page opens again from the start of that version. The application link has
 // no presenter and is always the coding session.
-export type Kind = 'coding' | 'conversation' | 'whiteboard' | 'spreadsheet'
+export type Kind = 'coding' | 'coding2' | 'conversation' | 'whiteboard' | 'spreadsheet'
 
 export type KindMeta = {
   // In the presenter's dropdown.
@@ -22,6 +22,15 @@ export type KindMeta = {
 export const KINDS: Record<Kind, KindMeta> = {
   coding: {
     label: 'Coding',
+    role: 'Front-end developer',
+    title: 'Front-end developer coding assessment',
+    minutes: 60,
+    ready: (first) => `You are all set, ${first}. Recording starts after I have shown you the workspace.`,
+  },
+  // The coding session with the chat column as the conversation version's voice panel: Ivy's orb and a two-line
+  // caption, no history, typing behind a button (v240).
+  coding2: {
+    label: 'Coding 2',
     role: 'Front-end developer',
     title: 'Front-end developer coding assessment',
     minutes: 60,
@@ -50,7 +59,7 @@ export const KINDS: Record<Kind, KindMeta> = {
   },
 }
 
-export const KIND_ORDER: Kind[] = ['coding', 'conversation', 'whiteboard', 'spreadsheet']
+export const KIND_ORDER: Kind[] = ['coding', 'coding2', 'conversation', 'whiteboard', 'spreadsheet']
 const KEY = 'ivy-kind'
 const isKind = (v: string | null): v is Kind => !!v && v in KINDS
 

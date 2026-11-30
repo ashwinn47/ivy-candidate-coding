@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 2: the chat column as the voice panel (v240)
+
+Aswin: "create a variant 2 for coding and call it coding 2 in this version use the chat space for full conversation only style orb interaction with text input as a button upon clicking which input will show up where candidate can type do not show the chat history".
+
+- **The version.** "Coding 2" in the presenter's dropdown (`?kind=coding2`, `kind.ts`), after Coding. It is the coding session itself (`App.tsx` opens it like Coding): the same landing page, orb set-up, opening call, workspace and walkthrough.
+- **The chat column** (`src/VoicePanel.tsx`, used by `Session.tsx` for this version only): under the "Ivy" header, no thread. In the middle Ivy's orb at 100 (orange while she speaks, blue while she listens, moving with the voice) and under it one caption of two lines (`TwoLines`, Tessera N3): her line as she says it, the candidate's words as she hears them, or her last line. Nothing said before is shown, and the workspace's notes (test results and the like) are not listed.
+- **Typing.** At the foot, "Type a message" (Tessera secondary button, pencil icon), level with Submit. Pressed, it is the chat's text box (`ChatInput` without its own orb, the cursor in it); a message sent, or the box left empty or Escape, and it is the button again. The button's row is as high as the box (96), so nothing above moves.
+- **The walkthrough** says, at the chat's stop: "From here we talk on the right. Answer me out loud, or press Type a message to write. I check in after each step."
+
+Checked headless (scratchpad `v240-coding2.cjs`): the dropdown reads Coding 2; the walkthrough's twelve stops to the start; the panel with no chat lines and the button; pressed, the box with the cursor in it; "where are the tests?" sent, the button back and Ivy's answer as the caption ("It is here: Tests."); opened and left empty, the button back. Coding's own chat is unchanged (orb, Send and Submit level at 720, 720, 721). Not checked: the end of the assessment in this version (the wrap-up questions), a phone, dark mode.
+
 ## No "Ivy is listening" in the chat (v239)
 
 Aswin, with a screenshot of "Ivy is listening" and its small blue orb under the chat's text: "remove this". It is gone from every chat; that she hears the candidate is the input's orb (v236), blue and moving with their voice.
