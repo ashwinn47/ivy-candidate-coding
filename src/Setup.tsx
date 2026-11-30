@@ -11,7 +11,7 @@ import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
 import { CHAT_MAX } from './Chat'
-import { IvyOrb } from './alt/IvyOrb'
+import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
@@ -654,8 +654,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // and align the caption horizontally with the orb to fit in the setup components").
   const busy = orb && ((camUp && !docked) || (at.step === 'mic' && at.mic === 'blocked') || (at.step === 'camera' && at.cam === 'blocked') || failing || (at.step === 'sound' && at.sound === 'help') || (micUp && at.mic === 'quiet'))
   // The orb and Ivy's line move only when the layout changes between those two (v224: "the orb shouldn't move up
-  // and down"): played from where they were to where they are, the orb shrinking or growing as it goes (300 ms,
-  // the same ease as the picture's). Within a layout nothing over the line changes height, so the orb stays put.
+  // and down"): played from where they were to where they are (300 ms, the same ease as the picture's), the orb
+  // at its new size from the start (v227). Within a layout nothing over the line changes height, so the orb stays put.
+  const orbBig = useOrbSize()
   const orbEl = useRef<HTMLSpanElement>(null)
   const lineEl = useRef<HTMLDivElement>(null)
   const flip = useRef<{ busy: boolean; orb: DOMRect | null; line: DOMRect | null }>({ busy, orb: null, line: null })
@@ -666,7 +667,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     const was = flip.current
     if (was.busy !== busy && was.orb && o && o.width > 0) {
       const ease = { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' }
-      orbEl.current!.animate([{ transformOrigin: 'top left', transform: `translate(${was.orb.left - o.left}px, ${was.orb.top - o.top}px) scale(${was.orb.width / o.width})` }, { transformOrigin: 'top left', transform: 'none' }], ease)
+      // Centre to centre, and faded in at its new size: no scaling, as orb-ui measures its sphere from its box on
+      // screen and a scale while it measures leaves it the wrong size (v227).
+      orbEl.current!.animate([{ transform: `translate(${was.orb.left + was.orb.width / 2 - (o.left + o.width / 2)}px, ${was.orb.top + was.orb.height / 2 - (o.top + o.height / 2)}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], ease)
       if (was.line && l) lineEl.current!.animate([{ transform: `translate(${was.line.left - l.left}px, ${was.line.top - l.top}px)` }, { transform: 'none' }], ease)
     }
     flip.current = { busy, orb: o, line: l }
@@ -731,10 +734,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
                 <span ref={orbEl} className="flex">
-                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? 104 : Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))} />
+                <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? ORB_SMALL : orbBig} />
                 </span>
               </div>
-              <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-[104px] flex-1 items-center' : 'w-full max-w-[900px]'}`}>
+              <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-[110px] flex-1 items-center' : 'w-full max-w-[900px]'}`}>
                 <TwoLines data-setup-line lh={busy ? 36 : 45} className={`${busy ? 't-n2 w-full' : 't-n1'} text-[var(--tsr-text-tertiary)] ${turn}`}>
                   {speaking ? <Spoken text={line} upto={shown.length} /> : line}
                 </TwoLines>

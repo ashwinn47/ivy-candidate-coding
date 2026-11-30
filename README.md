@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Two orb sizes: 380 and 100 (v227)
+
+Aswin: "i want only 2 size of orbs used 380px and 100px". The orb is now one of two sizes, its sphere's width at rest: 380 (`ORB_LARGE`) or 100 (`ORB_SMALL`), in `src/alt/IvyOrb.tsx`. Its place is a tenth larger (418, 110), for the swell while Ivy speaks (orb-ui's calm preset: 0.9 to 1.1 with the sound).
+
+- **Where each is used.** In the set-up and the room, 380 on a window 760 high or more and 100 below that (`useOrbSize`), so nothing scrolls (v222). Beside Ivy's line on a busy set-up step, always 100. The sizes worked out from the window (96 to 320, and 104) are gone.
+- **Drawn at its real size.** orb-ui measures its box on screen to size the sphere (when it starts, on a resize, on a window resize). A transform on anything around it counts in that measure. v226 drew it at 500 and scaled it down, which counted twice (the sphere came out about 318 at 380 and 23 at 100); the cause of v226's large orb was the set-up's move, which scaled the orb while it measured itself. Now the orb is drawn at its size and made afresh when the size changes (`key`), with orb-ui's grow-in entrance off, and the set-up's move slides it centre to centre with a fade instead of scaling it.
+- **At rest while Ivy is quiet.** orb-ui's "thinking" state shrank and faded the sphere; the orb now rests (listening, no level) between her lines.
+
+Checked headless: the drawn sphere measured from screenshots (scratchpad `v227-size.cjs`, coloured pixels): 368 to 394 across at 1440 by 900 (380 moving with the sound), 98 to 104 at 1000 by 548; the camera-blocked step's orb is 100 beside the line after the move (`v226-camblock.cjs`); nothing scrolls on any conversation screen at 1440 by 790 or 1000 by 548 (`v222-scroll.cjs`); the orb stays in one place per layout and the set-up runs into the room with the orb where it was (`v224-still.cjs`).
+
 ## The orb keeps its size when it moves beside the line (v226)
 
 Aswin, with a screenshot of the camera-blocked step, the orb drawn large over the title and the browser help: "what is this". orb-ui's cloud draws its sphere at the size it starts with and does not redraw it when the size changes; the place beside the line was 80, but the sphere in it stayed at the size of the step before (187 on his window), spilling over everything, and stayed so. `IvyOrb` now draws it once at 500 and scales it to the size asked, so any size change (the set-up's move, a window resize in the room) is a transform; the set-up's move plays as before. The orb beside the line is 104 (80 read small next to the text); everything still fits at 1000 by 548.

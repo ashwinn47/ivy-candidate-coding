@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom, wordsIn } from './answers'
 import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
-import { IvyOrb } from './IvyOrb'
+import { IvyOrb, useOrbSize } from './IvyOrb'
 import { TwoLines } from './TwoLines'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
@@ -140,16 +140,10 @@ export function ConversationSession() {
   }
 
   // The orb: the set-up's size and place (v224), so the set-up runs into the room with only the words changing:
-  // the title at the top, the orb under it as large as the window's height allows (96 to 320), then the line,
-  // always two lines high (TwoLines), and Finish's room kept before it comes. Nothing is centred on what it
-  // holds, so the orb never moves (v224: "the orb shouldn't move up and down"), and nothing scrolls (v222).
-  const fitOrb = () => Math.round(Math.max(96, Math.min(320, window.innerHeight - 420)))
-  const [orbPx, setOrbPx] = useState(fitOrb)
-  useEffect(() => {
-    const fit = () => setOrbPx(fitOrb())
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [])
+  // the title at the top, the orb under it (380 on a window 760 high or more, 100 below that; v227), then the
+  // line, always two lines high (TwoLines), and Finish's room kept before it comes. Nothing is centred on what it
+  // holds, so the orb never moves (v224), and nothing scrolls (v222).
+  const orbPx = useOrbSize()
   // The title counts down, as in the Figma frames.
   const left = QUESTIONS.length - 1 - at
   const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`

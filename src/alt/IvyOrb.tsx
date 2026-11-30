@@ -5,9 +5,25 @@ import { Orb, type OrbSignal } from 'orb-ui'
 // and fed by Ivy, not by a voice provider (orb-ui's controlled mode). Its colours are the Figma two-colour orb's
 // (V8 Interview Rooms, Audio Bi-directional): orange while Ivy speaks, blue while she listens, green at the end.
 // While she speaks it moves with her voice; while she listens, with the candidate's microphone. `size` is the
-// Figma orb's box (500); the sphere is about three quarters of it, as there (cloud's own default is half).
+// sphere's width at rest (ORB_LARGE or ORB_SMALL).
 export type OrbTurn = 'ivy' | 'you' | 'done'
-const BASE = 500
+// The two sizes of the orb, its sphere's width at rest (v227: "i want only 2 size of orbs used 380px and 100px").
+// Its place is a tenth larger, for the swell while Ivy speaks (calm preset: up to 1.1).
+export const ORB_LARGE = 380
+export const ORB_SMALL = 100
+const ROOM = 1.1
+// The large orb where the window is tall enough for it with nothing scrolling (760 and up), the small one
+// otherwise.
+export function useOrbSize() {
+  const pick = () => (window.innerHeight >= 760 ? ORB_LARGE : ORB_SMALL)
+  const [size, setSize] = useState(pick)
+  useEffect(() => {
+    const fit = () => setSize(pick())
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return size
+}
 
 // The Figma gradients, as orb-ui's cloud colours (deep, the two halves, the light on top).
 const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerColor: string; highlightColor: string; launchColor: string; spinnerColor: string }> = {
@@ -24,19 +40,21 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
   const nodding = useNod(nod)
   const mic = Math.max(level ?? own, nodding)
   const voice = useVoiceLevel(turn === 'ivy' && speaking)
-  const signal: OrbSignal = turn === 'ivy' ? { state: speaking ? 'speaking' : 'thinking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
-  // Drawn once at 500 and scaled to `size`: orb-ui's cloud draws its sphere at the size it starts with and does
-  // not redraw when the size changes (v226: the set-up's orb stayed large in its small place beside the line).
-  // Scaled, a new size is only a transform (the set-up plays the move itself).
+  // While Ivy is quiet it rests (listening, with no level): orb-ui's "thinking" shrinks and fades the sphere.
+  const signal: OrbSignal = turn === 'ivy' && speaking ? { state: 'speaking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
+  // orb-ui's cloud sizes its sphere from its own box as drawn on screen when it starts, and does not redraw on a
+  // new size (v226: the set-up's orb stayed large in its small place); scaling it with a transform counts twice
+  // (v227). So it is drawn at its real size, and made afresh when the size changes (`key`), with its grow-in
+  // entrance off so the new one is simply there. There are only two sizes.
   return (
-    <span className="relative block shrink-0" style={{ width: size, height: size }}>
-      <span className="absolute left-0 top-0 origin-top-left" style={{ width: BASE, height: BASE, transform: `scale(${size / BASE})` }}>
+    <span className="relative block shrink-0" style={{ width: size * ROOM, height: size * ROOM }}>
+      <span key={size} className="absolute inset-0">
         <Orb
           signal={signal}
-          size={BASE}
+          size={Math.round(size * ROOM)}
           interactive={false}
           aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
-          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 0.66 } }}
+          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / ROOM }, motion: { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0 } }}
         />
       </span>
     </span>
