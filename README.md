@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Check my work button on the spreadsheet (v218)
+
+Aswin, with a screenshot of the button: "no need for this button in spreadsheet". Ivy now checks a task's cells by herself once all of them have something in them and the typing has stopped for 1.5 seconds; the same cells, unchanged since her last check, are not checked again. Saying "I'm done" still asks her to check (with empty cells: "These cells are still empty. Fill them in, and I will check them."). With checks coming by themselves she moves on after the third try instead of the second. The walkthrough stop that pointed at the button now says this over the tasks. Finish is still at the foot of the tasks at the end.
+
+Checked headless (scratchpad `v215-spreadsheet.cjs`): no button; part of the column filled, no check; the last cell filled, she checks by herself and marks E6; E6 fixed in the formula bar, checked again by herself and right; "I'm done" over the empty month totals gets the empty line; the presenter's Next through to Finish (E8 77,700, B8 24,300, F2 0.21).
+
 ## The conversation orb is orb-ui (v217)
 
 Aswin: "https://github.com/exprmntl/orb-ui use this for orb component". orb-ui 0.10.1 (MIT, from npm) is installed, and the conversation room's orb is its `Orb` (`src/alt/IvyOrb.tsx`): the "cloud" theme, calm preset, not clickable, in controlled mode (no voice provider; Ivy's state is its signal). It is speaking while Ivy talks and listening while she waits, with the Figma colours as its palette: red 400 to yellow 200 for Ivy, blue 300 to purple 300 for the candidate, green 200 to yellow 200 at the end. While she listens it moves with the microphone's level (an analyser on the microphone; nothing is recorded); while she speaks it follows a speech rhythm, since the browser voice gives no level to read. The sphere fills about three quarters of the Figma box (diameter ratio 0.66, cloud's own is 0.55). The Figma SVG orbs are gone.

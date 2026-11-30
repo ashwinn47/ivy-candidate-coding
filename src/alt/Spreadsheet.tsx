@@ -9,9 +9,10 @@ import { track } from "../analytics";
 // Version 3: a spreadsheet round with Ivy's voice (UX-1341's grid section, in the coding UI's layout family).
 // A small sheet of a bookshop chain's sales (six stores, January to March), a formula bar, and three tasks on
 // the left: totals by store, totals by month, growth from January to March. The candidate works in the sheet
-// (numbers or formulas: SUM, AVERAGE, MIN, MAX, ROUND, cell references and + - * /), then presses "Check my
-// work" or tells Ivy they are done. She checks the task's cells, says which ones are not right yet, and moves on
-// when they are (or after a second try). A last spoken question asks what they would look into first.
+// (numbers or formulas: SUM, AVERAGE, MIN, MAX, ROUND, cell references and + - * /). Ivy checks the task's cells
+// by herself once they are all filled in (there is no Check button since v218), or when the candidate tells her
+// they are done; she says which ones are not right yet, and moves on when they are (or after the third try). A
+// last spoken question asks what they would look into first.
 const ROWS = 12;
 const STORES: [string, number, number, number][] = [
   ["Bengaluru", 4200, 4650, 5100],
@@ -202,8 +203,8 @@ export function SpreadsheetSession() {
         say: "Type a number, or a formula starting with an equals sign, like =B2+C2+D2. SUM, AVERAGE, MIN and MAX work too.",
       },
       {
-        sel: '[data-act="sheet-check"]',
-        say: "When a task is done, press Check my work, or just tell me you are done.",
+        sel: "[data-sheet-task]",
+        say: "When the cells of a task are all filled in, I check them. You can also just tell me you are done.",
       },
       {
         sel: "[data-thread]",
@@ -223,6 +224,8 @@ export function SpreadsheetSession() {
       await ivy.say(t.ask);
       for (let tries = 0; ; tries++) {
         await waitCheck();
+        // What she checked, so the same cells are not checked again by themselves.
+        lastSeen.current = t.cells.map((id) => rawRef.current[id]).join("\u0001");
         const v = valuesRef.current;
         const bad = t.cells.filter((id) => !right(t, id, v));
         const empty = t.cells.filter(
@@ -245,7 +248,7 @@ export function SpreadsheetSession() {
           );
           break;
         }
-        if (tries >= 1) {
+        if (tries >= 2) {
           await ivy.say(
             `${listCells(bad)} ${bad.length === 1 ? "is" : "are"} still not right, but let us move on. You can come back to it later.`,
           );
@@ -253,8 +256,8 @@ export function SpreadsheetSession() {
         }
         await ivy.say(
           empty.length === t.cells.length
-            ? "These cells are still empty. Fill them in, and press Check my work when you are ready."
-            : `Not quite yet: ${listCells(bad)} ${bad.length === 1 ? "does" : "do"} not add up. Have another look, and check again.`,
+            ? "These cells are still empty. Fill them in, and I will check them."
+            : `Not quite yet: ${listCells(bad)} ${bad.length === 1 ? "does" : "do"} not add up. Have another look.`,
         );
       }
       setDoneTasks(i + 1);
@@ -308,6 +311,24 @@ export function SpreadsheetSession() {
     setEdit(null);
     if (then) move(...then);
   };
+
+  // Ivy checks by herself: once every cell of the task has something in it and the candidate has stopped typing
+  // for a moment. The same cells, unchanged since her last check, are not checked again.
+  const lastSeen = useRef("");
+  useEffect(() => {
+    if (!working || edit || at < 0 || at >= TASKS.length) return;
+    const cells = TASKS[at].cells;
+    if (!cells.every((id) => (raw[id] ?? "").trim())) return;
+    const seen = cells.map((id) => raw[id]).join("\u0001");
+    if (seen === lastSeen.current) return;
+    const id = window.setTimeout(() => {
+      lastSeen.current = seen;
+      track("Sheet Auto Checked", { task: at + 1 });
+      check();
+    }, 1500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw, working, edit, at]);
 
   return (
     <AltShell
@@ -369,25 +390,13 @@ export function SpreadsheetSession() {
               );
             })}
           </ol>
-          <div className="mt-auto border-t border-[var(--tsr-border-subtle)] p-4">
-            {over ? (
+          {over && (
+            <div className="mt-auto border-t border-[var(--tsr-border-subtle)] p-4">
               <TsrButton type="primary" data-act="finish" onClick={ctl.finish}>
                 Finish
               </TsrButton>
-            ) : (
-              <TsrButton
-                type="primary"
-                data-act="sheet-check"
-                disabled={!working}
-                onClick={() => (
-                  track("Sheet Check Pressed", { task: at + 1 }),
-                  check()
-                )}
-              >
-                Check my work
-              </TsrButton>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
       main={() => (
