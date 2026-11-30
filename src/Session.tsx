@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -6,7 +6,7 @@ import { counted, taskPass, RUN_MS } from './testrun'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken } from './Ivy'
-import { ChatHeader, ChatInput, ChatLine, isQuestion, ivyAnswer } from './Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings } from './Devices'
@@ -24,7 +24,7 @@ type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 // `turn`: which of Ivy's turns a line of hers belongs to. A turn ends when she stops to wait for the candidate.
-type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; turn?: number }
+type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' | 'stopped'; turn?: number }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'chat' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
@@ -379,6 +379,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Ivy's turn in hand: it moves on each time she stops to wait (for an answer, or for a part of the brief to be
   // read), so what she says after the wait starts a new bubble even when nothing was said back in the thread.
   const turnNo = useRef(0)
+  // The candidate pressed Stop in the composer while Ivy spoke.
+  const stoppedByHand = useRef(false)
+  // The candidate has asked something and Ivy has not begun to answer: the thread shows her typing dots.
+  // `answering`: the line she is on is that answer; her first word takes the dots away.
+  const [owed, setOwed] = useState(false)
+  const answering = useRef(false)
+  useEffect(() => {
+    if (owed && answering.current && caption) setOwed(false)
+  }, [owed, caption])
   const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone, turn: turnNo.current }])
 
   // Ivy says a line: each word is typed as she says it, and the line stays in the thread when done.
@@ -389,7 +398,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setSaying(text)
     await speak(text, (upto) => setCaption(text.slice(0, upto)))
     if (!alive.current) return
-    if (!skip.current) add('ivy', text)
+    // Stopped from the composer: the line is kept whole, and the thread says under it that it was stopped.
+    if (!skip.current) add('ivy', text, stoppedByHand.current ? 'stopped' : undefined)
+    stoppedByHand.current = false
     setCaption('')
     setSaying('')
   }, [])
@@ -1092,6 +1103,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Off the path: she says what is missing.
     while (pathSay.current.length && alive.current) {
       const next = pathSay.current.shift()!
+      answering.current = true
       if (typeof next === 'string') await sayNow(next)
       else {
         // Where something is: her pointer goes to it and it is ringed for as long as she says where.
@@ -1104,7 +1116,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         if (sel) (await wait(600), setPointSel(null))
       }
     }
-    if (alive.current) setIvy(wasListening ? 'listening' : 'quiet')
+    answering.current = false
+    if (alive.current) (setOwed(false), setIvy(wasListening ? 'listening' : 'quiet'))
   }
   runAsides.current = () => {
     const pending = (camAsk.current && !camOnRef.current) || (camThanks.current && camOnRef.current) || pathSay.current.length > 0
@@ -1257,6 +1270,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (a.open && where.current.phase === 'coding' && where.current.started) setActive(a.open)
     // Where something is: she points at it while she says it (in the workspace; there is nothing to point at before).
     pathSay.current.push(a.point && where.current.phase !== 'hello' ? { say: a.say, at: a.point } : a.say)
+    setOwed(true)
     nudge()
   }
   askRef.current = ask
@@ -1604,14 +1618,23 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The candidate's own picture and its controls, for the top bar: small, large under the bar while it is
   // pointed at, and out of the bar into the corner when pressed.
   const chatUp = chatOpen && chatIn
-  // The thread as turns: a run of lines from one side is one bubble, with the time of its last line. A note of
+  // The thread as turns: a run of lines from one side is one turn, with the time of its last line. A note of
   // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
-  // (the last thing in the thread, if it is hers); `lastIvyTurn` is the one at full strength.
-  const turns: { who: Line['who']; texts: string[]; t: string; tone?: Line['tone']; turn?: number }[] = []
+  // (the last thing in the thread, if it is hers); `lastIvyTurn` is her latest one, whose actions show without hover.
+  const turns: { who: Line['who']; texts: string[]; stops: boolean[]; t: string; tone?: Line['tone']; turn?: number }[] = []
   for (const l of lines) {
     const last = turns[turns.length - 1]
-    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), (last.t = l.t))
-    else turns.push({ who: l.who, texts: [l.text], t: l.t, tone: l.tone, turn: l.turn })
+    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), last.stops.push(l.tone === 'stopped'), (last.t = l.t))
+    else turns.push({ who: l.who, texts: [l.text], stops: [l.tone === 'stopped'], t: l.t, tone: l.tone, turn: l.turn })
+  }
+  // A run of turns from one side (Ivy stopped to wait and nobody spoke): its words, for the Copy under its last turn.
+  const runText = (i: number) => {
+    let from = i
+    while (from > 0 && turns[from - 1].who === turns[i].who) from--
+    return turns
+      .slice(from, i + 1)
+      .flatMap((x) => x.texts)
+      .join('\n')
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
   const lastIvyTurn = caption && openTurn < 0 ? -1 : turns.map((x) => x.who).lastIndexOf('ivy')
@@ -1701,7 +1724,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <aside data-chat={chatUp ? 'in' : 'out'} className={`flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
               {chatUp ? (
                 <>
-              {/* The Chat Header of the Interview Rooms panel: the spark and her name. It is the chat with Ivy and
+              {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
               <ChatHeader title="Ivy" icon={<IvyMark size={16} state={paused ? 'quiet' : ivy} />} height={WORKSPACE_STRIP} className={fr('call')} />
 
@@ -1709,23 +1732,25 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
               {!filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
-              {/* The thread, on bg-muted: a name over each run of bubbles, Ivy's on the left in the AI gradient, the
-                  candidate's on the right. Workspace events as one-line notes between them. */}
-              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-muted)] px-4 py-4">
+              {/* The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate
+                  says in a bubble at the right, 32 between turns. Workspace events as one-line notes between
+                  them. The foot keeps room for the actions under her latest reply. */}
+              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
                 {turns.map((turn, i) =>
                   turn.who === 'event' ? (
-                    <div key={i} className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
-                      <Fa name={turn.tone === 'ok' ? 'o-check-circle' : 'o-exclamation-circle'} size={14} className={`mt-0.5 shrink-0 ${turn.tone === 'ok' ? 'text-[var(--tsr-success-strong)]' : 'text-[var(--tsr-warning-strong)]'}`} />
-                      <span>
-                        {turn.texts[0]} <span className="text-[var(--tsr-text-subtle)]">· {turn.t}</span>
-                      </span>
-                    </div>
+                    <ChatNote key={i} tone={turn.tone === 'ok' ? 'ok' : 'warn'} t={turn.t} after={turns[i - 1]?.who === 'event'}>
+                      {turn.texts[0]}
+                    </ChatNote>
                   ) : (
-                    // A turn: all its lines in one bubble. The line Ivy is on goes into her turn if it is the
-                    // last thing in the thread; it is there whole from her first word and fills with her voice.
-                    <ChatLine key={i} who={turn.who} t={turn.t} quiet={turn.who === 'ivy' && i !== lastIvyTurn} speaking={i === openTurn && ivy === 'speaking' && !paused}>
+                    // A turn: all its lines together. The line Ivy is on goes into her turn if it is the last
+                    // thing in the thread; it is there whole from her first word and fills with her voice.
+                    // The actions are under the last turn of a run from one side.
+                    <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} {...(turns[i + 1]?.who === turn.who ? {} : { t: turn.t, copy: runText(i) })} latest={i === lastIvyTurn} speaking={i === openTurn}>
                       {turn.texts.map((text, k) => (
-                        <p key={k}>{text}</p>
+                        <Fragment key={k}>
+                          <p>{text}</p>
+                          {turn.stops[k] && <ChatStopped />}
+                        </Fragment>
                       ))}
                       {i === openTurn && (
                         <p data-saying>
@@ -1738,29 +1763,31 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 {/* Her line as she says it, when it starts a turn of hers. On the call her words are on her own
                     screen, in large type, and reach the thread when said. */}
                 {caption && openTurn < 0 && (
-                  <ChatLine who="ivy" t={clock()} speaking={ivy === 'speaking' && !paused}>
+                  <ChatLine who="ivy" speaking follows={turns[turns.length - 1]?.who === 'ivy'}>
                     <p data-saying>
                       <Spoken text={saying || caption} upto={caption.length} />
                     </p>
                   </ChatLine>
                 )}
+                {/* She has been asked something and has not begun to answer. */}
+                {owed && !caption && !voice && <ChatTyping />}
                 {/* The candidate's words as they are heard. */}
                 {voice && (
-                  <ChatLine who="you" t={clock()} head={caption ? true : lines[lines.length - 1]?.who !== 'you'}>
+                  <ChatLine who="you">
                     <span className="caret">{voice}</span>
                   </ChatLine>
                 )}
                 <div ref={threadEnd} />
               </div>
 
-              {/* The input of the panel: what the candidate types goes to Ivy, as an answer when she is waiting for one,
-                  as a question any other time. While she speaks, its button stops her. */}
-              <div className="shrink-0">
+              {/* The composer, a box at the foot of the pane: what the candidate types goes to Ivy, as an answer
+                  when she is waiting for one, as a question any other time. While she speaks, Stop is in it. */}
+              <div className="shrink-0 bg-[var(--tsr-bg-surface)] px-4 pb-4">
                 <ChatInput
                   onSend={sendTyped}
-                  placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Write something'}
+                  placeholder={ivy === 'listening' ? 'Say it, or type your answer' : 'Ask Ivy anything'}
                   speaking={ivy === 'speaking' && !paused}
-                  onStop={() => stopSpeaking()}
+                  onStop={() => ((stoppedByHand.current = true), track('Ivy Stopped', { phase }), stopSpeaking())}
                   // She is waiting for an answer. With the microphone muted or the camera off, the top bar says so.
                   status={
                     ivy === 'listening' && !voice && micOn && !camHold && (

@@ -149,6 +149,40 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The chat follows the agentic chat of the Chat file (v157)
+
+Aswin gave the Tessera Chat file (`qchC9R58gTK4kofixaYoEB`) at the page "V3 Agentic (Livy)" (node 3276:43806) and asked for every page of the file to be read and the Ivy chat brought in line with it. This follows the design review of 27 November, where Mani said a chat change is a decision for every product and not for this one alone: the chat is now the file's own pattern for an agent, and the white bubbles this app made for itself in v154 are gone.
+
+What the pages are, and why V3 is the one followed:
+
+- **Bubbles, Headers, Inputs, Cards, Alerts, Poll Actions, Image Preview, Formatting Options**: the parts. The ones named "Livy / ..." (Feedback, Reasoning, Typing indicator, Chat input, Queued messages, and the cards) are the agent's.
+- **V1 Basic, V2 Proctoring, V5 Interview Rooms**: chats between people. Each side has a bubble and a name, and Alvy speaks in the AI gradient. The pane was built after V5 in v136.
+- **V3 Agentic (Livy)**: an agent leads the conversation in a pane beside the work. That is Ivy's case.
+- **V4 Assessment Engine**: an assistant that writes questions and blueprints for an author.
+- **Mobile components, Mobile chat panel**: the same parts at phone width. The chat is not shown on a phone here.
+
+What changed, all in `src/Chat.tsx` and the thread in `src/Session.tsx`:
+
+- **One white pane.** The thread is on the surface, not on the muted grey. 16 at the sides, 32 between turns.
+- **Ivy speaks in plain text.** P2 across the pane, no bubble, no name over it. The candidate's words are the Sender bubble at the right. The names "Ivy" and "You" over the turns are gone: the side and the shape say who it is.
+- **Turns in a row from Ivy** (she stopped to wait, and nobody spoke) are 16 apart, and count as one reply for the actions.
+- **Message actions** (`ChatLine`, props `copy`, `t`, `latest`). Under a reply: Copy at the left, the time at the right. On Ivy's latest finished reply the row is there; on earlier turns it comes on hover or keyboard focus; on the line she is still saying there is none. The time shows on hover only. The row is drawn in the space between two turns, so the thread does not move when it comes and goes. Copy shows a check for a moment.
+- **The composer** (`ChatInput`, after Livy / Chat input): a box of its own at the foot, a hairline round it, radius 8, 16 inside, and no hairline across the pane over it. Idle: Send outlined, at half strength. Typing: the count ("22/500") and Send filled. Focused: the box in the primary colour. While Ivy speaks: Stop (Running), and Stop beside Send once something is typed (Running + typing). The placeholder is "Ask Ivy anything".
+- **Stopped.** Stop in the composer keeps her line whole and puts the file's label under it: "You stopped this response" (`ChatStopped`; event `Ivy Stopped`). The presenter's keys stop her without the label.
+- **About to answer.** After the candidate asks something and before her first word, the thread shows the file's three typing dots (`ChatTyping`). With the voice muted her first word is at once, so they are seen with the real voice.
+- **Workspace notes** (`ChatNote`): after the collapsed Reasoning line. A 16 icon, the words in P2 in the tertiary colour, the time after a dot. Notes in a row are 8 apart. The done mark is grey as in the file, not green.
+
+Left out, because nothing is behind them here: Retry and the thumbs (the candidate does not rate or regenerate the interviewer), Edit on a sent message (Ivy has already taken it), the suggestion chips and the cards, the queue (a message typed while she speaks goes into the thread at once and she answers after her line), the steps list of Reasoning, the entry state with "Try asking", the header's New chat, History, Full width and Close, and Attach and Mention in the composer.
+
+Two things differ from the file on purpose and are to be agreed:
+
+- The line under the composer, "AI may make mistakes. Double-check all actions.", is not shown. It is about actions an agent takes for a recruiter. Whether a candidate should be told the interviewer is an AI that can be wrong, and in what words, is a product decision.
+- The stop glyph in the composer is in the subtle text colour. The file has it in the border colour, which is hard to see.
+
+The header is unchanged: Ivy's mark and her name in H5, as high as the strip beside it. The composer on the opening call (`[data-call-type]` in `src/Setup.tsx`) is the same box. Stories: Chat parts has the new Thread and Composer and a new "Message actions" story.
+
+Checked headless at 1440 by 900 (scratchpad `v157a.cjs`): thread and Ivy's text have no fill, turn spacing 32 and 16, the row on her latest reply shown and on earlier turns at hover with nothing moving, Copy puts the reply on the clipboard, the composer's states, the stopped label inside her reply, a workspace note. Not checked: dark mode, the real voice (where the typing dots are seen for longer), the Storybook stories by eye.
+
 ## The Test Taker timer, tried and undone (v155, v156)
 
 v155 put the timer of the existing candidate experience into the top bar as it is there (the Hide Timer switch, a 4 px bar and the time left as HH:MM:SS, in the middle), moved the assessment's name to the left and the candidate's picture and Leave to the right, and made recording a red mark on the picture. Aswin: "undo the timer". v156 takes all of it back: the bar is as it was in v154, with the live timer counting up at the left, the name in the middle and Leave at the right. The v155 code is at the tag `v155`.

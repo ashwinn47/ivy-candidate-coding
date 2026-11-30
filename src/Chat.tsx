@@ -1,17 +1,23 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import { HELP_TOPICS, INVITE } from './task'
-import icSend from './assets/chat/send.svg'
 
-// The chat with Ivy, after the chat panel of the Interview Rooms in the Tessera Chat file (page V5, node
-// 4946:29347; the frame read was 4946:29653). The panel is: a Chat Header (surface, a hairline under it, the
-// spark and the name, actions at the right; the design sets the name in H3, 20, and here it is H5, 16, as
-// Aswin asked); the thread on bg-muted, 16 in from the sides, 8 between
-// messages; and the input on surface with a hairline over it, the text on top and a row of actions under it.
-// A message is the speaker's name in L1 over a bubble: 10 of padding, radius 12, the text in P2 and the time
-// under it in P4. Ivy's bubble is the Alvy bubble (the AI gradient, white text, on the left); the candidate's is
-// the Sender bubble (bg-accent-elevated, on the right, under "You"). A speaker's name is on the first of their
-// messages in a row only. What is added here is the stream: Ivy's line is in her bubble whole from her first word.
+// The chat with Ivy, after the agentic chat of the Tessera Chat file (page V3 Agentic, node 3276:43806, the pane
+// of the frames 00.2 to 00.24; the parts are on the pages Bubbles, Headers, Inputs and Cards as "Livy / ...").
+// The file's other pages were read for it too: V1 Basic, V2 Proctoring and V5 Interview Rooms are chats between
+// people (a bubble for each side, Alvy in the AI gradient), V4 Assessment Engine is an authoring assistant, and
+// the Mobile pages are the same parts at phone width. V3 is the one where an agent leads, so Ivy follows V3.
+// The pane is one white surface: a Chat Header (a hairline under it, the spark and the name in H5), the thread
+// 16 in from the sides with 32 between turns, and the composer, a box of its own at the foot.
+// What the agent says is plain text across the pane, P2, with no bubble and no name over it. What the candidate
+// says is the Sender bubble at the right (bg-accent-elevated, radius 12, 10 of padding). Under a turn is its row
+// of message actions: on Ivy's latest finished reply it is there, on earlier turns it comes on hover or focus,
+// and on the reply she is still saying it is not there. The time is in that row and shows on hover only.
+// Left out, because nothing is behind them here: Retry and the thumbs (the candidate does not rate or regenerate
+// the interviewer), Edit on a sent message (Ivy has already taken it), the suggestion chips and the cards, the
+// header's New chat, History, Full width and Close, Attach and Mention in the composer, and the line under the
+// composer ("AI may make mistakes. Double-check all actions."), which is about actions an agent takes for a
+// recruiter.
 
 // The header of the chat pane. Its height follows the strip beside it, so the two hairlines are one line.
 // `quiet`: the pane is not in yet; the title and the hairline are held back, the actions are there.
@@ -27,34 +33,107 @@ export function ChatHeader({ title, icon, actions, height = 52, quiet = false, c
   )
 }
 
-// One turn of the conversation: everything one side says before the other does, in one bubble, a paragraph a
-// line. `head`: the speaker's name goes over it. `t` is the time, under the text. `speaking`: the one Ivy is on
-// (the word she is on is marked inside it). `quiet`: a turn of Ivy's that is behind her latest one.
-// Ivy's bubble is the page's surface with a hairline round it and the text colour on it, as any text to be read
-// is: the gradient of the Alvy bubble made 14 px white text hard to read, and a run of them a wall of colour.
-// That it is her is said by her name over the turn and her mark in the header. Her latest turn is at full
-// strength and the ones behind it are in the body colour, so the eye goes to what she said last. The size does
-// not change, so nothing moves when a new turn comes.
-export function ChatLine({ who, t, head = true, speaking = false, quiet = false, children }: { who: 'ivy' | 'you'; t?: string; head?: boolean; speaking?: boolean; quiet?: boolean; children: ReactNode }) {
-  const mine = who === 'you'
+// Copy, the one message action that has something behind it here. For a moment after it is pressed it shows a
+// check, which is what the file's "Copied" toast says.
+function CopyAction({ text }: { text: string }) {
+  const [done, setDone] = useState(false)
+  const copy = () => {
+    void navigator.clipboard?.writeText(text).then(
+      () => (setDone(true), window.setTimeout(() => setDone(false), 1500)),
+      () => {},
+    )
+  }
   return (
-    <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} {...(quiet && !mine ? { 'data-quiet': '' } : {})} className={`flex flex-col gap-2 ${head ? 'mt-2 first:mt-0' : 'mt-1'} ${mine ? 'items-end' : 'items-start'}`}>
-      {head && <span className="t-l1 text-[var(--tsr-text-primary)]">{mine ? 'You' : 'Ivy'}</span>}
-      <div className={`flex max-w-[min(306px,92%)] flex-col gap-1 rounded-xl p-2.5 transition-colors duration-200 ${mine ? 'items-end bg-[var(--tsr-bg-accent-elevated)] text-[var(--tsr-text-primary)]' : `items-start border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] ${quiet ? 'text-[var(--tsr-text-body)]' : 'text-[var(--tsr-text-primary)]'}`}`}>
-        <div className="t-p2 flex min-w-14 flex-col gap-2 [overflow-wrap:anywhere]">{children}</div>
-        {t && <span className="t-p4 text-[var(--tsr-text-subtle)]">{t}</span>}
-      </div>
+    <button type="button" data-act="chat-copy" title={done ? 'Copied' : 'Copy'} aria-label={done ? 'Copied' : 'Copy'} onClick={copy} className="t-focus-gray flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--tsr-text-secondary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-elevated)] active:bg-[var(--tsr-border-subtle)]">
+      <Fa name={done ? 'o-check' : 'o-square-2-stack'} size={20} />
+    </button>
+  )
+}
+
+// One turn of the conversation: everything one side says before the other does, a paragraph a line. `t` is the
+// time. `speaking`: the one Ivy is on (the word she is on is marked inside it). `copy`: the turn's words, for
+// its Copy action. `latest`: Ivy's latest finished reply, whose actions are there without hover. `follows`: the
+// turn before it is the same side's (Ivy stopped to wait and nobody spoke), so it sits 16 under it, not 32; the
+// actions then go under the last turn of the run and are for the whole run.
+// The row of actions is drawn in the 32 between two turns and takes no room of its own, so nothing in the
+// thread moves when it comes and goes.
+export function ChatLine({ who, t, speaking = false, copy, latest = false, follows = false, children }: { who: 'ivy' | 'you'; t?: string; speaking?: boolean; copy?: string; latest?: boolean; follows?: boolean; children: ReactNode }) {
+  const mine = who === 'you'
+  const row = !speaking && (!!copy || !!t)
+  return (
+    <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} className={`group/turn relative flex flex-col first:mt-0 ${follows ? 'mt-4' : 'mt-8'} ${mine ? 'items-end' : 'items-start'}`}>
+      {mine ? (
+        <div className="max-w-[min(298px,92%)] rounded-xl bg-[var(--tsr-bg-accent-elevated)] p-2.5 text-[var(--tsr-text-primary)]">
+          <div className="t-p2 flex min-w-14 flex-col gap-2 [overflow-wrap:anywhere]">{children}</div>
+        </div>
+      ) : (
+        <div className="t-p2 flex w-full flex-col gap-2 text-[var(--tsr-text-primary)] [overflow-wrap:anywhere]">{children}</div>
+      )}
+      {row && (
+        <div data-msg-actions={latest ? 'shown' : 'hover'} className={`absolute top-full z-[1] flex h-8 items-center gap-2 transition-opacity duration-150 ${mine ? 'right-0 flex-row-reverse' : 'inset-x-0 justify-between'} ${latest ? '' : 'opacity-0 focus-within:opacity-100 group-hover/turn:opacity-100'}`}>
+          {copy ? <CopyAction text={copy} /> : <span />}
+          {t && <span data-msg-time className={`t-p3 text-[var(--tsr-text-subtle)] transition-opacity duration-150 ${latest ? 'opacity-0 group-hover/turn:opacity-100' : ''}`}>{t}</span>}
+        </div>
+      )}
     </div>
   )
 }
 
-// The input: surface, a hairline over it, 16 around (18 under). The text is on top; under it a row with what
-// the session has to say at the left (that Ivy is listening) and Send at the right, a 36 icon button that is at
-// half strength until there is something to send. Enter sends, Shift and Enter makes a new line; the text grows
-// to five lines and then scrolls. While Ivy is speaking and nothing is typed, the button stops her.
-// The design's Attach, Link and Code buttons are left out: nothing is behind them here.
+// A note in the thread that is neither side speaking: something the workspace did. After the collapsed Reasoning
+// line of the file: a 16 icon, the words in P2 in the tertiary text colour, and what is secondary to them (here
+// the time) after a dot in the subtle colour. `after`: it follows another note, 8 under it.
+export function ChatNote({ tone, t, after = false, children }: { tone?: 'ok' | 'warn'; t?: string; after?: boolean; children: ReactNode }) {
+  return (
+    <div data-note={tone ?? 'ok'} className={`flex items-start gap-1.5 t-p2 text-[var(--tsr-text-tertiary)] first:mt-0 ${after ? 'mt-2' : 'mt-8'}`}>
+      <Fa name={tone === 'warn' ? 'o-exclamation-circle' : 'o-check-circle'} size={16} className={`mt-0.5 shrink-0 ${tone === 'warn' ? 'text-[var(--tsr-warning-strong)]' : 'text-[var(--tsr-text-tertiary)]'}`} />
+      <span>
+        {children}
+        {t && <span className="text-[var(--tsr-text-subtle)]"> · {t}</span>}
+      </span>
+    </div>
+  )
+}
+
+// Under a line of Ivy's that the candidate stopped from the composer: the file's "Stopped label", a stop glyph
+// and the words in the subtle colour. The line itself is kept whole.
+export function ChatStopped() {
+  return (
+    <p data-stopped className="flex items-center gap-1.5 text-[var(--tsr-text-subtle)]">
+      <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-[3px] bg-[var(--tsr-text-subtle)]" />
+      You stopped this response
+    </p>
+  )
+}
+
+// Ivy is about to answer: the three dots of the file's typing indicator (Loading tier 1), where her reply will be.
+export function ChatTyping() {
+  return (
+    <div data-typing role="status" aria-label="Ivy is about to answer" className="chat-typing mt-8 flex h-[33px] items-center gap-1.5 first:mt-0">
+      <i />
+      <i />
+      <i />
+    </div>
+  )
+}
+
+function SendGlyph() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+      <path d="M2.25 1.39844C0.902344 0.804688 -0.441406 2.24219 0.238281 3.55078L2.69922 8.28516C2.87109 8.61328 3.19141 8.83594 3.55859 8.88281L10.3906 9.73828C10.5234 9.75391 10.625 9.86719 10.625 10C10.625 10.1328 10.5234 10.2461 10.3906 10.2617L3.55859 11.1172C3.19141 11.1641 2.87109 11.3867 2.69922 11.7148L0.238281 16.4492C-0.441406 17.7578 0.902344 19.1914 2.25391 18.6016L19.2539 11.1445C20.25 10.707 20.25 9.29297 19.2539 8.85547L2.25 1.39844Z" />
+    </svg>
+  )
+}
+
+// The composer (Livy / Chat input): a box of its own, a hairline round it, radius 8, 16 inside. The text is on
+// top; under it a row with what the session has to say at the left (that Ivy is listening) and, at the right,
+// the count once something is typed and the buttons. Send is a 36 button: outlined and at half strength with
+// nothing to send (Idle), filled when there is (Typing). While Ivy speaks, Stop is there (Running), and beside
+// Send once something is typed (Running + typing). The box takes the primary colour when the text has the
+// focus (Focused). Enter sends, Shift and Enter makes a new line; the text grows to five lines and then scrolls
+// (Multiline). The stop glyph is in the subtle text colour, as in the file's "You stopped this response" line:
+// the file's button has it in the border colour, which is hard to see.
 export const CHAT_MAX = 500
-export function ChatInput({ onSend, placeholder = 'Write something', speaking = false, onStop, disabled = false, status }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode }) {
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, onStop, disabled = false, status }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; onStop?: () => void; disabled?: boolean; status?: ReactNode }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -69,9 +148,9 @@ export function ChatInput({ onSend, placeholder = 'Write something', speaking = 
     onSend(text.trim())
     setText('')
   }
-  const stop = speaking && !ready && !!onStop
+  const stop = speaking && !!onStop
   return (
-    <div data-chat-input className="flex flex-col gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-4 pb-[18px] pt-4">
+    <div data-chat-input data-state={disabled ? 'disabled' : stop ? (ready ? 'running-typing' : 'running') : ready ? 'typing' : 'idle'} className={`flex cursor-text flex-col gap-4 rounded-lg border p-4 transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--tsr-interactive-primary)] focus-within:shadow-[0_0_0_0.5px_var(--tsr-interactive-primary)] ${disabled ? 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)]' : 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]'}`} onClick={(e) => e.target === e.currentTarget && box.current?.focus()}>
       <textarea
         ref={box}
         id="chat-text"
@@ -89,15 +168,23 @@ export function ChatInput({ onSend, placeholder = 'Write something', speaking = 
       />
       <div className="flex h-9 items-center justify-between gap-3">
         <span className="flex min-w-0 flex-1 items-center">{status}</span>
-        {stop ? (
-          <button type="button" data-act="chat-stop" title="Stop Ivy speaking" aria-label="Stop Ivy speaking" onClick={onStop} className="t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--tsr-text-primary)] transition-colors duration-200 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-border-subtle)]">
-            <Fa name="o-stop" size={16} />
-          </button>
-        ) : (
-          <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className="t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-[var(--tsr-bg-accent)] active:bg-[var(--tsr-bg-accent-elevated)] disabled:pointer-events-none disabled:opacity-50">
-            <img src={icSend} alt="" width={20} height={20} />
-          </button>
-        )}
+        <span className="flex shrink-0 items-center gap-2">
+          {ready && (
+            <span data-chat-count className="t-p3 tabular mr-1 text-[var(--tsr-text-subtle)]">
+              {text.length}/{CHAT_MAX}
+            </span>
+          )}
+          {stop && (
+            <button type="button" data-act="chat-stop" title="Stop Ivy speaking" aria-label="Stop Ivy speaking" onClick={onStop} className="t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]">
+              <span aria-hidden className="h-3.5 w-3.5 rounded-sm bg-[var(--tsr-text-subtle)]" />
+            </button>
+          )}
+          {(!stop || ready) && (
+            <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled} onClick={send} className={`t-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 ${ready && !disabled ? 'bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)] hover:brightness-110 active:brightness-95' : 'pointer-events-none border border-[var(--tsr-border-primary)] text-[var(--tsr-interactive-primary)] opacity-50'}`}>
+              <SendGlyph />
+            </button>
+          )}
+        </span>
       </div>
     </div>
   )

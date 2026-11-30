@@ -49,12 +49,12 @@ const SAID = 'Search works; task one passes. Next is task two.'
 export const InThread: Story = {
   name: 'Ivy in the thread, speaking',
   render: () => (
-    <div className="w-[328px] bg-[var(--tsr-bg-muted)] p-4">
-      <ChatLine who="ivy" t="10:20">
-        Some tests fail on purpose; they describe the tasks.
-      </ChatLine>
-      <ChatLine who="ivy" t="10:21" head={false} speaking>
-        <Spoken text={SAID} upto={22} />
+    <div className="w-[328px] bg-[var(--tsr-bg-surface)] p-4">
+      <ChatLine who="ivy" speaking>
+        <p>Some tests fail on purpose; they describe the tasks.</p>
+        <p>
+          <Spoken text={SAID} upto={22} />
+        </p>
       </ChatLine>
     </div>
   ),

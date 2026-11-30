@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ReactNode } from 'react'
-import { ChatHeader, ChatInput, ChatLine, ivyAnswer } from '../Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatStopped, ChatTyping, ivyAnswer } from '../Chat'
 import { IvyMark, Spoken } from '../Ivy'
 import { Fa, TsrButton } from '../tessera'
 import { CANDIDATE } from '../task'
@@ -42,32 +42,62 @@ export const Header: Story = {
 
 const SAID = 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.'
 export const Thread: Story = {
-  name: 'Thread: Ivy in the AI bubble, you on the right',
+  name: 'Thread: Ivy in plain text, you in a bubble at the right',
   render: () => (
     <Pane>
-      <div className="bg-[var(--tsr-bg-muted)] p-4">
-        <ChatLine who="ivy" t="10:20">
-          Before we get to the code, tell me a little about yourself and the work you have been doing.
+      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
+        <ChatLine who="ivy" t="10:20" copy="Before we get to the code, tell me a little about yourself and the work you have been doing.">
+          <p>Before we get to the code, tell me a little about yourself and the work you have been doing.</p>
         </ChatLine>
-        <ChatLine who="you" t="10:21">
+        <ChatLine who="you" t="10:21" copy="I am a front-end developer with four years in React.">
           I am a front-end developer with four years in React.
         </ChatLine>
-        <ChatLine who="ivy" t="10:21">
-          Thank you, {CANDIDATE.first}. Good to have you here.
+        {/* A turn is everything one side says before the other does, a paragraph a line. */}
+        <ChatLine who="ivy">
+          <p>Thank you, {CANDIDATE.first}. Good to have you here.</p>
+          <p>Now to the coding part.</p>
         </ChatLine>
-        {/* The next one in a row from the same speaker has no name over it. */}
-        <ChatLine who="ivy" t="10:21" head={false}>
-          Now to the coding part.
+        {/* She stopped to wait and nobody spoke: her next turn is 16 under, and the actions are for both. */}
+        <ChatLine who="ivy" t="10:22" follows copy="Thank you. Now to the coding part. Open the README first.">
+          <p>Open the README first.</p>
         </ChatLine>
-        <div className="my-3 flex items-start gap-2 t-p3 text-[var(--tsr-text-body)]">
-          <Fa name="o-check-circle" size={14} className="mt-0.5 shrink-0 text-[var(--tsr-success-strong)]" />
-          <span>
-            Step done · Install the dependencies <span className="text-[var(--tsr-text-subtle)]">· 10:24</span>
-          </span>
-        </div>
-        <ChatLine who="ivy" t="10:24" speaking>
-          <Spoken text={SAID} upto={24} />
+        <ChatNote tone="ok" t="10:24">
+          Step done · Install the dependencies
+        </ChatNote>
+        <ChatNote tone="warn" t="10:25" after>
+          Off the path · Noted: Submit opened with tasks still open
+        </ChatNote>
+        <ChatLine who="ivy" speaking>
+          <p>
+            <Spoken text={SAID} upto={24} />
+          </p>
         </ChatLine>
+      </div>
+    </Pane>
+  ),
+}
+
+// Under a turn: Copy and the time. On her latest finished reply the row is there; on earlier turns it comes on
+// hover or focus; the time shows on hover in both.
+export const Actions: Story = {
+  name: 'Message actions: latest reply, earlier turns on hover, stopped, about to answer',
+  render: () => (
+    <Pane>
+      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
+        <ChatLine who="ivy" t="10:20" copy="Some tests fail on purpose; they describe the tasks.">
+          <p>Some tests fail on purpose; they describe the tasks.</p>
+        </ChatLine>
+        <ChatLine who="you" t="10:21" copy="Where is the terminal?">
+          Where is the terminal?
+        </ChatLine>
+        <ChatLine who="ivy" t="10:21" copy="The Terminal is this tab. Commands go on its prompt." latest>
+          <p>The Terminal is this tab. Commands go on its prompt.</p>
+          <ChatStopped />
+        </ChatLine>
+        <ChatLine who="you" t="10:22" copy="How long do I have?">
+          How long do I have?
+        </ChatLine>
+        <ChatTyping />
       </div>
     </Pane>
   ),
@@ -75,19 +105,24 @@ export const Thread: Story = {
 
 // Type something and send it: the answer under the box is what Ivy would say to it.
 export const Input: Story = {
-  name: 'Input: empty, typed, while she speaks, while she listens',
+  name: 'Composer: idle, typed, while she speaks, while she listens',
   render: () => {
     const [sent, setSent] = useState<string[]>([])
     const send = (t: string) => setSent((s) => [...s, t])
     return (
       <div className="flex flex-col gap-6">
         <Pane>
-          <ChatInput onSend={send} />
+          <div className="bg-[var(--tsr-bg-surface)] p-4">
+            <ChatInput onSend={send} />
+          </div>
         </Pane>
         <Pane>
-          <ChatInput onSend={send} speaking onStop={() => {}} />
+          <div className="bg-[var(--tsr-bg-surface)] p-4">
+            <ChatInput onSend={send} speaking onStop={() => {}} />
+          </div>
         </Pane>
         <Pane>
+          <div className="bg-[var(--tsr-bg-surface)] p-4">
             <ChatInput
             onSend={send}
             placeholder="Say it, or type your answer"
@@ -98,8 +133,9 @@ export const Input: Story = {
               </span>
             }
           />
+          </div>
         </Pane>
-        <div className="w-[328px] bg-[var(--tsr-bg-muted)] p-4 empty:hidden">
+        <div className="w-[328px] bg-[var(--tsr-bg-surface)] p-4 empty:hidden">
           {sent.map((t, i) => (
             <div key={i}>
               <ChatLine who="you">{t}</ChatLine>
