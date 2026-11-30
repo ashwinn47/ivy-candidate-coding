@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The small orb pulses (v238)
+
+Aswin, with a screenshot of the chat input's orb: "the orb here needs to pulse when ivy is speaking or candidate is speaking". At 32 the orb's own swell (to 1.1) was three pixels and could not be seen. An orb of 40 or less (the 32 in the chat input and in coding's walkthrough band) now swells to 1.35 while Ivy speaks and shrinks to 0.7 with the candidate's voice; its place is 1.35 times its size, so the swell is not cut off. The 380 and 100 orbs are as they were.
+
+Checked headless (scratchpad `v236-chat.cjs`): the chat orb's scale over 3 s while Ivy speaks swings between about 1.10 and 1.27 with her rhythm.
+
 ## Just "Ivy" in the chat header (v237)
 
 Aswin, with a screenshot of the small orb dot beside "Ivy" in the chat's header: "remove from here and add just ivy logo". The project has no Ivy logo; asked, he chose just the word. The header of every chat (coding and the shell of the whiteboard and the spreadsheet) now reads "Ivy" in its H5 type with no mark.

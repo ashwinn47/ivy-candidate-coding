@@ -52,6 +52,11 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
   const nodding = useNod(nod)
   const mic = Math.max(level ?? own, nodding)
   const voice = useVoiceLevel(turn === 'ivy' && speaking)
+  // A small orb (the 32 beside her line and in the chat) pulses further, or its swell would be too slight to see
+  // (v236: "the orb here needs to pulse when ivy is speaking or candidate is speaking"): up to 1.35 while she
+  // speaks, down to 0.7 with the candidate's voice. Its place is as large as the swell, so nothing is cut off.
+  const small = size <= 40
+  const room = small ? 1.35 : ROOM
   // While Ivy is quiet it rests (listening, with no level): orb-ui's "thinking" shrinks and fades the sphere.
   const signal: OrbSignal = turn === 'ivy' && speaking ? { state: 'speaking', outputVolume: voice } : { state: 'listening', inputVolume: turn === 'you' ? mic : 0 }
   // orb-ui's cloud sizes its sphere from its own box as drawn on screen when it starts, and does not redraw on a
@@ -59,14 +64,14 @@ export function IvyOrb({ turn, speaking, size, level, nod }: { turn: OrbTurn; sp
   // (v227). So it is drawn at its real size, and made afresh when the size changes (`key`), with its grow-in
   // entrance off so the new one is simply there. There are only two sizes.
   return (
-    <span className="relative block shrink-0" style={{ width: size * ROOM, height: size * ROOM }}>
+    <span className="relative block shrink-0" style={{ width: size * room, height: size * room }}>
       <span key={size} className="absolute inset-0">
         <Orb
           signal={signal}
-          size={Math.round(size * ROOM)}
+          size={Math.round(size * room)}
           interactive={false}
           aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
-          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / ROOM, listeningMinScale: 0.8 }, motion: LISTEN_MOTION }}
+          theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / room, listeningMinScale: small ? 0.7 : 0.8, speakingMaxScale: small ? 1.35 : 1.1 }, motion: LISTEN_MOTION }}
         />
       </span>
     </span>
