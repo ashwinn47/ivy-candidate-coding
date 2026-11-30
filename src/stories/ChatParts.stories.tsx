@@ -45,11 +45,11 @@ export const Thread: Story = {
   name: 'Thread: Ivy in plain text, you in a bubble at the right',
   render: () => (
     <Pane>
-      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
-        <ChatLine who="ivy" t="10:20" copy="Before we get to the code, tell me a little about yourself and the work you have been doing.">
+      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
+        <ChatLine who="ivy" t="10:20">
           <p>Before we get to the code, tell me a little about yourself and the work you have been doing.</p>
         </ChatLine>
-        <ChatLine who="you" t="10:21" copy="I am a front-end developer with four years in React.">
+        <ChatLine who="you" t="10:21">
           I am a front-end developer with four years in React.
         </ChatLine>
         {/* A turn is everything one side says before the other does, a paragraph a line. */}
@@ -57,8 +57,8 @@ export const Thread: Story = {
           <p>Thank you, {CANDIDATE.first}. Good to have you here.</p>
           <p>Now to the coding part.</p>
         </ChatLine>
-        {/* She stopped to wait and nobody spoke: her next turn is 16 under, and the actions are for both. */}
-        <ChatLine who="ivy" t="10:22" follows copy="Thank you. Now to the coding part. Open the README first.">
+        {/* She stopped to wait and nobody spoke: her next turn is 16 under, and the time is under the last. */}
+        <ChatLine who="ivy" t="10:22" follows>
           <p>Open the README first.</p>
         </ChatLine>
         <ChatNote tone="ok" t="10:24">
@@ -77,24 +77,23 @@ export const Thread: Story = {
   ),
 }
 
-// Under a turn: Copy and the time. On her latest finished reply the row is there; on earlier turns it comes on
-// hover or focus; the time shows on hover in both.
+// The time of a turn shows on hover, under it. A reply the candidate stopped, and the dots before she answers.
 export const Actions: Story = {
-  name: 'Message actions: latest reply, earlier turns on hover, stopped, about to answer',
+  name: 'Time on hover, a stopped reply, about to answer',
   render: () => (
     <Pane>
-      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
-        <ChatLine who="ivy" t="10:20" copy="Some tests fail on purpose; they describe the tasks.">
+      <div className="bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
+        <ChatLine who="ivy" t="10:20">
           <p>Some tests fail on purpose; they describe the tasks.</p>
         </ChatLine>
-        <ChatLine who="you" t="10:21" copy="Where is the terminal?">
+        <ChatLine who="you" t="10:21">
           Where is the terminal?
         </ChatLine>
-        <ChatLine who="ivy" t="10:21" copy="The Terminal is this tab. Commands go on its prompt." latest>
+        <ChatLine who="ivy" t="10:21">
           <p>The Terminal is this tab. Commands go on its prompt.</p>
           <ChatStopped />
         </ChatLine>
-        <ChatLine who="you" t="10:22" copy="How long do I have?">
+        <ChatLine who="you" t="10:22">
           How long do I have?
         </ChatLine>
         <ChatTyping />

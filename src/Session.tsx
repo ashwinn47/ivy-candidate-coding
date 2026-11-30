@@ -1620,24 +1620,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const chatUp = chatOpen && chatIn
   // The thread as turns: a run of lines from one side is one turn, with the time of its last line. A note of
   // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
-  // (the last thing in the thread, if it is hers); `lastIvyTurn` is her latest one, whose actions show without hover.
+  // (the last thing in the thread, if it is hers).
   const turns: { who: Line['who']; texts: string[]; stops: boolean[]; t: string; tone?: Line['tone']; turn?: number }[] = []
   for (const l of lines) {
     const last = turns[turns.length - 1]
     if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), last.stops.push(l.tone === 'stopped'), (last.t = l.t))
     else turns.push({ who: l.who, texts: [l.text], stops: [l.tone === 'stopped'], t: l.t, tone: l.tone, turn: l.turn })
   }
-  // A run of turns from one side (Ivy stopped to wait and nobody spoke): its words, for the Copy under its last turn.
-  const runText = (i: number) => {
-    let from = i
-    while (from > 0 && turns[from - 1].who === turns[i].who) from--
-    return turns
-      .slice(from, i + 1)
-      .flatMap((x) => x.texts)
-      .join('\n')
-  }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
-  const lastIvyTurn = caption && openTurn < 0 ? -1 : turns.map((x) => x.who).lastIndexOf('ivy')
   const selfBar = (
     <SelfView
       notice={callNotice}
@@ -1734,8 +1724,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
               {/* The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate
                   says in a bubble at the right, 32 between turns. Workspace events as one-line notes between
-                  them. The foot keeps room for the actions under her latest reply. */}
-              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-12 pt-4">
+                  them. The foot keeps room for the time under the last turn. */}
+              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
                 {turns.map((turn, i) =>
                   turn.who === 'event' ? (
                     <ChatNote key={i} tone={turn.tone === 'ok' ? 'ok' : 'warn'} t={turn.t} after={turns[i - 1]?.who === 'event'}>
@@ -1744,8 +1734,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   ) : (
                     // A turn: all its lines together. The line Ivy is on goes into her turn if it is the last
                     // thing in the thread; it is there whole from her first word and fills with her voice.
-                    // The actions are under the last turn of a run from one side.
-                    <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} {...(turns[i + 1]?.who === turn.who ? {} : { t: turn.t, copy: runText(i) })} latest={i === lastIvyTurn} speaking={i === openTurn}>
+                    // The time is under the last turn of a run from one side.
+                    <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
                       {turn.texts.map((text, k) => (
                         <Fragment key={k}>
                           <p>{text}</p>

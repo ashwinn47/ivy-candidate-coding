@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Copy in the chat (v159)
+
+Aswin, on the Copy button under Ivy's latest reply: "No need for copy here". The message actions of v157 are gone: no Copy under Ivy's replies or under the candidate's messages (`CopyAction`, and the `copy` and `latest` props of `ChatLine`, are removed). What stays in that place is the time of a turn, at the right, on hover only, as in the file. Nothing in the thread is a button now.
+
+Checked headless at 1440 by 900 (scratchpad `v159.cjs`): no button in the thread, the time hidden until the turn is hovered, nothing moves on hover.
+
 ## Ivy's band stays off the set-up (v158)
 
 Aswin sent a picture of the set-up's camera step with a white band over its Continue button and Ivy's mark at the left of the band with no words. It was her subtitle band, the one that carries her line at the foot of the workspace before the chat is in. A link that jumps ahead (`?at=4` and later) starts in the workspace's phase with the set-up over it, and the band was drawn from that moment, on top of the set-up. It is now drawn only once the candidate is in (`joined` in `src/Session.tsx`). The fault was in the prototype's `?at=` links only: the application ignores `?at=`.

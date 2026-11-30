@@ -10,11 +10,11 @@ import { HELP_TOPICS, INVITE } from './task'
 // The pane is one white surface: a Chat Header (a hairline under it, the spark and the name in H5), the thread
 // 16 in from the sides with 32 between turns, and the composer, a box of its own at the foot.
 // What the agent says is plain text across the pane, P2, with no bubble and no name over it. What the candidate
-// says is the Sender bubble at the right (bg-accent-elevated, radius 12, 10 of padding). Under a turn is its row
-// of message actions: on Ivy's latest finished reply it is there, on earlier turns it comes on hover or focus,
-// and on the reply she is still saying it is not there. The time is in that row and shows on hover only.
-// Left out, because nothing is behind them here: Retry and the thumbs (the candidate does not rate or regenerate
-// the interviewer), Edit on a sent message (Ivy has already taken it), the suggestion chips and the cards, the
+// says is the Sender bubble at the right (bg-accent-elevated, radius 12, 10 of padding). The time of a turn
+// shows on hover only, under it, where the file has its row of message actions.
+// Left out: the message actions themselves. Copy was there in v157 and Aswin took it out ("No need for copy
+// here"); Retry and the thumbs have nothing behind them (the candidate does not rate or regenerate the
+// interviewer), nor has Edit on a sent message (Ivy has already taken it). Also the suggestion chips and the cards, the
 // header's New chat, History, Full width and Close, Attach and Mention in the composer, and the line under the
 // composer ("AI may make mistakes. Double-check all actions."), which is about actions an agent takes for a
 // recruiter.
@@ -33,33 +33,14 @@ export function ChatHeader({ title, icon, actions, height = 52, quiet = false, c
   )
 }
 
-// Copy, the one message action that has something behind it here. For a moment after it is pressed it shows a
-// check, which is what the file's "Copied" toast says.
-function CopyAction({ text }: { text: string }) {
-  const [done, setDone] = useState(false)
-  const copy = () => {
-    void navigator.clipboard?.writeText(text).then(
-      () => (setDone(true), window.setTimeout(() => setDone(false), 1500)),
-      () => {},
-    )
-  }
-  return (
-    <button type="button" data-act="chat-copy" title={done ? 'Copied' : 'Copy'} aria-label={done ? 'Copied' : 'Copy'} onClick={copy} className="t-focus-gray flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--tsr-text-secondary)] transition-colors duration-150 hover:bg-[var(--tsr-bg-elevated)] active:bg-[var(--tsr-border-subtle)]">
-      <Fa name={done ? 'o-check' : 'o-square-2-stack'} size={20} />
-    </button>
-  )
-}
-
 // One turn of the conversation: everything one side says before the other does, a paragraph a line. `t` is the
-// time. `speaking`: the one Ivy is on (the word she is on is marked inside it). `copy`: the turn's words, for
-// its Copy action. `latest`: Ivy's latest finished reply, whose actions are there without hover. `follows`: the
-// turn before it is the same side's (Ivy stopped to wait and nobody spoke), so it sits 16 under it, not 32; the
-// actions then go under the last turn of the run and are for the whole run.
-// The row of actions is drawn in the 32 between two turns and takes no room of its own, so nothing in the
-// thread moves when it comes and goes.
-export function ChatLine({ who, t, speaking = false, copy, latest = false, follows = false, children }: { who: 'ivy' | 'you'; t?: string; speaking?: boolean; copy?: string; latest?: boolean; follows?: boolean; children: ReactNode }) {
+// time: as in the file it shows on hover only, in the row under the turn where the file has its message actions.
+// The row is drawn in the 32 between two turns and takes no room of its own, so nothing in the thread moves.
+// `speaking`: the one Ivy is on (the word she is on is marked inside it); it has no row. `follows`: the turn
+// before it is the same side's (Ivy stopped to wait and nobody spoke), so it sits 16 under it, not 32; the time
+// then goes under the last turn of the run.
+export function ChatLine({ who, t, speaking = false, follows = false, children }: { who: 'ivy' | 'you'; t?: string; speaking?: boolean; follows?: boolean; children: ReactNode }) {
   const mine = who === 'you'
-  const row = !speaking && (!!copy || !!t)
   return (
     <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} className={`group/turn relative flex flex-col first:mt-0 ${follows ? 'mt-4' : 'mt-8'} ${mine ? 'items-end' : 'items-start'}`}>
       {mine ? (
@@ -69,11 +50,10 @@ export function ChatLine({ who, t, speaking = false, copy, latest = false, follo
       ) : (
         <div className="t-p2 flex w-full flex-col gap-2 text-[var(--tsr-text-primary)] [overflow-wrap:anywhere]">{children}</div>
       )}
-      {row && (
-        <div data-msg-actions={latest ? 'shown' : 'hover'} className={`absolute top-full z-[1] flex h-8 items-center gap-2 transition-opacity duration-150 ${mine ? 'right-0 flex-row-reverse' : 'inset-x-0 justify-between'} ${latest ? '' : 'opacity-0 focus-within:opacity-100 group-hover/turn:opacity-100'}`}>
-          {copy ? <CopyAction text={copy} /> : <span />}
-          {t && <span data-msg-time className={`t-p3 text-[var(--tsr-text-subtle)] transition-opacity duration-150 ${latest ? 'opacity-0 group-hover/turn:opacity-100' : ''}`}>{t}</span>}
-        </div>
+      {t && !speaking && (
+        <span data-msg-time className="t-p3 pointer-events-none absolute right-0 top-full flex h-8 items-center text-[var(--tsr-text-subtle)] opacity-0 transition-opacity duration-150 group-hover/turn:opacity-100">
+          {t}
+        </span>
       )}
     </div>
   )
