@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## A loading screen for each version (v241)
+
+Aswin, with a screenshot of the loader (the code window and "Entering your assessment"): "changing the loading UI for respective versions". The loading page after the landing page (`Entering` in `Entrance.tsx`) now draws each version's own, in the same window and at the same pace where there is a window:
+
+- **Coding and Coding 2**: the code window writing itself, as before; "Setting up your workspace".
+- **Conversation only**: Ivy's orb at 100, speaking (its room is the orb); "Getting Ivy ready".
+- **Whiteboard**: three boxes drawn in one after another, an arrow growing between each, the middle one in the primary colour; "Opening your whiteboard".
+- **Spreadsheet**: a grid of four by four, the header row grey, the cells filling in row by row, the totals column in the primary colour; "Opening your spreadsheet".
+
+With reduced motion the drawings are there at once. Checked headless (scratchpad `v241-loaders.cjs`): each version's loader and words, 1.3 s in.
+
 ## Coding 2: the chat column as the voice panel (v240)
 
 Aswin: "create a variant 2 for coding and call it coding 2 in this version use the chat space for full conversation only style orb interaction with text input as a button upon clicking which input will show up where candidate can type do not show the chat history".

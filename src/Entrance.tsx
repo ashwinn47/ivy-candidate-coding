@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Landing } from './Landing'
 import { SessionBar } from './RealTime'
+import { KIND } from './kind'
+import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 
 // A moment between the landing page and Ivy's screen: the candidate is told they are entering the assessment.
 // The loader is a small editor window that writes itself: its lines of code come in one after another, and a
@@ -14,23 +16,69 @@ const CODE: { indent: number; width: number; key?: boolean }[] = [
   { indent: 24, width: 28, key: true },
   { indent: 0, width: 16 },
 ]
-function Entering() {
-  return (
-    <div data-entering role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)]">
-      <div aria-hidden data-entering-loader className="entering-win">
-        <span className="entering-top">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="entering-code">
-          {CODE.map((l, i) => (
-            <b key={i} className={l.key ? 'is-key' : ''} style={{ marginLeft: l.indent, ['--w' as string]: `${l.width}%`, ['--at' as string]: `${120 + i * 230}ms` }} />
-          ))}
-          <em style={{ ['--at' as string]: `${120 + CODE.length * 230}ms` }} />
+// Each version draws its own (v241: "changing the loading UI for respective versions"): the code window for
+// Coding and Coding 2; Ivy's orb for the conversation (its room is the orb); boxes and arrows drawing in for the
+// whiteboard; a grid whose cells fill in for the spreadsheet. The same window and the same pace for the three
+// that have one.
+const at = (i: number) => ({ ['--at' as string]: `${120 + i * 230}ms` })
+function Loader() {
+  if (KIND === 'conversation')
+    return (
+      <span data-entering-loader="orb" className="flex h-[128px] items-center justify-center">
+        <IvyOrb turn="ivy" speaking size={ORB_SMALL} />
+      </span>
+    )
+  const top = (
+    <span className="entering-top">
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+  if (KIND === 'whiteboard')
+    return (
+      <div aria-hidden data-entering-loader="board" className="entering-win">
+        {top}
+        <span className="entering-board">
+          <b style={at(0)} />
+          <s style={at(1)} />
+          <b style={at(2)} className="is-key" />
+          <s style={at(3)} />
+          <b style={at(4)} />
         </span>
       </div>
-      <p className="t-p1 text-[var(--tsr-text-primary)]">Entering your assessment</p>
+    )
+  if (KIND === 'spreadsheet')
+    return (
+      <div aria-hidden data-entering-loader="sheet" className="entering-win">
+        {top}
+        <span className="entering-sheet">
+          {Array.from({ length: 16 }, (_, i) => (
+            <i key={i} className={i < 4 ? 'is-head' : ''}>
+              {i >= 4 && <b style={at(Math.floor((i - 4) / 4) + (i % 4) * 0.5)} className={i % 4 === 3 ? 'is-key' : ''} />}
+            </i>
+          ))}
+        </span>
+      </div>
+    )
+  return (
+    <div aria-hidden data-entering-loader="code" className="entering-win">
+      {top}
+      <span className="entering-code">
+        {CODE.map((l, i) => (
+          <b key={i} className={l.key ? 'is-key' : ''} style={{ marginLeft: l.indent, ['--w' as string]: `${l.width}%`, ...at(i) }} />
+        ))}
+        <em style={at(CODE.length)} />
+      </span>
+    </div>
+  )
+}
+const SAYS: Record<string, string> = { coding: 'Setting up your workspace', coding2: 'Setting up your workspace', conversation: 'Getting Ivy ready', whiteboard: 'Opening your whiteboard', spreadsheet: 'Opening your spreadsheet' }
+function Entering() {
+  return (
+    <div data-entering={KIND} role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)]">
+      <Loader />
+      <p className="t-p1 text-[var(--tsr-text-primary)]">{SAYS[KIND] ?? 'Entering your assessment'}</p>
     </div>
   )
 }

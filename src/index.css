@@ -173,6 +173,24 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 @keyframes entering-line { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
 @keyframes entering-caret { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .entering-code b { animation: none; } .entering-code em { animation: none; opacity: 1; } }
+/* The whiteboard's loader (v241): three boxes drawn in one after another, an arrow growing between each. */
+.entering-board { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0; padding: 0 12px; }
+.entering-board b { display: block; width: 30px; height: 22px; border: 1.5px solid var(--tsr-border-strong); border-radius: 4px; animation: entering-box 240ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-board b.is-key { border-color: var(--tsr-interactive-primary); }
+.entering-board s { position: relative; display: block; width: 18px; height: 1.5px; margin: 0 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-board s::after { content: ''; position: absolute; right: -1px; top: -3px; border: 3.75px solid transparent; border-left: 5px solid var(--tsr-border-strong); border-right: 0; }
+@keyframes entering-box { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* The spreadsheet's loader (v241): a grid of four by four, the header row grey, the cells filling in row by row,
+   the last column (the totals) in the primary colour. */
+.entering-sheet { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; }
+.entering-sheet i { display: flex; align-items: center; padding: 0 6px; border-right: 1px solid var(--tsr-border-subtle); border-bottom: 1px solid var(--tsr-border-subtle); }
+.entering-sheet i:nth-child(4n) { border-right: 0; }
+.entering-sheet i:nth-last-child(-n + 4) { border-bottom: 0; }
+.entering-sheet i.is-head { background: var(--tsr-bg-muted); }
+.entering-sheet b { display: block; width: 70%; height: 5px; border-radius: 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-sheet b.is-key { background: var(--tsr-interactive-primary); }
+@media (prefers-reduced-motion: reduce) { .entering-board b, .entering-board s, .entering-sheet b { animation: none; } }
+
 
 /* Leave comes into the top bar when the assessment starts: it opens from nothing, and the candidate's picture
    and its controls move left to give it room. */
