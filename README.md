@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb is as it was before the reference (v188)
+
+Aswin: "go back as it was before i shared the link" (the link to Outpace's avatars, v185). The mesh orb of v185 and v187 is taken out, and the orb is the one of v180 again: the Interview Rooms AI-Orb drawn once in the page, pink and blue, with its light moving round it while Ivy speaks, the same in blue while the candidate speaks, and still when nobody talks (`src/Ivy.tsx` and `src/index.css` are as at v184). The change that came after the link and is not about the orb, recording starting after the walkthrough (v186), stays.
+
+Checked headless (scratchpad `v180.cjs`): the orb moving while she speaks, blue and moving while the fake microphone sounds, still when nobody talks.
+
 ## The orb has its earlier colours again (v187)
 
 Aswin, on the purple, orange and green of v185: "not happy with orb color. use the colors like before". The orb keeps its mesh shape and its drifting blobs, and has the colours it had in v180 again: the pink and blue of the Interview Rooms AI-Orb for Ivy (red 400 under blue 400, blue 300, red 300 and red 200), and blues for the candidate (blue 600 under blue 400, 300, 500 and 50). Only `TONES` in `src/Ivy.tsx` changed.
