@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The whiteboard version, in Excalidraw (v213)
+
+The second version of the v212 prompt ("whiteboard session with excalidraw with ivy voice"), "Front-end developer whiteboard round", 45 minutes (`src/alt/Whiteboard.tsx`, `src/alt/Board.tsx`). The shared shell of v212 round an Excalidraw board (`@excalidraw/excalidraw` 0.18.1, the version Aswin's other projects use; its menu without open, save, export and background colour, no image tool).
+
+- **The room.** The task on the left in three parts (Screens and flow, Components and data, Data from the server): the part in hand open with what to draw, a tick on each part done, "1 of 3 done" in the header, and "Done with this part" (Tessera primary button) at the foot, on only while a part is being drawn. The board in the middle, Ivy's chat on the right.
+- **How a part goes.** Ivy says what to draw. The candidate draws and talks it through: what they say while drawing is kept in the chat and she does not reply to it (a question still gets an answer). "Done with this part", or saying "I'm done", ends the part. She then reads the board (shapes and arrows added for the part, the words written on it) and says what she sees ("I can see three shapes and two arrows, labelled Screen, Cache and API /books."), then asks one question about it; with no arrows the question is about how things connect. A part with almost nothing on it gets a nudge first, once. After the last part the board is read only and Finish takes the place of Done.
+- **Questions she answers here**: how to draw (the tools, writing in a box, undo), which part, whether it has to be neat; plus the shared ones (time, repeat, microphone, recording).
+- **Loading and error states** (UX-1341): the board loads on its own; while it does the middle says "Loading the whiteboard" with a spinner, and if it fails, "The whiteboard did not load", what to do, and Try again.
+- **Presenter.** Next while the candidate is drawing draws three labelled boxes with arrows for the part and presses Done for them; the other moments are as in v212.
+
+Excalidraw keeps its own keyboard shortcuts, so v and n for the presenter do nothing while the board has the keyboard; press them after clicking outside the board, or use the strip's buttons.
+
+Checked headless (scratchpad `v212.cjs` with `v212-whiteboard.cjs`): title and 45 minutes on the landing page, the board and its toolbar load, Done with nothing drawn gets the nudge, a box drawn with the mouse, a remark said while drawing is in the chat with no reply, "I'm done" said aloud ends the part and Ivy reads the board, the presenter's Next draws and answers through parts 2 and 3 (read as "three shapes and two arrows, labelled BookList, SearchBar and BookCard" and "... Screen, Cache and API /books"), all three parts ticked and Finish shown. Not checked: the error state (not forced), dark mode, a real microphone.
+
 ## Versions, and the conversation-only version (v212)
 
 Aswin: "create a version for 1. conversation only with ivy voice, 2. whiteboard session with excalidraw with ivy voice 3. Excel session with excalidraw with ivy voice. add a dropdown in presenter v toggle from where i can switch between different versions". Asked, he chose a spreadsheet (no Excalidraw) for the third, and a full flow with its own task for each. He then shared UX-1341 (extend the coding UI with whiteboard, slides, grid and HTML sections, one layout family), UX-1344 (first-party audio and video Ivy interview) and UX-1345 (project set-up in the planner) as background. This version has the switch and the first new version; the whiteboard and the spreadsheet follow in v213 and v214.

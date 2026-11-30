@@ -37,7 +37,9 @@ export type Ctl = {
   started: boolean
 }
 
-export function AltShell({ answer, main, side, run, step }: { answer: (q: string) => string; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string }) {
+// `remark`: see useIvy. `onNext`: the version's own part for the presenter's Next (drawing on the board for the
+// candidate, filling the sheet); true when it has done something.
+export function AltShell({ answer, remark, onNext, main, side, run, step }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string }) {
   const [stage, setStage] = useState<'setup' | 'room' | 'feedback' | 'done'>('setup')
   const [camId, setCamId] = useState('')
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -50,7 +52,7 @@ export function AltShell({ answer, main, side, run, step }: { answer: (q: string
   const [walkAt, setWalkAt] = useState(-1)
   const move = useRef<0 | 1 | -1>(0)
   const pinned = useSelfPinned()
-  const ivy = useIvy({ answer, listening: stage === 'room' })
+  const ivy = useIvy({ answer, remark, listening: stage === 'room' })
 
   // The camera the candidate picked in the set-up, for their picture in the bar.
   useEffect(() => {
@@ -114,7 +116,7 @@ export function AltShell({ answer, main, side, run, step }: { answer: (q: string
   const [muted, setMutedState] = useState(false)
   const [paused, setPausedState] = useState(false)
   const setupCtl = useRef<SetupControl | null>(null)
-  const next = () => (stage === 'setup' ? setupCtl.current?.next() : walkAt >= 0 ? walkMove(1) : ivy.skip())
+  const next = () => (stage === 'setup' ? setupCtl.current?.next() : walkAt >= 0 ? walkMove(1) : ivy.waitingFor || ivy.saying || !onNext?.() ? ivy.skip() : undefined)
   const nextRef = useRef(next)
   nextRef.current = next
   useEffect(() => {

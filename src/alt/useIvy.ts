@@ -19,7 +19,10 @@ import { track } from '../analytics'
 export type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
 const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-export function useIvy({ answer, listening }: { answer: (q: string) => string; listening: boolean }) {
+// `remark`: what a version does with something said that is neither an answer she waits for nor a question (on
+// the whiteboard or the spreadsheet, thinking aloud while working, or "I am done"). It returns true when it has
+// dealt with it; she then says nothing. Without it, such a remark gets an answer like a question.
+export function useIvy({ answer, listening, remark }: { answer: (q: string) => string; listening: boolean; remark?: (text: string) => boolean }) {
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -37,6 +40,8 @@ export function useIvy({ answer, listening }: { answer: (q: string) => string; l
   const queue = useRef<Promise<void>>(Promise.resolve())
   const answerRef = useRef(answer)
   answerRef.current = answer
+  const remarkRef = useRef(remark)
+  remarkRef.current = remark
 
   const add = useCallback((who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }]), [])
 
@@ -80,6 +85,7 @@ export function useIvy({ answer, listening }: { answer: (q: string) => string; l
       track(how === 'voice' ? 'Answered By Voice' : 'Answered By Typing', { words: t.split(/\s+/).length })
       return awaiting.current(t)
     }
+    if (!awaiting.current && !isQuestion(t) && remarkRef.current?.(t)) return
     track(how === 'voice' ? 'Question Asked By Voice' : 'Question Typed', { words: t.split(/\s+/).length })
     setReplying(true)
     queue.current = queue.current.then(() => sayNow(answerRef.current(t))).then(() => {
