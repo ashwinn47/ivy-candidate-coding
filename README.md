@@ -149,6 +149,33 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Face ID and Voice ID for consent and set-up (v175)
+
+Aswin gave the Interview Rooms file (`lQ1tIyNmElefY5jsAK3sNt`) at the page "Voice Biometrics" (node 946:3967) and said "use this for biometric consent and setup". The page has a Face ID flow and three versions of a Voice ID conversation. Asked which, he chose the gradient orb with its ring, and that the flow replaces Ivy's own sound, microphone and camera checks. It is `src/Identity.tsx`, with the file's pictures in `src/assets/identity/`.
+
+The flow is now: landing page, loading page, **Face ID**, **Voice ID**, then Ivy's screen at its last step ("You are all set" and Start assessment), the call and the workspace.
+
+- **Cards on the file's dark overlay**, under the assessment's bar (which has Leave from here on). 544 wide for Face ID, 480 for Voice ID.
+- **Camera Permission** (frame 1749:25685): the browser is asked for the camera as the card comes up. Allowed, it goes on by itself. Blocked, the card says how to allow it and has Try again.
+- **Face ID** (1749:25715, 1749:25745): the camera's picture with an oval, dimmed round it. The oval is white and dotted, then green with "Face detected successfully!", and Capture comes on. Under it, the line that pressing Capture acknowledges the use of the photo.
+- **Photo taken** (1749:25778, 1749:25805): the still, Retake and Submit; a spinner while it is submitted.
+- **Face ID Submission** (1749:25835): the file's picture and Next.
+- **Voice ID** (1870:1054): that a brief audio recording will be saved, the file's picture, Next.
+- **The conversation** (section 1758:838): a white page with the file's blue shapes in its corners, "We have a few questions for you. It will be short.", the orb, and under it the line being said. Ivy's voice asks five things (full name, the role, the most recent meal, to say "Ready" after "Beep", the last four digits of the phone number). The candidate answers aloud; their words show in place of hers as they are heard. The ring round the orb fills a fifth with each answer, and the orb swells a little with the candidate's voice. Then "All set! You can proceed." and "Verification complete. Thank you!".
+- **Success** (1852:1015): "Voice baseline has successfully been captured", Next.
+
+What it replaces: the consent step on the landing page (consent is now given on these cards: by pressing Capture, and by going on from the Voice ID card), and Ivy's welcome, sound check, microphone check and camera check. Her screen opens at "You are all set". Those steps are still in `src/Setup.tsx` and are used by the phone flow, which is unchanged.
+
+Where it differs from the file, on purpose:
+
+- Buttons are Tessera's (some of the file's cards have an older blue button). Titles and text are Tessera's type and colours.
+- "Interview" in the file's lines is "assessment" here, and two lines have their grammar put right.
+- The oval, the dimming round it and the ring are drawn in the page, so they can change colour and fill. The Success card has a drawn green check where the file has a 2.5 MB animation.
+
+What is stood in for, to be built for real: **a face is taken as found 1.8 seconds after the card is up** (the browser has no face detection), the lighting and "face not detected" errors of the file are not shown, and **nothing is sent anywhere**: the photo and the voice stay on the page. Where the browser gives no words for speech, an answer is taken when the candidate has spoken and stopped.
+
+Checked headless at 1440 by 900 with a fake camera and speech to text stood in for (scratchpad `v175.cjs`): no consent step on the landing page; each card's title, size and buttons; the camera's picture in the Face ID card, the oval turning to found and Capture coming on; the still after Capture; the five questions each answered, the candidate's words shown and the ring filling a step each; the closing lines; the Success card; then Ivy's screen at "You are all set" with Start assessment. The presenter's keys step through all of it (`v175b.cjs`). Not checked: a real camera and voice, the blocked camera card, the played session (`?demo`), a window narrower than the cards, dark mode. There are no stories for it yet.
+
 ## The landing page is under the bar, and Start goes through a loading page (v174)
 
 Aswin: "bring the landing page under the header. the leave button won't be there on the header when on the landing page. once user clicks start. show a loading page letting user know that their are entering an assessment and then continue with the flow".
