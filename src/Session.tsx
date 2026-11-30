@@ -1820,7 +1820,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           {/* Before the chat is in, Ivy's words are a subtitle across the foot of the workspace, in the same large
               type as on her own screen: the line she is on whole from her first word, the word she is on marked.
               Under it, what she is waiting for, or the candidate's words as she hears them. */}
-          {phase === 'coding' && !chatIn && (
+          {/* Not while the set-up is still up: a link that jumps ahead (`?at=`) starts in the workspace's phase with
+              the set-up over it, and her band, with her mark and no words yet, lay over the set-up's Continue. */}
+          {phase === 'coding' && !chatIn && joined && (
             // It sits at the foot, and goes to the top for the one stop that is about the foot (the bar with Run
             // tests and Submit), so it never covers what she is pointing at.
             <div data-subtitle={paused ? 'quiet' : ivy} data-subtitle-at={spot === 'run' ? 'top' : 'bottom'} className={`subtitle pointer-events-none absolute left-0 z-[45] ${pinned ? 'right-[328px] max-[1000px]:right-[300px]' : 'right-0'} ${spot === 'run' ? 'is-top top-0' : 'bottom-0'}`}>

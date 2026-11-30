@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's band stays off the set-up (v158)
+
+Aswin sent a picture of the set-up's camera step with a white band over its Continue button and Ivy's mark at the left of the band with no words. It was her subtitle band, the one that carries her line at the foot of the workspace before the chat is in. A link that jumps ahead (`?at=4` and later) starts in the workspace's phase with the set-up over it, and the band was drawn from that moment, on top of the set-up. It is now drawn only once the candidate is in (`joined` in `src/Session.tsx`). The fault was in the prototype's `?at=` links only: the application ignores `?at=`.
+
+Checked headless at 1440 by 900 with `?at=4` (scratchpad `v158.cjs`): no band at any step of the set-up, and the band with her first line once the set-up is gone. At 414 wide the band is not there during the set-up either; the set-up was not stepped to its end at that width.
+
 ## The chat follows the agentic chat of the Chat file (v157)
 
 Aswin gave the Tessera Chat file (`qchC9R58gTK4kofixaYoEB`) at the page "V3 Agentic (Livy)" (node 3276:43806) and asked for every page of the file to be read and the Ivy chat brought in line with it. This follows the design review of 27 November, where Mani said a chat change is a decision for every product and not for this one alone: the chat is now the file's own pattern for an agent, and the white bubbles this app made for itself in v154 are gone.
