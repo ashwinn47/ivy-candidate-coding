@@ -17,7 +17,7 @@ import { track } from '../analytics'
 // "Audio Bi-directional" (V8 Interview Rooms, two-colour orb): under the top bar, one white stage with the corner
 // ornaments, a title that counts down the questions, the orb (orange while Ivy speaks, blue
 // while she listens, green at the end; drawn by orb-ui since v217, see IvyOrb) and one line under it: what she
-// says, or what she hears. No chat: the candidate only talks. Five questions, each
+// says, or what she hears. No chat: the candidate only talks, and no walkthrough (v219). Five questions, each
 // with a follow-up; a short answer gets "could you say a little more".
 const QUESTIONS = [
   {
@@ -76,12 +76,8 @@ export function ConversationSession() {
   }
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl
-    await ivy.say(`Hello ${CANDIDATE.first}. This is your interview with ${COMPANY}, for the front-end developer role. It is a conversation: I ask you five questions, and you answer out loud, in your own words.`)
-    await ctl.walk([
-      { sel: '[data-conv-orb]', say: 'When this circle is orange, I am speaking. When it turns blue, I am listening to you.' },
-      { sel: '[data-conv-line]', say: 'What I say, and what I hear you say, is written here.' },
-      { sel: '[data-conv-title]', say: 'This shows how many questions are left. Your microphone stays on, so just answer out loud once I have finished speaking.' },
-    ])
+    await ivy.say(`Hello ${CANDIDATE.first}. This is your interview with ${COMPANY}, for the front-end developer role. It is a conversation: I ask you five questions, and you answer out loud, in your own words, once I have finished speaking.`)
+    // No walkthrough here (v219): the room is only the orb and one line, so she goes straight to the start.
     await ctl.begin('The interview begins now. The timer and the recording have started. There are no wrong answers; take your time.')
     for (let i = 0; i < QUESTIONS.length && ivy.alive.current; i++) {
       const q = QUESTIONS[i]

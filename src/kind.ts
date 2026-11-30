@@ -32,7 +32,7 @@ export const KINDS: Record<Kind, KindMeta> = {
     role: 'Front-end developer',
     title: 'Front-end developer interview',
     minutes: 30,
-    ready: (first) => `You are all set, ${first}. Recording starts after I have shown you around.`,
+    ready: (first) => `You are all set, ${first}. Recording starts when the interview begins.`,
   },
   whiteboard: {
     label: 'Whiteboard',

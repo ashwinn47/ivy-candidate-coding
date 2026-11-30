@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No walkthrough in the conversation version (v219)
+
+Aswin: "no need for walkthrough in conversation only". After her hello Ivy goes straight to the start (the timer and the recording); the hello now says to answer once she has finished speaking. The set-up's last line reads "Recording starts when the interview begins."
+
+Checked headless: no walkthrough, the timer starts after the hello, the full run to feedback.
+
 ## No Check my work button on the spreadsheet (v218)
 
 Aswin, with a screenshot of the button: "no need for this button in spreadsheet". Ivy now checks a task's cells by herself once all of them have something in them and the typing has stopped for 1.5 seconds; the same cells, unchanged since her last check, are not checked again. Saying "I'm done" still asks her to check (with empty cells: "These cells are still empty. Fill them in, and I will check them."). With checks coming by themselves she moves on after the third try instead of the second. The walkthrough stop that pointed at the button now says this over the tasks. Finish is still at the foot of the tasks at the end.
