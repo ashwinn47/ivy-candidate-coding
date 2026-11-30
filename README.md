@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Previous and Next widget in the walkthrough (v216)
+
+Aswin, with a screenshot of the widget: "remove this from all versions". The Previous and Next widget in the bottom left corner is gone from the coding walkthrough (`Session.tsx`) and from the shell of the other versions (`AltShell.tsx`). Ivy still goes through the stops by herself. The presenter's Next (n) now steps the coding walkthrough a stop at a time (it used to skip all of it), as it already did in the other versions; after the last stop the assessment starts with Ivy's announcement.
+
+Checked headless (scratchpad `v216-coding.cjs`, `v216.cjs`): coding has no widget, and Next goes through the six stops to the start with the timer running; the whiteboard and the spreadsheet have no widget and Next takes their walkthrough to the start.
+
 ## The conversation room from Figma, with no chat (v215)
 
 Aswin: "use this for conversation only", with the Figma page V8 Interview Rooms (node 946:3967), then "no need for chat here". The page has three takes on the same voice-only room; asked, he chose the two-colour orb, with the Figma centre and the top bar kept (timer, recording dot, Leave).

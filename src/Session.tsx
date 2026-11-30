@@ -946,8 +946,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // The walkthrough, a stop at a time. It is a list of stops (the workspace, each part of the brief, the chat,
   // the files, the two folders, the bar at the foot) and the number of the one Ivy is at. She goes on to the
-  // next by herself when she has said a stop (a part of the brief waits to be read first). The candidate can
-  // also move through it (from a widget in the bottom corner): back and forward a stop. Whatever
+  // next by herself when she has said a stop (a part of the brief waits to be read first). The presenter's Next
+  // moves it on a stop (the candidate's Previous and Next widget went in v216). Whatever
   // the stop, the screen is put as that stop needs it (what is clear and what is still blurred, the part of the
   // brief in focus, what is on the map, whether the chat is in), so going back shows what was shown then.
   // After the last stop (said to its end, or passed with Next) the assessment starts by itself: Ivy announces
@@ -1638,7 +1638,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       if (helloAt === 'ask') return ivy === 'listening' ? { at: 2, next: 'Answer', go: () => listenResolve.current?.(demoAnswerRef.current) } : heard ? { at: 2, next: 'Candidate has answered', go: () => {}, busy: true } : { at: 2, next: 'The question', go: () => ((skip.current = 'greet'), stopSpeaking(), pause(false), setCaption('')) }
       return { at: 3, next: 'Walkthrough', go: () => ((skip.current = 'intro'), stopSpeaking(), pause(false), setCaption('')) }
     }
-    if (phase === 'coding' && !started) return { at: 4, next: 'Skip the walkthrough', go: () => (pause(false), begin()) }
+    // The walkthrough a stop at a time (v216: its own Previous and Next widget is gone, so this Next steps it).
+    if (phase === 'coding' && !started) return { at: 4, next: 'Next stop', go: () => (pause(false), walkNext()) }
     if (phase === 'coding') {
       if (running) return { at: !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Finish the run', go: () => (stopSpeaking(), finishRun.current?.()) }
       if (acting) return { at: !installed ? 5 : !devRunning ? 6 : !run ? 7 : 8 + Math.min(taskAt, 2), next: 'Speed up', go: () => ((hurry.current = true), undefined) }
@@ -1768,22 +1769,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     else turns.push({ who: l.who, texts: [l.text], t: l.t, tone: l.tone, turn: l.turn })
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
-  // The walkthrough's controls: a small widget in the bottom left corner of the workspace, over it, for as long
-  // as the walkthrough is on. Previous and Next, and nothing else: no count (Aswin did not want the number), no
-  // Skip and no Start assessment. Next goes on a stop at a time; on the last stop it takes the candidate to
-  // Ivy's announcement, which is the start of the assessment, and the widget goes.
-  // It is in the left corner because the right one has the chat's input and Run tests and Submit, which she
-  // points at.
-  const walkWidget = walking && (
-    <div data-walk={walkAt + 1} data-walk-widget className="fade-in absolute bottom-4 left-4 z-[46] flex items-center gap-1 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1.5 shadow-lg">
-      <TsrButton type="tertiary-gray" icon="o-chevron-left" data-act="walk-back" disabled={walkAt === 0} onClick={() => walkTo(walkAt - 1, 'back')}>
-        Previous
-      </TsrButton>
-      <TsrButton type="tertiary-gray" iconRight="o-chevron-right" data-act="walk-next" onClick={walkNext}>
-        Next
-      </TsrButton>
-    </div>
-  )
   // The strip is in the top bar, before Leave, for the whole session (it was in the chat in v162 to v164).
   const selfBar = (
     <SelfView
@@ -1995,8 +1980,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               </div>
             </div>
           )}
-          {walkWidget}
-        </div>
+                  </div>
         {/* Set-up, guided by Ivy: sound, microphone and camera, one at a time (consent is given on the landing page). Her first button is the
             gesture browsers need before sound. */}
         {(!joined || onCall) && (
@@ -2157,17 +2141,16 @@ function scrollerOf(el: HTMLElement) {
   return null
 }
 // Something Ivy points at is brought into the open first. A file at the foot of the project files would be half
-// under Progress, with the ring over both and the walkthrough's widget over the ring; so its list scrolls until
-// the file is in the middle of what can be seen of the list (what the widget covers does not count). Something
-// already in the clear is left where it is, and a whole pane is not something to scroll.
+// under Progress, with the ring over both; so its list scrolls until the file is in the middle of what can be
+// seen of the list. Something already in the clear is left where it is, and a whole pane is not something to
+// scroll. (The walkthrough's Previous and Next widget went in v216; the presenter's Next moves it on.)
 function reveal(el: HTMLElement) {
   const sc = scrollerOf(el)
   if (!sc) return
   const r = el.getBoundingClientRect()
   const s = sc.getBoundingClientRect()
   if (r.height >= s.height) return
-  const w = document.querySelector('[data-walk-widget]')?.getBoundingClientRect()
-  const foot = w && w.left < s.right && w.right > s.left && w.top < s.bottom ? Math.min(s.bottom, w.top) : s.bottom
+  const foot = s.bottom
   const CLEAR = 24
   if (r.top >= s.top + CLEAR && r.bottom <= foot - CLEAR) return
   sc.scrollBy({ top: r.top + r.height / 2 - (s.top + foot) / 2, behavior: 'smooth' })

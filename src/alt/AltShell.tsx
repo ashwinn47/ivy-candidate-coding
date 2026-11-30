@@ -21,8 +21,9 @@ import { useIvy, type IvyVoice } from './useIvy'
 // the same room: the top bar (company logo, the timer once the assessment has started, the candidate's picture
 // with its red recording mark, Leave), the workspace of the version in the middle, a panel of the task on the
 // left if the version has one, and Ivy's chat on the right, open to the end. Ivy shows the room first (the
-// walkthrough, with Previous and Next in the bottom corner), then announces that the assessment begins; the
-// timer and the recording start with her line (v198). The end is the feedback page and then the close.
+// walkthrough), then announces that the assessment begins; the
+// timer and the recording start with her line (v198); the presenter's Next moves the walkthrough on (its own
+// Previous and Next widget went in v216). The end is the feedback page and then the close.
 export type Stop = { sel: string; say: string }
 export type Ctl = {
   ivy: IvyVoice
@@ -260,17 +261,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
           </aside>
           )}
         </div>
-        {/* The walkthrough's Previous and Next, in the bottom left corner while Ivy shows the room. */}
-        {walkAt >= 0 && (
-          <div data-walk={walkAt + 1} data-walk-widget className="fade-in absolute bottom-4 left-4 z-[46] flex items-center gap-1 rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-1.5 shadow-lg">
-            <TsrButton type="tertiary-gray" icon="o-chevron-left" data-act="walk-back" disabled={walkAt === 0} onClick={() => walkMove(-1)}>
-              Previous
-            </TsrButton>
-            <TsrButton type="tertiary-gray" iconRight="o-chevron-right" data-act="walk-next" onClick={() => walkMove(1)}>
-              Next
-            </TsrButton>
-          </div>
-        )}
         <Spotlight sel={spot} />
         <IvyPointer at={pointer} click={0} />
       </div>
