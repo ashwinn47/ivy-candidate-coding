@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The orb is a mesh gradient, after Outpace's avatars (v185)
+
+Aswin gave https://avatars.outpacestudios.com/ and said "refer this to create orb and animate it". That site is a library of generative gradient avatars: a circle filled with a few soft blobs of saturated colour that run into each other. Its pictures are still, drawn on a canvas.
+
+Ivy's orb is redrawn in that look (`IvyMark` in `src/Ivy.tsx`, `.ivy-orb` in `src/index.css`): a purple base with four blurred blobs (a lighter purple near the middle, orange at the top left, green at the right, blue at the foot), clipped to a circle, with a little light at its top and shade at its rim so it reads as a sphere. It is drawn in the page, not on a canvas and not with that library, so that it can move: while Ivy speaks each blob goes round the orb at its own pace and distance (8 to 14 seconds a turn, two of them the other way), so the colours keep folding into each other and no loop shows. When she stops they stop where they are. While the candidate speaks it is the same orb in blues. The Interview Rooms AI-Orb of v178 to v180 is replaced by it.
+
+The colours are Tailwind's, as Tessera allows where it has no token (purple 600, purple 400, orange 400, green 400, blue 500; blue 700 to blue 200 for the candidate). With reduced motion the orb is still.
+
+Checked headless (scratchpad `v185.cjs`), and by eye at four times the size: the blobs moving while she speaks and paused when she does not, the blue orb while the fake microphone sounds, the still orb on the landing page. Not checked: Safari, dark mode.
+
 ## Typing on the call is a link, not a box (v184)
 
 Aswin sent a picture of the opening call (Ivy's question, "Ivy is listening", and the outlined "Or type your answer" box with its send button): "i'm not liking this". Asked which part, he chose the typing box.
