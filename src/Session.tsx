@@ -192,7 +192,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [previewSeen, setPreviewSeen] = useState(start >= 8)
   const [ranFor, setRanFor] = useState<Set<number>>(new Set())
   // The steps are one line of progress; the list opens on a click.
-  const [chatOpen, setChatOpen] = useState(true)
   // The chat is not there from the start of the walkthrough: Ivy's words are a subtitle until she brings it in.
   const [chatIn, setChatIn] = useState(start >= 5)
   // Whether the candidate keeps their own picture in the corner, out of the top bar (their choice, by a press).
@@ -409,7 +408,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     const end = threadEnd.current
     const thread = end?.parentElement
     if (thread) thread.scrollTop = thread.scrollHeight
-  }, [lines, caption, voice, chatIn, chatOpen, phase])
+  }, [lines, caption, voice, chatIn, phase])
 
   // Ivy's turn in hand: it moves on each time she stops to wait (for an answer, or for a part of the brief to be
   // read), so what she says after the wait starts a new bubble even when nothing was said back in the thread.
@@ -509,7 +508,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const showTurn = useRef(0)
   const show = useCallback(async (s: Spot, text: string) => {
     const mine = ++showTurn.current
-    if (s === 'call' || s === 'controls' || s === 'tasks') setChatOpen(true)
     setSpot(s)
     if (s && !skip.current) setIvyAt({ sel: `[data-spot="${s}"]`, ms: 650 })
     await say(text)
@@ -985,7 +983,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setMapFresh(null)
     const chat = done || i >= at('chat')
     setChatIn(chat)
-    if (chat) setChatOpen(true)
     // While she goes through the files, Progress folds down to its one line so the whole tree is on screen.
     setMapFolded(!done && i >= at('files') && stop?.kind === 'spot')
     setSpot(null)
@@ -1296,16 +1293,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ;(Object.keys(now) as (keyof typeof now)[]).forEach((k) => now[k] && !stepSeen.current[k] && track('Step Completed', { step: k, seconds_in_workspace: secondsSince(workT0.current) }))
     stepSeen.current = now
   }, [installed, devRunning, previewSeen])
-  const toggles = useRef({ camOn, micOn, chatOpen })
+  const toggles = useRef({ camOn, micOn })
   useEffect(() => {
     const was = toggles.current
-    toggles.current = { camOn, micOn, chatOpen }
+    toggles.current = { camOn, micOn }
     if (!joined) return
     if (was.camOn !== camOn) track(camOn ? 'Camera Turned On' : 'Camera Turned Off', { phase })
     if (was.micOn !== micOn) track(micOn ? 'Microphone Unmuted' : 'Microphone Muted', { phase })
-    if (was.chatOpen !== chatOpen && chatIn) track(chatOpen ? 'Chat Shown' : 'Chat Hidden')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camOn, micOn, chatOpen])
+  }, [camOn, micOn])
 
   // The candidate left the path. Every time: the strip, the step lit in Progress, a note in the thread. Ivy says
   // it the first time for each kind. A mistyped command is only a slip: the terminal shows the closest command,
@@ -1474,7 +1470,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (mark === 'ten' && timeLeft < 570) return
     const line = mark === 'ten' ? TEN_LEFT : timeLeft < 270 ? NEARLY_UP : FIVE_LEFT
     track('Time Warning Said', { minutes_left: mark === 'five' ? 5 : 10, seconds_left: timeLeft })
-    setChatOpen(true)
     pathSay.current.push(line)
     nudge()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1750,7 +1745,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
   // The candidate's own picture and its controls, for the top bar: small, large under the bar while it is
   // pointed at, and out of the bar into the corner when pressed.
-  const chatUp = chatOpen && chatIn
+  // Once Ivy has brought the chat in it stays open to the end: the candidate cannot close it (Aswin: "don't let
+  // the chat close"). There is no button for it in the workspace any more.
+  const chatUp = chatIn
   // The thread as turns: a run of lines from one side is one turn, with the time of its last line. A note of
   // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
   // (the last thing in the thread, if it is hers).
@@ -1840,7 +1837,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             locked={locked}
             canRun={canRun}
             showFiles={!narrow}
-            onToggleChat={() => setChatOpen((v) => !v)}
             installed={installed}
             devRunning={devRunning}
             onAction={(k) => (k === 'install' ? setInstalled(true) : k === 'dev' ? setDevRunning(true) : setCommitted(true))}

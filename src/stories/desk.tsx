@@ -81,7 +81,6 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
         locked={locked}
         canRun={!locked}
         showFiles
-        onToggleChat={() => {}}
         installed={inst}
         devRunning={dev}
         onAction={(k) => (k === 'install' ? setInst(true) : k === 'dev' ? setDev(true) : undefined)}

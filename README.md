@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The chat cannot be closed (v209)
+
+Aswin: "don't let the chat close". The button in the workspace's tab bar that showed or hid the chat with Ivy is gone, with `onToggleChat` and the `chatOpen` state behind it. Once Ivy brings the chat in during the walkthrough it stays open to the end; there was no other way to close it (the chat's header has no close). The "Chat Shown" and "Chat Hidden" events are gone with it.
+
+Checked headless (scratchpad `v209.cjs`): in the workspace the chat is in, and no button shows or hides it. Not checked: the walkthrough's chat stop by eye.
+
 ## The microphone is always on and cannot be turned off (v208)
 
 Aswin: "lets keep the mic on and not let the user turn if off". The microphone button is gone from the chat's input (Send is the only button there), and nothing else turns the microphone off; there was already no mute control in the top bar or the settings. Ivy hears the candidate on her own, with nothing to press:
