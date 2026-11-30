@@ -1290,8 +1290,10 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             )}
           </div>
 
-          {/* Status row */}
-          <div className={`flex h-8 shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+          {/* Status row. 45 high (it was 32), so its top line is level with the top line of the chat's text box
+              beside it (v244: "raise the divider in editor to match the divider of chat input"): 45 here and 52 for
+              the bar under it make the chat input's 97. */}
+          <div className={`flex h-[45px] shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
             {isTerminal(active) ? (
               <span className="mono t-p3">bash · {PROMPT.path}</span>
             ) : kindOf(active) === PREVIEW ? (

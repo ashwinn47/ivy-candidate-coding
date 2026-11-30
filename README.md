@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The editor's status row level with the chat's text box (v244)
+
+Aswin, with a screenshot of the line over the editor's status row ("Autosave on") lower than the line over the chat's text box: "raise the divider in editor to match the divider of chat input". The status row is 45 high (it was 32): with the 52 of the bar under it that makes the chat input's 97, so the two lines are one.
+
+Checked headless: the two top lines at 649 in Coding (scratchpad `v244-coding.cjs`) and Coding 2 (`v243-coding2.cjs`), at 1440 by 790 with the presenter's strip.
+
 ## Coding 2's orb turns blue when Ivy is done, and pulses (v243)
 
 Aswin, with a screenshot of Coding 2's orb: "the orb is not pulsating or turning blue for candidate to respond". It went blue only while Ivy waited for an answer to a question of hers, which in the coding session is rare (the candidate may talk to her whenever she is quiet). Now it is orange while she speaks or is about to answer, and blue the moment she is done: the candidate's microphone, moving with their voice. At 100 the orb's own swell (to 1.1) was too slight to see; the panel's orb takes the stronger one of the small orbs (`pulse` on `IvyOrb`: to 1.35 while she speaks, to 0.7 with the candidate's voice). The set-up's 100 orb is as it was.
