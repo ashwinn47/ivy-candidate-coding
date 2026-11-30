@@ -1,7 +1,7 @@
 import { createContext, useState, type ReactNode } from 'react'
 import { Landing } from './Landing'
 import { SessionBar } from './RealTime'
-import { TsrButton, TsrSpinner } from './tessera'
+import { TsrButton } from './tessera'
 import { INVITE } from './task'
 import { track } from './analytics'
 
@@ -29,10 +29,33 @@ function Left({ onBack }: { onBack: () => void }) {
 }
 
 // A moment between the landing page and Ivy's screen: the candidate is told they are entering the assessment.
+// The loader is a small editor window that writes itself: its lines of code come in one after another, and a
+// caret blinks at the end of the last. It says what is being got ready without a word, where a spinner says
+// only "wait" (Aswin: "add a creative loader"). The lines are bars, in the subtle colour and the primary one,
+// indented as code is. With reduced motion they are all there at once.
+const CODE: { indent: number; width: number; key?: boolean }[] = [
+  { indent: 0, width: 38, key: true },
+  { indent: 12, width: 54 },
+  { indent: 12, width: 40 },
+  { indent: 24, width: 28, key: true },
+  { indent: 0, width: 16 },
+]
 function Entering() {
   return (
-    <div data-entering role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[var(--tsr-bg-surface)]">
-      <TsrSpinner size={24} />
+    <div data-entering role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)]">
+      <div aria-hidden data-entering-loader className="entering-win">
+        <span className="entering-top">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="entering-code">
+          {CODE.map((l, i) => (
+            <b key={i} className={l.key ? 'is-key' : ''} style={{ marginLeft: l.indent, ['--w' as string]: `${l.width}%`, ['--at' as string]: `${120 + i * 230}ms` }} />
+          ))}
+          <em style={{ ['--at' as string]: `${120 + CODE.length * 230}ms` }} />
+        </span>
+      </div>
       <p className="t-p1 text-[var(--tsr-text-primary)]">Entering your assessment</p>
     </div>
   )

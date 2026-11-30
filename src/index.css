@@ -161,3 +161,16 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 .chat-typing i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes chat-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-3px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chat-typing i { animation: none; } }
+
+/* The loader of the page between the landing page and Ivy's screen: an editor window whose code writes itself. */
+.entering-win { display: flex; flex-direction: column; width: 176px; height: 128px; border: 1px solid var(--tsr-border-primary); border-radius: 10px; background: var(--tsr-bg-surface); overflow: hidden; }
+.entering-top { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-bottom: 1px solid var(--tsr-border-subtle); background: var(--tsr-bg-muted); flex-shrink: 0; }
+.entering-top i { width: 6px; height: 6px; border-radius: 9999px; background: var(--tsr-border-primary); }
+.entering-code { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 14px 0; }
+.entering-code b { display: block; height: 6px; width: var(--w); border-radius: 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-code b.is-key { background: var(--tsr-interactive-primary); }
+.entering-code em { display: block; width: 2px; height: 10px; margin-top: -2px; border-radius: 1px; background: var(--tsr-text-primary); opacity: 0; animation: entering-caret 900ms steps(1) var(--at) infinite; }
+@keyframes entering-line { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes entering-caret { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .entering-code b { animation: none; } .entering-code em { animation: none; opacity: 1; } }
+

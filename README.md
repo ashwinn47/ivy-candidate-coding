@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The loading page's loader is an editor window that writes itself (v182)
+
+Aswin, on the spinner of the loading page: "add a creative loader". The spinner is replaced by a small editor window (`Entering` in `src/Entrance.tsx`, `.entering-win` in `src/index.css`): a title strip with three dots, then five lines of code drawn as bars, indented as code is, that come in one after another over about 1.3 seconds, and a caret that blinks under the last. It shows what is being got ready, a coding workspace, where a spinner says only "wait". "Entering your assessment" stays under it. With reduced motion the lines are there at once.
+
+Checked headless at 1440 by 900 (scratchpad `v182.cjs`): one line in after a quarter of a second, all five after 1.4 seconds, no spinner, and the set-up after it as before.
+
 ## The landing page's checkbox is level with its text (v181)
 
 Aswin sent a picture of the "I agree to the..." row: "checkbox is not aligned with the text". The box sat 2 lower than the line. Its button is as high as a line of the text (20) with the mark in its middle, and had 2 of margin over it besides; the margin is gone (`check` in `src/Landing.tsx`).
