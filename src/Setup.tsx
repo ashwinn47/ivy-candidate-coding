@@ -4,7 +4,8 @@ import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from 
 import { SelfCard, SelfView, SessionBar, VideoTile, useSelfPinned } from './RealTime'
 import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
-import { CANDIDATE, COMPANY, ROLE } from './task'
+import { CANDIDATE, COMPANY } from './task'
+import { META } from './kind'
 import { speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
@@ -54,7 +55,7 @@ const say = (at: SetupAt): string => {
     if (at.look === 'still') return 'I cannot see you move. Sit in front of the camera, or pick another one.'
     return 'I can see you clearly.'
   }
-  return `You are all set, ${CANDIDATE.first}. Recording starts after I have shown you the workspace.`
+  return META.ready(CANDIDATE.first)
 }
 
 // Why the browser did not hand a device over.
@@ -679,7 +680,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       <div className="relative mx-auto flex w-full max-w-[560px] shrink-0 grow flex-col px-5 pb-8 pt-[max(6rem,16vh)]">
         {/* Once the bar at the top is there it names the assessment; this line keeps its room, so nothing moves. */}
         <p className={`t-p3 mb-6 text-[var(--tsr-text-body)] ${bar ? 'invisible' : ''}`}>
-          {ROLE} assessment · {COMPANY}
+          {META.role} assessment · {COMPANY}
         </p>
         <div className="mb-4">{head}</div>
         {/* Her line holds the room it needs from the start, so the controls under it do not move as it is typed. */}

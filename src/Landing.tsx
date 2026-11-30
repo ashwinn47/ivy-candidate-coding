@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { track, trackOnce } from './analytics'
-import { COMPANY, INVITE, ROLE, inviteDay } from './task'
+import { COMPANY, INVITE, inviteDay } from './task'
+import { META } from './kind'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
@@ -125,7 +126,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
-                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{ROLE} coding assessment</h1>
+                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{META.title}</h1>
                   <p data-landing-closed className="mt-6 flex items-center gap-2 t-p2 text-[var(--tsr-text-body)]">
                     <Fa name="o-lock-closed" size={16} className="shrink-0 text-[var(--tsr-text-subtle)]" />
                     This invitation expired on {inviteDay(-closedDays)}.
@@ -134,7 +135,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               ) : view === 'invite' ? (
                 <>
                   {/* Who is inviting: the company, as its logo, is in the bar over the page. */}
-                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{ROLE} coding assessment</h1>
+                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{META.title}</h1>
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
                     <IvyMark size={24} />
                     With Ivy, an AI agent
@@ -145,7 +146,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   <dl data-landing-numbers className={`flex flex-wrap gap-y-4 ${narrow ? 'mt-6 gap-x-8' : 'mt-10 gap-x-12'}`}>
                     <div data-number="duration" className="flex flex-col gap-1">
                       <dt className={`${narrow ? 't-p3' : 't-p2'} text-[var(--tsr-text-body)]`}>Duration</dt>
-                      <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{INVITE.minutes} minutes</dd>
+                      <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{META.minutes} minutes</dd>
                     </div>
                     <div data-number="expires" className="flex flex-col gap-1">
                       <dt className={`${narrow ? 't-p3' : 't-p2'} text-[var(--tsr-text-body)]`}>Invitation expires in {INVITE.days} days</dt>
@@ -194,7 +195,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                 </div>
               ) : (
                 <>
-                  <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{ROLE} coding assessment</p>
+                  <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{META.title}</p>
                   <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>You did not give consent</h1>
                   <p data-landing-declined className="mt-3 t-p1 text-[var(--tsr-text-body)]">This assessment cannot be taken without it. Nothing has been recorded.</p>
                   <div className="mt-8">

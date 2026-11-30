@@ -3,6 +3,8 @@ import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
+import { KindSwitch } from './KindSwitch'
+import { PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken, YouOrb } from './Ivy'
@@ -131,7 +133,8 @@ const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute:
 // right. Ivy drives the script; the candidate works and answers. With `demo` on, the candidate's part is
 // played too, so the whole session records as a video.
 // The presenter's bar stays open when Previous opens the session again.
-let barOpen = false
+// Opened from the version dropdown, the strip is open again in the version it opened.
+let barOpen = PRESENTER_OPEN
 // Whether the played candidate leaves the path on the way (a wrong command, a step too early), so the off-path
 // handling can be seen and shown. The presenter's bar has the switch; it too stays as set when Previous reopens.
 let offPathOn = true
@@ -1668,7 +1671,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // is a dark strip of its own under it, and the app is that much shorter while it is up.
   const barEl = bar && (
         <div data-presenter className="presenter relative z-[60] flex h-11 shrink-0 items-center justify-center gap-1 px-3">
-          <span className="glass-text absolute left-4 t-p3 opacity-60">Presenter</span>
+          <span className="absolute left-4 flex items-center gap-3">
+            <span className="glass-text t-p3 opacity-60">Presenter</span>
+            {/* Which version of the assessment: coding, conversation only, whiteboard, spreadsheet. */}
+            <KindSwitch />
+          </span>
           <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-label={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
             <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
           </button>
@@ -2167,7 +2174,7 @@ function reveal(el: HTMLElement) {
 }
 
 type RingBox = { left: number; top: number; right: number; bottom: number }
-function Spotlight({ sel }: { sel: string | null }) {
+export function Spotlight({ sel }: { sel: string | null }) {
   const [box, setBox] = useState<RingBox | null>(null)
   const id = sel
   useEffect(() => {
@@ -2211,8 +2218,8 @@ function Spotlight({ sel }: { sel: string | null }) {
 // Ivy's pointer. It sits on an element and follows it as the page moves under it (a README that scrolls, a pane
 // that opens). On something small it is on its centre; on something large, in the upper middle; on a part of the
 // brief (`corner`), in its top right corner, where there are no words to cover. It stays inside the window.
-type IvyAt = { sel: string; ms: number; corner?: boolean; edge?: boolean }
-function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
+export type IvyAt = { sel: string; ms: number; corner?: boolean; edge?: boolean }
+export function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const sel = at?.sel
   const corner = !!at?.corner
