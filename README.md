@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The landing page uses only Tessera's button and type (v207)
+
+Aswin, after asking the size of the Start button: "use only tessera button and typography". Everything v206 set outside Tessera is back on Tessera's own styles, as they are:
+
+- Start is the Tessera primary button with nothing changed: 36 high, radius 8, label 14 medium (v206 had made it 48 high, radius 12, label 16). On the phone it is still as wide as the screen, but is otherwise the same button (it had been 52 high, radius 12, label 16 since the phone layout was made).
+- The title is H1 (30 on 38) on a wide window and H2 (24 on 32) on a phone. The `.landing-title` style (40 on 48) is removed, and so is the set-up's `setup-line` here, which the closed-invitation and "You did not give consent" pages used.
+- Ivy's line is P1 with the 24 orb again; the duration and expiry stay P2 over H2 on a wide window (P3 over H3 on a phone).
+- The Terms and Privacy links lose the medium weight they had over P3.
+- With the type back to its own sizes, the gaps go back to the ones Aswin asked for: 24 over and under the rule (v200), 16 between the agreement line and Start (v203), 40 over the numbers.
+
+The words stay where v206 put them: closer to the picture and level with its middle.
+
+Checked headless (scratchpad `v207.cjs`, `btn.cjs`) at 1440 by 790 and 390 by 800: every piece of text on the first page is one of H1, H2, H3, P1, P2, P3 or the button's own label, Start is 36 high with radius 8, and the words are level with the picture. Not checked: the consent, closed-invitation and "You did not give consent" pages by eye, dark mode.
+
 ## The landing words are larger, closer to the picture and level with it (v206)
 
 Aswin, with a picture of the landing page: "move a little closer to the asset and fill the content vertically and center align it vertically with the asset". Asked which way to fill, he chose spreading the words over the picture's height (title level with its top, Start with its foot). That was built first and he said "nope, not good", so it is not what is here. What is here:

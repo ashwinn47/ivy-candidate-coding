@@ -92,7 +92,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     </div>
   )
   const link = (name: 'Privacy Policy' | 'Terms & Conditions', label: string = name) => (
-    <button type="button" data-doc={name} onClick={() => setDoc(name)} className="t-focus rounded font-medium text-[var(--tsr-interactive-link)] underline underline-offset-2">
+    <button type="button" data-doc={name} onClick={() => setDoc(name)} className="t-focus rounded text-[var(--tsr-interactive-link)] underline underline-offset-2">
       {label}
     </button>
   )
@@ -115,10 +115,9 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
           </section>
           {/* The words. They are a little closer to the picture than the middle of their half, and in the middle
               of the half from top to bottom, level with the picture (Aswin: "move a little closer to the asset
-              and fill the content vertically and center align it vertically with the asset"). To fill more of
-              the picture's height the first page is set a size larger on a wide window (title 40, values 24,
-              a 48 high button), with its gaps in proportion. Spreading the same words over the picture's whole
-              height, title at its top and Start at its foot, was tried first and he did not like it ("nope, not
+              and fill the content vertically and center align it vertically with the asset"). Type and buttons are Tessera's own, at their own sizes (Aswin: "use only
+              tessera button and typography"; a larger title and button tried in v206 were not). Spreading the
+              same words over the picture's whole height was tried first and he did not like it ("nope, not
               good"). The two empty parts over and under the words are equal, and Help is at the foot of the
               lower one, so the words stay level with the picture. */}
           <section className="flex flex-1 basis-1/2 flex-col border-l border-[var(--tsr-border-subtle)] py-6 pr-12 pl-[clamp(3rem,6cqw,6rem)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
@@ -126,7 +125,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
             <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
-                  <h1 className="setup-line text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
+                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{ROLE} coding assessment</h1>
                   <p data-landing-closed className="mt-6 flex items-center gap-2 t-p2 text-[var(--tsr-text-body)]">
                     <Fa name="o-lock-closed" size={16} className="shrink-0 text-[var(--tsr-text-subtle)]" />
                     This invitation expired on {inviteDay(-closedDays)}.
@@ -135,15 +134,15 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               ) : view === 'invite' ? (
                 <>
                   {/* Who is inviting: the company, as its logo, is in the bar over the page. */}
-                  <h1 className="landing-title text-[var(--tsr-text-primary)]">{ROLE} coding assessment</h1>
-                  <p data-landing-ivy className={`flex items-center text-[var(--tsr-text-body)] ${narrow ? 'mt-3 gap-2 t-p1' : 'mt-4 gap-3 text-[1.125rem] leading-7'}`}>
-                    <IvyMark size={narrow ? 24 : 32} />
+                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{ROLE} coding assessment</h1>
+                  <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
+                    <IvyMark size={24} />
                     With Ivy, an AI agent
                   </p>
                   {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line
                       above, and each value is in one size and one weight from its first word to its last: no
                       large figure beside a small unit. */}
-                  <dl data-landing-numbers className={`flex flex-wrap gap-y-4 ${narrow ? 'mt-6 gap-x-8' : 'mt-12 gap-x-16'}`}>
+                  <dl data-landing-numbers className={`flex flex-wrap gap-y-4 ${narrow ? 'mt-6 gap-x-8' : 'mt-10 gap-x-12'}`}>
                     <div data-number="duration" className="flex flex-col gap-1">
                       <dt className={`${narrow ? 't-p3' : 't-p2'} text-[var(--tsr-text-body)]`}>Duration</dt>
                       <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{INVITE.minutes} minutes</dd>
@@ -153,11 +152,11 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                       <dd className={`${narrow ? 't-h3' : 't-h2'} text-[var(--tsr-text-primary)]`}>{inviteDay()}</dd>
                     </div>
                   </dl>
-                  {/* On the phone 24 over the rule and 24 under it (they were 40 and 32: Aswin, "too much spacing");
-                      at the larger size 32 and 32, the same in proportion. The button is 48 high there. */}
-                  <div data-landing-go className={`border-t border-[var(--tsr-border-subtle)] ${narrow ? 'mt-6 pt-6' : 'mt-8 pt-8 [&>button]:h-12 [&>button]:rounded-xl [&>button]:px-6 [&>button]:text-[1rem]'}`}>
+                  {/* 24 over the rule and 24 under it (they were 40 and 32: Aswin, "too much spacing"). Start is
+                      Tessera's own primary button, as it is (Aswin: "use only tessera button and typography"). */}
+                  <div data-landing-go className="mt-6 border-t border-[var(--tsr-border-subtle)] pt-6">
                     {/* With consent given before, this is the page that takes the candidate in, so the line is here. */}
-                    {!asksBiometric && <div className={narrow ? 'mb-4' : 'mb-5'}>{agrees}</div>}
+                    {!asksBiometric && <div className="mb-4">{agrees}</div>}
                     {!narrow && button}
                   </div>
                 </>
@@ -196,7 +195,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               ) : (
                 <>
                   <p className="t-p3 mb-3 text-[var(--tsr-text-body)]">{ROLE} coding assessment</p>
-                  <h1 className="setup-line text-[var(--tsr-text-primary)]">You did not give consent</h1>
+                  <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>You did not give consent</h1>
                   <p data-landing-declined className="mt-3 t-p1 text-[var(--tsr-text-body)]">This assessment cannot be taken without it. Nothing has been recorded.</p>
                   <div className="mt-8">
                     <TsrButton data-act="landing-back" onClick={() => go('biometric')}>
@@ -226,7 +225,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
       </div>
       {/* The phone's one thing to press: 52 high, across the screen, on a bar of its own under what scrolls. */}
       {narrow && !closed && button && (
-        <div data-landing-bar className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>button]:h-13 [&>button]:w-full [&>button]:justify-center [&>button]:rounded-xl [&>button]:text-[1rem]">
+        <div data-landing-bar className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [&>button]:w-full [&>button]:justify-center">
           {button}
         </div>
       )}
