@@ -1,6 +1,6 @@
 import { CompanyLogo } from './Brand'
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
-import { Fa, TsrIconButton, type FaName } from './tessera'
+import { Fa, TsrIconButton, type FaName, TsrButton } from './tessera'
 import { track } from './analytics'
 import icLive from './assets/realtime/timer-live.svg'
 // The name tag's own microphone glyph is drawn about 5 px tall inside its 20 slot, too small to read. These are the
@@ -146,6 +146,17 @@ export function SessionBar({ timer, media, actions, className = '', ...rest }: {
         {actions}
       </div>
     </header>
+  )
+}
+
+// Leave, the bar's one action, on every page of the flow from the landing page to the workspace.
+export function LeaveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <span data-leave className="flex">
+      <TsrButton type="primary-destructive" icon="o-phone-down" onClick={onClick}>
+        Leave
+      </TsrButton>
+    </span>
   )
 }
 

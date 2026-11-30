@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { track, trackOnce } from './analytics'
 import { COMPANY, INVITE, ROLE, inviteDay } from './task'
-import { SessionBar } from './RealTime'
+import { LeaveButton, SessionBar } from './RealTime'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
@@ -24,7 +24,7 @@ const givenBefore = (): string | null => {
   }
 }
 
-export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => void; closedDays?: number; priorConsent?: string | null }) {
+export function Landing({ onStart, onLeave, closedDays, priorConsent }: { onStart: () => void; onLeave?: () => void; closedDays?: number; priorConsent?: string | null }) {
   const closed = closedDays !== undefined
   // The page under 820 wide, by its own width, is a phone: the halves stack and the one thing to press is big
   // and fixed at the bottom.
@@ -108,9 +108,9 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
 
   return (
     <main ref={page} data-landing={closed ? 'closed' : view} className="@container absolute inset-0 z-40 flex flex-col bg-[var(--tsr-bg-surface)]">
-      {/* The assessment's top bar, here with the logo alone: it is on every page of the flow, and its timer
-          comes with Begin. */}
-      <SessionBar />
+      {/* The assessment's top bar, here with the logo and Leave: it is on every page of the flow, and its timer
+          comes with Start assessment. */}
+      <SessionBar actions={onLeave && <LeaveButton onClick={onLeave} />} />
       <div data-landing-scroll className="min-h-0 flex-1 overflow-auto">
         <div className="flex min-h-full @max-[819px]:flex-col">
           {/* The picture. It stays where it is from one page to the next. */}

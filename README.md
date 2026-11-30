@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Leave is on every page (v171)
+
+Aswin: "leave button should be there throughout the flow". Leave is in the bar from the landing page on: the landing page, every step of the set-up, the call and the workspace (`LeaveButton` in `src/RealTime.tsx`).
+
+- **Before Start assessment** (the landing page, the set-up) there is nothing to lose, so Leave asks nothing: it goes straight to a page that says "You have left. The assessment was not started. Your invitation is open for 5 more days." with "Back to the invitation" (`Left` and the `LeaveEarly` context in `src/Entrance.tsx`; event `Left Before Start`).
+- **From Start assessment on** it opens "Leave the session?" as before.
+- **Not there:** on that page, and on the feedback and closing pages, where the session is already over and the button would do nothing.
+
+Checked headless at 1440 by 900 (scratchpad `v171.cjs`): Leave in the bar on the landing page, the set-up's first and last step, after Start assessment and in the workspace; from the landing page and from the set-up it goes to the page with no dialog, and the way back returns to the invitation; in the workspace it opens the dialog. Not checked: a phone width, dark mode.
+
 ## End is Leave again (v170)
 
 Aswin: "change end back to leave". The bar's button is "Leave" with the hung-up phone again, its dialog "Leave the session?" with Stay and Leave, and the help page, its picture and Ivy's answer say Leave. It stays a primary destructive button. "Start assessment" from v167 stays.

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -12,7 +12,8 @@ import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { BARS, DeviceSettings, useMicLevel } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
+import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
+import { LeaveEarly } from './Entrance'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -190,6 +191,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [chatIn, setChatIn] = useState(start >= 5)
   // Whether the candidate keeps their own picture in the corner, out of the top bar (their choice, by a press).
   const pinned = useSelfPinned()
+  const leaveEarly = useContext(LeaveEarly)
   const [pickedWalk, setPickedWalk] = useState<Walk>(firstWalk)
   const walk = fixedWalk ?? (LIVE ? 'chat' : pickedWalk)
   const walkRef = useRef(walk)
@@ -1643,13 +1645,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const recording = <TimeLeft used={elapsed} total={sessionSeconds} />
   // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
-  const leaveButton = (
-    <span data-leave className="flex">
-      <TsrButton type="primary-destructive" icon="o-phone-down" onClick={() => setLeaving(true)}>
-        Leave
-      </TsrButton>
-    </span>
-  )
+  // Before Start assessment there is nothing to lose: it goes straight to the page that says they have left.
+  const leaveButton = <LeaveButton onClick={() => (!joined && leaveEarly ? (stopSpeaking(), leaveEarly()) : setLeaving(true))} />
   // There is no microphone button among them: the microphone is in the chat's input, and it is open only when
   // it is pressed there or when Ivy waits for an answer.
   const callControls = (

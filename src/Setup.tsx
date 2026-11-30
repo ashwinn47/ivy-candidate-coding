@@ -100,7 +100,7 @@ export type SetupCall = {
 // `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
 // shift when the call starts and Leave comes.
 export type SetupDock = { controls: ReactNode; camOn: boolean; micOn: boolean; leave?: ReactNode }
-export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
+export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock, leave }: { leave?: ReactNode; onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
   // change is made, and what comes next fades in. Everything else (a device answering, a setting opening) is at once.
@@ -602,7 +602,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
               />
             )
           }
-          actions={call ? call.leave : dock?.leave && <span aria-hidden className="invisible flex">{dock.leave}</span>}
+          actions={call ? call.leave : (dock?.leave ?? leave)}
         />
       )}
       {/* The column is as tall as the page. Nothing in it moves from step to step: Ivy's line has the room of its
