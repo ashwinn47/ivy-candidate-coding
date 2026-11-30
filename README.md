@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The timer starts from zero (v168)
+
+Aswin: "timer should start from zero". The timer in the bar counts up from 00:00:00 at Start assessment, where it counted the 60 minutes down (`TimeLeft` takes `used`; the component keeps its name). It stops at 60 minutes. Ivy still says ten and five minutes left and hands the work in when the time is over; asked about the time, she says the timer shows how much has gone.
+
+Checked headless (scratchpad `v166.cjs`): 00:00:01 a moment after Start assessment, and counting up.
+
 ## Leave is End, and Begin is Start assessment (v167)
 
 Aswin: "rename leave to end and accordingly change the icon. rename begin to start assessment". The bar's button is "End" with a stop mark where the hung-up phone was; its dialog is "End the assessment?" with Stay and End. The set-up's last button is "Start assessment". The help page, the picture in it and Ivy's answer to "where do I leave" say End. The hooks keep their names (`[data-leave]`, `[data-act="setup-begin"]`), and the event is still `Session Left`.

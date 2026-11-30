@@ -17,9 +17,12 @@ export const showTimer = () => hideTimer(false)
 
 export const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => n.toString().padStart(2, '0')).join(':')
 
-export function TimeLeft({ left, total }: { left: number; total: number }) {
+// `used`: the seconds gone since Start assessment. The time starts from zero and counts up (Aswin: "timer should
+// start from zero"), where the Test Taker's counts the time left down. It stops at `total`.
+export function TimeLeft({ used, total }: { used: number; total: number }) {
   const hidden = useTimerHidden()
-  const share = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0
+  const shown = Math.max(0, Math.min(total, used))
+  const share = total > 0 ? shown / total : 0
   return (
     <div data-timer={hidden ? 'hidden' : 'shown'} className="flex items-end gap-2">
       <label className="flex h-9 cursor-pointer items-center gap-2">
@@ -35,12 +38,12 @@ export function TimeLeft({ left, total }: { left: number; total: number }) {
         </button>
         <span className="t-p1 whitespace-nowrap text-[var(--tsr-text-primary)]">Hide Timer</span>
       </label>
-      <div role="timer" aria-label="Time left" aria-hidden={hidden} className={`flex w-[105px] flex-col ${hidden ? 'invisible' : ''}`}>
+      <div role="timer" aria-label="Time used" aria-hidden={hidden} className={`flex w-[105px] flex-col ${hidden ? 'invisible' : ''}`}>
         <span className="flex h-1 w-full rounded bg-[var(--tsr-border-subtle)]">
           <span data-timer-bar className="h-1 rounded bg-[var(--tsr-interactive-link)] transition-[width] duration-1000 ease-linear" style={{ width: `${share * 100}%` }} />
         </span>
         <span data-timer-time className="t-n2 px-1 pt-1 text-center text-[var(--tsr-text-primary)]">
-          {hhmmss(Math.max(0, left))}
+          {hhmmss(shown)}
         </span>
       </div>
     </div>

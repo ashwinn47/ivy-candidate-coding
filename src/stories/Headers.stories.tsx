@@ -103,7 +103,7 @@ const media = (notice: CallNotice | null = null) => (
     preview={<VideoTile on={false} name={CANDIDATE.name} mic="on" initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full" />}
   />
 )
-const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <TimeLeft left={3465} total={3600} /> : undefined} media={media(notice)} actions={leave} />
+const bar = (notice: CallNotice | null = null, timer = true) => <SessionBar className="bg-[var(--tsr-bg-surface)]" timer={timer ? <TimeLeft used={135} total={3600} /> : undefined} media={media(notice)} actions={leave} />
 export const SessionBars: Story = {
   name: "The session's top bar",
   render: () => (

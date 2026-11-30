@@ -1637,10 +1637,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const locked = phase !== 'coding' || submitted || !started
   const canRun = phase === 'coding' && started
 
-  // The time left, in the middle of the top bar: the timer of the existing candidate experience, counting the
-  // assessment's minutes down. That the session is recorded is a red mark on the candidate's own picture.
+  // The timer, in the middle of the top bar: the timer of the existing candidate experience, here counting up from
+  // zero at Start assessment. That the session is recorded is a red mark on the candidate's own picture.
   const sessionSeconds = INVITE.minutes * 60
-  const recording = <TimeLeft left={Math.max(0, timeLeft)} total={sessionSeconds} />
+  const recording = <TimeLeft used={elapsed} total={sessionSeconds} />
   // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
   // the top bar beside the candidate's own picture, on the opening call and over the workspace.
   const leaveButton = (

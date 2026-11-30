@@ -138,7 +138,7 @@ function OnCall({ moment }: { moment: Moment }) {
           stream,
           camOn: tools.camOn,
           micOn,
-          timer: <TimeLeft left={3576} total={3600} />,
+          timer: <TimeLeft used={24} total={3600} />,
           leave: (
             <TsrButton type="primary-destructive" icon="o-stop">
               End
