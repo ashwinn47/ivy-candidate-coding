@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No bar over the timer (v169)
+
+Aswin: "remove the blue bar above the timer". The 4 px bar the Test Taker has over the time is gone. The switch, "Hide Timer" and the time are on one line, centred in the bar's height.
+
+Checked headless (scratchpad `v166.cjs`) and by eye in its picture of the bar after Start assessment.
+
 ## The timer starts from zero (v168)
 
 Aswin: "timer should start from zero". The timer in the bar counts up from 00:00:00 at Start assessment, where it counted the 60 minutes down (`TimeLeft` takes `used`; the component keeps its name). It stops at 60 minutes. Ivy still says ten and five minutes left and hands the work in when the time is over; asked about the time, she says the timer shows how much has gone.

@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { track } from './analytics'
 
-// The timer of the existing candidate experience, as it is there (Figma: V8 | Test Taker Experience, Top Nav,
-// Timer, Device Web, Time Left; frame 125:17449): the switch that hides it with its label "Hide Timer", then a
-// block 105 wide with a 4 bar over the time left in N2, hours, minutes and seconds. A candidate who comes to the
-// coding task from the questions of the same assessment finds the time where it was and looking as it did.
-// The bar is the share of the time that is left, so it runs down with the number under it. Hidden, the block
-// keeps its room and the switch stays where it is.
+// The timer of the existing candidate experience (Figma: V8 | Test Taker Experience, Top Nav, Timer, Device
+// Web; frame 125:17449): the switch that hides it with its label "Hide Timer", then the time in N2, hours,
+// minutes and seconds, in a block 105 wide. A candidate who comes to the coding task from the questions of the
+// same assessment finds the timer where it was. Hidden, the block keeps its room and the switch stays where it is.
+// Two things are not as there, both asked for by Aswin: the time counts up from zero, and there is no bar over it.
+
 // Whether the candidate has hidden the time: one choice for the session.
 let timerHidden = false
 const subs = new Set<() => void>()
@@ -17,14 +17,15 @@ export const showTimer = () => hideTimer(false)
 
 export const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => n.toString().padStart(2, '0')).join(':')
 
+// The bar the Test Taker has over the time is left out (Aswin: "remove the blue bar above the timer"): the
+// time is on one line with the switch and its label.
 // `used`: the seconds gone since Start assessment. The time starts from zero and counts up (Aswin: "timer should
 // start from zero"), where the Test Taker's counts the time left down. It stops at `total`.
 export function TimeLeft({ used, total }: { used: number; total: number }) {
   const hidden = useTimerHidden()
   const shown = Math.max(0, Math.min(total, used))
-  const share = total > 0 ? shown / total : 0
   return (
-    <div data-timer={hidden ? 'hidden' : 'shown'} className="flex items-end gap-2">
+    <div data-timer={hidden ? 'hidden' : 'shown'} className="flex items-center gap-2">
       <label className="flex h-9 cursor-pointer items-center gap-2">
         <button
           type="button"
@@ -39,10 +40,7 @@ export function TimeLeft({ used, total }: { used: number; total: number }) {
         <span className="t-p1 whitespace-nowrap text-[var(--tsr-text-primary)]">Hide Timer</span>
       </label>
       <div role="timer" aria-label="Time used" aria-hidden={hidden} className={`flex w-[105px] flex-col ${hidden ? 'invisible' : ''}`}>
-        <span className="flex h-1 w-full rounded bg-[var(--tsr-border-subtle)]">
-          <span data-timer-bar className="h-1 rounded bg-[var(--tsr-interactive-link)] transition-[width] duration-1000 ease-linear" style={{ width: `${share * 100}%` }} />
-        </span>
-        <span data-timer-time className="t-n2 px-1 pt-1 text-center text-[var(--tsr-text-primary)]">
+        <span data-timer-time className="t-n2 flex h-9 items-center justify-center px-1 text-[var(--tsr-text-primary)]">
           {hhmmss(shown)}
         </span>
       </div>
