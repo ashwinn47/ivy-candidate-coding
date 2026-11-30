@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The 32 orb in coding's walkthrough band (v235)
+
+Aswin, with a screenshot of Ivy's mark beside her line in the band over coding's workspace (the walkthrough, and her lines while the chat is shut): "use the 32px orb here". It is the orb-ui orb now, at 32 across (`ORB_MARK` in `IvyOrb.tsx`), as in the set-up and the room: orange while she speaks, blue while she listens (moving with the microphone). The other small marks (16 in the chat headers, 24 on the landing page and in the review) are unchanged.
+
+Checked headless (scratchpad `v216-coding.cjs`): the orb beside her line in the band, blue as she waits for Got it; the walkthrough's twelve stops to the start, the announcement said.
+
 ## No Type instead on the call (v234)
 
 Aswin, with a screenshot of "Type instead" under Ivy's line on coding's opening call: "this not needed since its going to be interactive". In the orb look the call has no Type instead; the candidate answers out loud (the plain look, still used by the stories, keeps it).

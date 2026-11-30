@@ -11,6 +11,8 @@ export type OrbTurn = 'ivy' | 'you' | 'done'
 // Its place is a tenth larger, for the swell while Ivy speaks (calm preset: up to 1.1).
 export const ORB_LARGE = 380
 export const ORB_SMALL = 100
+// Beside Ivy's line in coding's walkthrough band, in place of her old mark (v235).
+export const ORB_MARK = 32
 const ROOM = 1.1
 // While the candidate talks the sphere pulses with their voice (down to 0.8 across at the loudest) and its
 // surface flows faster, quick to rise and fall, so it is plain that they are heard (v228: "show some movement in

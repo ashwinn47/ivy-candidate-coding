@@ -8,6 +8,7 @@ import { PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { IvyMark, Spoken, YouOrb } from './Ivy'
+import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
@@ -1962,7 +1963,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* At the foot, her line keeps clear of the walkthrough's widget in the left corner: on a window too
                   narrow for both, the line starts to the right of it. */}
               <div className={`mx-auto flex max-w-[880px] items-start gap-4 px-10 ${spot === 'run' ? 'pb-24 pt-7' : 'pb-7 pt-24'}`} style={walking && spot !== 'run' ? { paddingLeft: 'max(2.5rem, calc(230px - (100vw - 880px) / 2))' } : undefined}>
-                <IvyMark size={32} state={paused ? 'quiet' : ivy} className="mt-[3px]" />
+                {/* Her orb at 32 (v235: "use the 32px orb here"), as the set-up's and the room's: orange while she
+                    speaks, blue while she listens. */}
+                <span className="mt-px flex shrink-0">
+                  <IvyOrb turn={ivy === 'listening' && !paused ? 'you' : 'ivy'} speaking={ivy === 'speaking' && !paused} size={ORB_MARK} />
+                </span>
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">
                     {saying ? <Spoken text={saying} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text}
