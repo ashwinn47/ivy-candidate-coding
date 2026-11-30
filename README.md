@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No call controls under Ivy's line, and the narrow set-up in the orb look (v233)
+
+Aswin, with a screenshot of a camera and a settings button under Ivy's line on coding's opening call: "what is the cam n setting icon doing here?". They are the call's controls, which the set-up put under the line whenever the candidate's picture was not in the top bar. In the orb look they are gone from there; the orb and the line are the whole screen (the top bar keeps its settings beside the picture). Looking for where they came from turned up a set-up still in the old look: on a window under 820 wide the app treats it as a phone (`PhoneFlow` in `App.tsx`: the set-up, then the page that says the coding part needs a laptop), and that set-up now has the orb look as well.
+
+Checked headless (scratchpad `v233-coding.cjs`): coding at 1100 by 800, every check and the call with nothing under the line, on into the workspace; at 800 by 900 the narrow set-up in the orb look, every step, then the laptop page.
+
 ## 24 over the set-up's checks, and the orb sizes from the screen itself (v232)
 
 Aswin, with a screenshot of Yes and No just over the row of checks: "add 24px spacing between in all variants", then "maitain same 2 orb sizes in all variants". The squeeze came from the presenter's strip: the large orb was chosen from the window's height, and the strip, when open, takes 44 of it. Now `useOrbSize` measures the screen the orb is on (the set-up's page, 800 high for the large orb; the room under its bar, 736, so the two agree), so the orb is 380 or 100 the same way in every version with or without the strip. The row of checks keeps 24 over it (it was 40, set in v229). All the versions share this set-up (v230), so the gap and the two sizes hold in each.

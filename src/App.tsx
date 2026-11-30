@@ -59,7 +59,8 @@ export function PhoneFlow() {
     <Phone checked />
   ) : (
     <div className="relative h-full">
-      <Setup onDone={() => setChecked(true)} />
+      {/* The orb look, as in every version (v233). */}
+      <Setup orb onDone={() => setChecked(true)} />
     </div>
   )
 }
