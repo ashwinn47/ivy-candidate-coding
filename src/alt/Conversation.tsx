@@ -6,7 +6,7 @@ import { TsrButton } from '../tessera'
 import { IvyOrb, useOrbSize } from './IvyOrb'
 import { TwoLines } from './TwoLines'
 import { TurnStatus, turnOf } from './TurnStatus'
-import { nameIn, sameName } from '../names'
+import { nameIn, sameName, setHeardName } from '../names'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
 
@@ -141,11 +141,14 @@ export function ConversationSession() {
       track('Name Not Given', { kind: 'conversation' })
       await ivy.say(`I still did not catch it, so I will go by the name on your invite, ${CANDIDATE.first}.`)
     } else if (sameName(name, CANDIDATE.first)) {
-      await ivy.say(`Welcome, ${CANDIDATE.first}. I can hear you clearly.`)
+      // v249: in the name as they said it, and so for the rest of the interview.
+      setHeardName(name)
+      await ivy.say(`Welcome, ${name}. I can hear you clearly.`)
     } else {
       track('Name Mismatch', { kind: 'conversation' })
       ivy.add('event', `Name given: ${name}. Invited: ${CANDIDATE.name}. Flagged for review.`, 'warn')
       await ivy.say(`Thank you, ${name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`)
+      setHeardName(name)
     }
     setChecking(false)
     await ctl.begin(`This is your interview with ${COMPANY}, for the front-end developer role: five questions, answered out loud. It begins now; the timer and the recording have started.`)

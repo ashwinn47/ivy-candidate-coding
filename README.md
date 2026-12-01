@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy says the name the way the candidate said it (v249)
+
+Prompt: "pronouns the name as the candidate says it" (read as: pronounce the name as the candidate says it).
+
+Once Ivy has heard the name (the set-up's microphone step, or the conversation version's quick check), she uses it as speech to text took it down from the candidate, in place of the invite's spelling, in every line after that: her voice and the words on screen (`named()` in `src/names.ts`, applied where each version says a line). So a candidate who says "Aswin" hears "Welcome, Aswin" and later "You are all set, Aswin", not "Ashwin". The voice reads that spelling, which is as close as the voice can get to their own way of saying it; it does not copy their sound. A name that is not the invited one is still checked against the invite first ("This invite is for Ashwin"), then used from there on. Screens that are not Ivy speaking (the closing page, the name on the picture) keep the invite's name.
+
+Checked headless: set-up with "I'm Aswin" gives "Welcome, Aswin" and "You are all set, Aswin"; the conversation version gives "Welcome, Aswin".
+
+## Storybook link republished at v248 (Dec 1 2026)
+
+Prompt: "push the storybook link". https://ivy-candidate-stage-storybook.vercel.app now shows v248 (240 stories, was v211). Same steps as before: build, link inside `storybook-static` to the project `ivy-candidate-stage-storybook`, delete the token file the link step writes without reading it, deploy. Checked on the live link: the prototype story opens on the landing page with no errors, and the published code has v248's name check and status line. On the link Ivy has the browser voice only. The app links were not touched.
+
 ## Ivy listens like a person: the name, being cut short, silence, and whose turn it is (v248)
 
 Prompt: "do 1 to 5", the first five changes from Mani's review on 1 Dec (UX-1336).

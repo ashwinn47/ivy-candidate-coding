@@ -1,3 +1,5 @@
+import { CANDIDATE } from './task'
+
 // The candidate's name in what they said (v248, Mani on 1 Dec: "they don't say the name, you have to keep insisting
 // ... welcome Aswin ... if the name doesn't match, you have to flag it, that's the identity layer").
 // "My name is Ashwin", "I'm Ashwin", "this is Ashwin", or a short reply that is only a name ("Ashwin Nair",
@@ -32,3 +34,13 @@ export function sameName(a: string, b: string): boolean {
 
 // An answer that stops mid-sentence ("so I would first look at the, um"): Ivy asks them to go on.
 export const trailsOff = (said: string) => /\b(and|so|but|because|then|or|like|um+|uh+|er|the|a|an|to|with|of|which|that|if)\s*[.,…]*\s*$/i.test(said.trim())
+
+// The name as the candidate said it (v249: "pronounce the name as the candidate says it"). Once heard, Ivy uses
+// that spelling in her lines from then on, in her voice and in the words on screen, so the voice reads it the way
+// speech to text took it down from them ("Aswin" where the invite says "Ashwin"). Before that, and if nothing was
+// heard, the invite's first name. Lines that name the invite on purpose (a name that does not match it) are said
+// before the heard name is set.
+let heard = ''
+export const setHeardName = (n: string) => void (heard = n)
+export const callName = () => heard || CANDIDATE.first
+export const named = (text: string) => (heard && heard !== CANDIDATE.first ? text.replace(new RegExp(`\\b${CANDIDATE.first}\\b`, 'g'), heard) : text)

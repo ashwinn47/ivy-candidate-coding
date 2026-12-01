@@ -14,7 +14,7 @@ import { CHAT_MAX } from './Chat'
 import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
 import { dictationSupported, useDictation } from './dictation'
-import { nameIn, sameName } from './names'
+import { nameIn, named, sameName, setHeardName } from './names'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -55,7 +55,8 @@ const say = (at: SetupAt): string => {
     if (at.mic === 'quiet') return 'I cannot hear you yet. Let us pull up your settings.'
     if (at.mic === 'noname') return (at.asks ?? 1) <= 1 ? 'I can hear you, but I did not catch your name. What is your name?' : 'Please say your first name.'
     // Welcomed by the name they gave; a name that is not the invited one is noted for the reviewer (v248).
-    if (at.name) return sameName(at.name, CANDIDATE.first) ? `Welcome, ${CANDIDATE.first}. I can hear you clearly.` : `Thank you, ${at.name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`
+    // v249: welcomed by the name as they said it.
+    if (at.name) return sameName(at.name, CANDIDATE.first) ? `Welcome, ${at.name}. I can hear you clearly.` : `Thank you, ${at.name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`
     return 'I can hear you clearly.'
   }
   if (at.step === 'camera') {
@@ -67,7 +68,7 @@ const say = (at: SetupAt): string => {
     if (at.look === 'still') return 'I cannot see you move. Sit in front of the camera, or pick another one.'
     return 'I can see you clearly.'
   }
-  return META.ready(CANDIDATE.first)
+  return named(META.ready(CANDIDATE.first))
 }
 
 // Why the browser did not hand a device over.
@@ -265,6 +266,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       const n = nameIn(words)
       if (n) {
         if (!sameName(n, CANDIDATE.first)) track('Name Mismatch', { kind: 'setup' })
+        setHeardName(n)
         return go({ mic: 'heard', name: n })
       }
       const asks = (atRef.current.asks ?? 0) + 1
