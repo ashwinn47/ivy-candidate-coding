@@ -25,7 +25,7 @@ npm run dev        # http://localhost:4212
 
 ## Voice
 
-Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set (voice "Jessica", model `eleven_multilingual_v2`, since v250), else Azure Speech Neural (free tier, 500K characters a month) when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set; `AZURE_SPEECH_VOICE` picks the voice (default `en-IN-NeerjaNeural`). Copy `.env.example` to `.env.local` and paste the keys. Without either the browser's own voice speaks. The dev server reads the keys at start, so restart it after a change. On Vercel set the same names as environment variables.
+Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set (voice "Jessica" since v250, model `eleven_v3` since v251), else Azure Speech Neural (free tier, 500K characters a month) when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set; `AZURE_SPEECH_VOICE` picks the voice (default `en-IN-NeerjaNeural`). Copy `.env.example` to `.env.local` and paste the keys. Without either the browser's own voice speaks. The dev server reads the keys at start, so restart it after a change. On Vercel set the same names as environment variables.
 
 ## The lobby (v50, v51)
 
@@ -148,6 +148,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - Storybook: Candidate app, Landing, 14 stories: the invitation, expired and on a phone; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
+
+## A human, fun voice: ElevenLabs v3 with cues (v251)
+
+Prompt: "can you use a more lively human like voice from elevenlabs for ivy to have a fun conversation".
+
+- **The model.** ElevenLabs v3 (`eleven_v3`), the most human-sounding of its models, at its Creative setting (stability 0), still with the "Jessica" voice. It laughs, lifts and warms where a line asks for it. It takes about 2.4 seconds to make a sentence (the coding version fetches its lines ahead; the other versions make each line when it is due, so there is a short pause before a reply) and costs more per character than v250's model.
+- **Cues.** A line can carry cues for the voice in square brackets ("[warmly] Welcome, Aswin!", "[laughs softly] There you are!"). The voice performs them; they never show on screen or in the chat, the browser voice leaves them out, and the word timings are matched to the words shown, so the caption still follows her word by word (`plain()` and `timedMarks` in `src/speech.ts`). Cues are used where a person would warm up: hellos, the welcome by name, "There you are! Wave at me.", seeing the candidate, all set, thanks, reactions to answers, curious follow-ups, goodbyes. A few lines got an exclamation mark or a softer word to go with them ("Got it, thank you!", "Nice, thank you for that.").
+- **Fewer credits wasted.** The coding version fetched its lines ahead as written and then spoke them contracted (v250), so each was made twice; it now fetches them as they will be said.
+
+Samples in `Exp/ivy-voice-samples/` (outside the repository): `ivy-v3-jessica-tags.mp3` (with cues), `ivy-v3-jessica.mp3`, `ivy-v3-laura.mp3` (the other voice to compare). Checked headless with real clips: the caption follows the clip word by word with a cue in the line, and no cue ever shows; conversation, set-up and coding checks pass. Not checked: how it sounds to Aswin.
 
 ## A livelier voice, and Ivy talks like a person (v250)
 

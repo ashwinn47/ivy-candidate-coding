@@ -187,7 +187,7 @@ export function SpreadsheetSession() {
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl;
     await ivy.say(
-      `Hello ${CANDIDATE.first}. This is your spreadsheet assessment with ${COMPANY}, for the data analyst role. You will work with a small sheet of sales, in three short tasks, and then I will ask you one question about it.`,
+      `[warmly] Hello ${CANDIDATE.first}. This is your spreadsheet assessment with ${COMPANY}, for the data analyst role. You will work with a small sheet of sales, in three short tasks, and then I will ask you one question about it.`,
     );
     await ctl.walk([
       {

@@ -18,7 +18,7 @@ import { Setup, type SetupControl } from './Setup'
 import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
-import { elevenReady, isMuted, isPaused, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
+import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { spoken as asSaid } from './natural'
@@ -41,11 +41,12 @@ const SILENT = true
 // Every fixed line Ivy says, fetched from ElevenLabs ahead of time so nothing waits on the network.
 // The opening: Ivy has met the candidate in the set-up; she says what this assessment is and what she is, asks one
 // general question, and only then moves to the coding part.
-const GREET = `Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
+// v251: cues in square brackets are for the voice (ElevenLabs v3), never shown.
+const GREET = `[cheerfully] Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
 // She runs the assessment, not the code: the candidate does that. So she says what she does, not "I run it".
 const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
 const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
-const THANKS = `Thank you, ${CANDIDATE.first}. Good to have you here.`
+const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
 const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
 // What the candidate would say about themselves; the demo and the flow control use it.
 const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
@@ -132,7 +133,7 @@ const LINES = [
   'Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?',
   'How did you verify that the result works?',
   'And what would you improve next, and why?',
-  `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`,
+  `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. [warmly] Thanks, ${CANDIDATE.first}, and good luck!`,
 ]
 // The code a run is about: everything the tests can see.
 const codeOf = (files: File[]) => files.filter((f) => f.language === 'javascript').map((f) => `${f.name}\n${f.value}`).join('\n')
@@ -423,7 +424,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   useEffect(() => {
     alive.current = true
     elevenReady().then((ok) => {
-      if (ok) void prefetchAll(LINES)
+      // Fetched as they will be said (contracted, cues), so the clip is the one used (v251).
+      if (ok) void prefetchAll(LINES.map(asSaid))
     })
     return () => ((alive.current = false), stopSpeaking(), setPaused(false))
   }, [])
@@ -487,7 +489,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const sayNow = useCallback(async (said: string): Promise<void> => {
     if (!alive.current || skip.current) return
     // The name as the candidate said it, once heard (v249), and contracted as people speak (v250).
-    const text = asSaid(said)
+    const voiced = asSaid(said)
+    const text = plain(voiced)
     const mine = ++sayTurn.current
     const line = { text, kept: false }
     inFlight.current = line
@@ -496,7 +499,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setCaption('')
     setSaying(text)
     let upto = 0
-    const how = await speak(text, (u) => ((upto = u), mine === sayTurn.current && !line.kept && setCaption(text.slice(0, u))))
+    const how = await speak(voiced, (u) => ((upto = u), mine === sayTurn.current && !line.kept && setCaption(text.slice(0, u))))
     lineOn.current--
     if (inFlight.current === line) inFlight.current = null
     if (!alive.current) return
@@ -516,7 +519,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       while (alive.current && !skip.current && heardCount.current === before && (talkRef.current || Date.now() - t0 < 6000)) await wait(150)
       // What they said is taken as anything else said is; she goes on once they have finished.
       while (alive.current && talkRef.current) await wait(150)
-      if (alive.current && !skip.current && heardCount.current === before) return sayNowRef.current(text)
+      if (alive.current && !skip.current && heardCount.current === before) return sayNowRef.current(said)
       setIvy(listenResolve.current ? 'listening' : 'quiet')
       window.setTimeout(() => alive.current && nudgeRef.current(), 0)
       return
@@ -1241,7 +1244,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await say('And what would you improve next, and why?')
       await listen('Task four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
       if (!on) return
-      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. Thanks, ${CANDIDATE.first}, and good luck.`)
+      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. [warmly] Thanks, ${CANDIDATE.first}, and good luck!`)
       if (on) setPhase('done')
     })()
     return () => {

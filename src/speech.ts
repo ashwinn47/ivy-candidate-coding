@@ -1,5 +1,5 @@
 import { LIVE } from './mode'
-// Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server. Sarah, a warm female voice.
+// Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server.
 // Without a key, or if a call fails, the browser's own voice speaks. Her words are typed as she says them: a word
 // shows at the moment she starts it. With an ElevenLabs clip the moments are the engine's own timings; otherwise
 // they are worked out from the words and stretched over the clip, or over the text's reading time.
@@ -14,9 +14,15 @@ type Clip = { url: string; marks: Mark[] | null }
 // A word of the line: `upto` is where it ends in the text, `at` when she starts saying it.
 type Mark = { upto: number; at: number }
 const clips = new Map<string, Promise<Clip | null>>()
+// Cues for the voice in square brackets (v251, ElevenLabs v3: "[laughs softly]", "[excited]", "[warmly]"): the voice
+// performs them, they are never shown, and the browser voice leaves them out. `plain` is the line as shown.
+const CUE = /\[[^\]]*\]\s*/g
+export const plain = (text: string) => text.replace(CUE, '').replace(/\s{2,}/g, ' ').trim()
 
 // When each word starts, from the engine's timing of every character. Words are matched by their order, so a
 // character the engine wrote differently does not matter; if the word counts differ the timings are not used.
+// `text` is the line as sent (with any cues); the marks are for the line as shown (without them): the engine times
+// the cues as words too, so their words are left out before the rest are matched to the shown words.
 function timedMarks(text: string, chars: unknown, starts: unknown): Mark[] | null {
   if (!Array.isArray(chars) || !Array.isArray(starts) || chars.length !== starts.length) return null
   const at: number[] = []
@@ -26,8 +32,12 @@ function timedMarks(text: string, chars: unknown, starts: unknown): Mark[] | nul
     if (!gap && !inWord) at.push(Number(starts[i]) || 0)
     inWord = !gap
   })
-  const ends = [...text.matchAll(/\S+/g)].map((m) => m.index + m[0].length)
-  return ends.length && at.length === ends.length ? ends.map((upto, i) => ({ upto, at: at[i] })) : null
+  const sent = [...text.matchAll(/\S+/g)]
+  if (at.length !== sent.length) return null
+  const cues = [...text.matchAll(CUE)].map((m) => [m.index, m.index + m[0].trimEnd().length])
+  const kept = at.filter((_, i) => !cues.some(([a, b]) => sent[i].index! < b && sent[i].index! + sent[i][0].length > a))
+  const ends = [...plain(text).matchAll(/\S+/g)].map((m) => m.index + m[0].length)
+  return ends.length && kept.length === ends.length ? ends.map((upto, i) => ({ upto, at: kept[i] })) : null
 }
 // Without timings: each word takes time by its length, and she rests after a comma and longer after a full stop.
 // `at` here is the share of the whole line (0 to 1) that has gone by when the word starts.
@@ -206,9 +216,11 @@ function watchVoice(mine: number, onVoice: () => void): () => void {
   }
 }
 
-export function speak(text: string, onWord?: (upto: number) => void): Promise<'done' | 'cut'> {
+// `voiced` may hold cues; `onWord` counts in the line as shown (plain).
+export function speak(voiced: string, onWord?: (upto: number) => void): Promise<'done' | 'cut'> {
   stopSpeaking()
   const mine = ++turn
+  const text = plain(voiced)
   return new Promise((resolve) => {
     let done = false
     let raf = 0
@@ -301,7 +313,7 @@ export function speak(text: string, onWord?: (upto: number) => void): Promise<'d
       }
       step()
     }
-    clip(text).then(async (c) => {
+    clip(voiced).then(async (c) => {
       await whenRunning()
       if (mine !== turn) return finish()
       if (!c) return browser()

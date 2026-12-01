@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { speak, stopSpeaking, wait } from '../speech'
+import { plain, speak, stopSpeaking, wait } from '../speech'
 import { dictationSupported, useDictation, useVoiceEnd } from '../dictation'
 import { isQuestion } from '../Chat'
 import type { IvyState } from '../Ivy'
@@ -56,12 +56,14 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const lastSaid = useRef('')
   const sayNow = async (line: string): Promise<void> => {
     if (!alive.current) return
-    const text = spoken(line)
+    // As she says it (the name as heard, contracted, any cues for the voice), and as it is shown (no cues).
+    const voiced = spoken(line)
+    const text = plain(voiced)
     setIvy('speaking')
     setSaying(text)
     setCaption('')
     let upto = 0
-    const how = await speak(text, (u) => ((upto = u), alive.current && setCaption(text.slice(0, u))))
+    const how = await speak(voiced, (u) => ((upto = u), alive.current && setCaption(text.slice(0, u))))
     if (!alive.current) return
     // Cut short by the candidate (v248): the part she said goes into the chat, and she listens. If what they say
     // comes to nothing (a cough, a word to someone else) within six seconds, she says the line again.
@@ -78,7 +80,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
       setHeld(true)
       while (alive.current && sent.current === before && (voiceRef.current || Date.now() - t0 < 6000)) await wait(150)
       setHeld(false)
-      if (alive.current && sent.current === before) return sayNow(text)
+      if (alive.current && sent.current === before) return sayNow(line)
       return
     }
     lastSaid.current = text

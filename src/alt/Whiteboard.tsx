@@ -154,7 +154,7 @@ export function WhiteboardSession() {
 
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl
-    await ivy.say(`Hello ${CANDIDATE.first}. This is your whiteboard round with ${COMPANY}, for the front-end developer role. You will sketch a small app in three parts, and talk me through it as you go.`)
+    await ivy.say(`[warmly] Hello ${CANDIDATE.first}. This is your whiteboard round with ${COMPANY}, for the front-end developer role. You will sketch a small app in three parts, and talk me through it as you go.`)
     await ctl.walk([
       { sel: '[data-wb-task]', say: 'The task is here, in three parts. The part we are on is open, and each one ticks off when it is done.' },
       { sel: '[data-wb-board]', say: 'This is your whiteboard. Draw anywhere on it; you can move around and zoom.' },
@@ -187,7 +187,7 @@ export function WhiteboardSession() {
     }
     current.current = ''
     setAt(PARTS.length)
-    await ivy.say(`That was the last part, ${CANDIDATE.first}. Your board is saved for the ${COMPANY} team. Press Finish when you are ready.`)
+    await ivy.say(`[cheerfully] That was the last part, ${CANDIDATE.first}! Your board is saved for the ${COMPANY} team. Press Finish when you are ready.`)
     setOver(true)
   }
 

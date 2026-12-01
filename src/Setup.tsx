@@ -6,7 +6,7 @@ import { SelfVideo } from './SelfVideo'
 import { Fa, TsrButton } from './tessera'
 import { CANDIDATE, COMPANY } from './task'
 import { META } from './kind'
-import { speak, stopSpeaking } from './speech'
+import { plain, speak, stopSpeaking } from './speech'
 import { PermissionHelp, type Browser } from './PermissionHelp'
 import { Diagnostics, Trouble } from './Diagnostics'
 import { secondsSince, track } from './analytics'
@@ -47,7 +47,7 @@ const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idl
 const say = (at: SetupAt): string => natural(written(at))
 const written = (at: SetupAt): string => {
   // She does not greet them by the invite's name before she has asked for it (v248).
-  if (at.step === 'welcome') return at.hi === 'welcome' ? 'Hi, welcome.' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
+  if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Your browser will ask for it: choose Allow.'
@@ -58,19 +58,19 @@ const written = (at: SetupAt): string => {
     if (at.mic === 'noname') return (at.asks ?? 1) <= 1 ? 'I can hear you, but I did not catch your name. What is your name?' : 'Please say your first name.'
     // Welcomed by the name they gave; a name that is not the invited one is noted for the reviewer (v248).
     // v249: welcomed by the name as they said it.
-    if (at.name) return sameName(at.name, CANDIDATE.first) ? `Welcome, ${at.name}. I can hear you clearly.` : `Thank you, ${at.name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`
+    if (at.name) return sameName(at.name, CANDIDATE.first) ? `[warmly] Welcome, ${at.name}! I can hear you clearly.` : `Thank you, ${at.name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`
     return 'I can hear you clearly.'
   }
   if (at.step === 'camera') {
     if (at.cam === 'idle' || at.cam === 'asking') return 'Now your camera. Choose Allow when your browser asks.'
     if (at.cam === 'blocked') return 'The camera is blocked for this page. Here is how to turn it on.'
     if (at.cam === 'none') return 'I cannot find a camera. Connect one, then try again.'
-    if (at.look === 'wait') return 'There you are. Wave at me.'
+    if (at.look === 'wait') return '[laughs softly] There you are! Wave at me.'
     if (at.look === 'dark') return 'It is dark where you are. Turn a light on, or face a window.'
     if (at.look === 'still') return 'I cannot see you move. Sit in front of the camera, or pick another one.'
-    return 'I can see you clearly.'
+    return '[cheerfully] I can see you clearly.'
   }
-  return named(META.ready(CANDIDATE.first))
+  return named(`[excited] ${META.ready(CANDIDATE.first)}`)
 }
 
 // Why the browser did not hand a device over.
@@ -194,7 +194,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const devices = useDevices(`${tick}${stream ? 1 : 0}`)
 
   // Ivy says the line for where the set-up is; it is typed as she says it. `said` ends true once she is through.
-  const line = say(at)
+  // As shown (no cues); `sayLine` is as said, with any cues for the voice (v251).
+  const sayLine = say(at)
+  const line = plain(sayLine)
   const [said, setSaid] = useState(false)
   // The conversation so far: Ivy's lines as she starts them, and what the candidate answered. It is not shown
   // here; it goes on into the session's chat when the set-up is done.
@@ -211,7 +213,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     setShown('')
     setSaid(false)
     setSpeaking(true)
-    void speak(line, (upto) => on && setShown(line.slice(0, upto))).then(() => on && (setSpeaking(false), setSaid(true)))
+    void speak(sayLine, (upto) => on && setShown(line.slice(0, upto))).then(() => on && (setSpeaking(false), setSaid(true)))
     return () => ((on = false), stopSpeaking())
   }, [line])
 

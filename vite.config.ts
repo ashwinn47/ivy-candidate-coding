@@ -6,11 +6,13 @@ import tailwindcss from '@tailwindcss/vite'
 // the moment each character is said, sent on as JSON beside the sound). Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
 // Without either the route answers 503 and the browser's own voice speaks instead.
-// v250 ("try more lively voice ... I don't want to feel like I'm talking to an agent"): the expressive model instead of
-// the fastest one (flash), and settings that let the voice move: less stability (more rise and fall), some style,
-// a touch quicker. Costs about twice the credits per character of flash.
-const ELEVEN_MODEL = 'eleven_multilingual_v2'
-const ELEVEN_SETTINGS = { stability: 0.32, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true, speed: 1.06 }
+// v251 ("a more lively human like voice ... to have a fun conversation"): ElevenLabs v3, the most human of its
+// models, at its "Creative" stability (0; v3 takes only 0, 0.5 or 1), so it laughs, lifts and warms where the line
+// asks. It performs cues in square brackets ("[laughs softly]", "[warmly]"), which the app never shows. Slower to make
+// a line than flash (about 2.4 seconds for a sentence) and dearer; the word timings still come back.
+// (v250 was eleven_multilingual_v2 with stability 0.32, style 0.45; before that eleven_flash_v2_5.)
+const ELEVEN_MODEL = 'eleven_v3'
+const ELEVEN_SETTINGS = { stability: 0 }
 const xml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c] as string)
 function tts(env: Record<string, string>): Plugin {
   const engine = env.ELEVENLABS_API_KEY ? 'elevenlabs' : env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? 'azure' : null

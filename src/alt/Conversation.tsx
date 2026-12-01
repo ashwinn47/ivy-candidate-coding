@@ -5,6 +5,7 @@ import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
 import { IvyOrb, useOrbSize } from './IvyOrb'
 import { TwoLines } from './TwoLines'
+import { plain } from '../speech'
 import { TurnStatus, turnOf } from './TurnStatus'
 import { nameIn, sameName, setHeardName } from '../names'
 import { CANDIDATE, COMPANY } from '../task'
@@ -95,7 +96,8 @@ function reactTo(q: Question, said: string): { follow: string; ack: string | nul
   if (p && words.split(' ').length >= 2) return { follow: `You said you ${p[1].toLowerCase()} ${words}. Tell me a little more about that.`, ack: null }
   return { follow: q.follow, ack: null }
 }
-const ACKS = ['Thank you.', 'Got it, thank you.', 'That helps, thank you.', 'Thank you, that is clear.', 'Thank you for that.']
+// v251: said warmly (a cue for the voice, never shown).
+const ACKS = ['Thank you.', 'Got it, thank you!', 'Oh, that helps, thank you.', 'Thank you, that is clear.', 'Nice, thank you for that.']
 const MORE = 'Could you say a little more about that?'
 
 export function ConversationSession() {
@@ -114,8 +116,8 @@ export function ConversationSession() {
     () => current.current,
   )
   const ask = async (ctl: Ctl, text: string, demo: string) => {
-    current.current = text
-    setAsked(text)
+    current.current = plain(text)
+    setAsked(plain(text))
     await ctl.ivy.say(text)
     return ctl.ivy.listen(demo)
   }
@@ -126,7 +128,7 @@ export function ConversationSession() {
     setChecking(true)
     // v248 (Mani on 1 Dec): she asks for the name, keeps asking until she has it, welcomes them by it, and flags
     // a name that is not the invited one (the identity layer).
-    await ivy.say('Hello, I am Ivy. A quick check before we start: can you hear me? Tell me your name.')
+    await ivy.say('[warmly] Hello, I am Ivy! A quick check before we start: can you hear me? Tell me your name.')
     let said = await ivy.listen(`Yes, I can hear you. I am ${CANDIDATE.first}.`)
     if (/\b(no|not|can'?t|cannot|barely)\b/i.test(said) && !nameIn(said)) {
       await ivy.say('Check that your sound is on and turned up. Then tell me your name.')
@@ -143,7 +145,7 @@ export function ConversationSession() {
     } else if (sameName(name, CANDIDATE.first)) {
       // v249: in the name as they said it, and so for the rest of the interview.
       setHeardName(name)
-      await ivy.say(`Welcome, ${name}. I can hear you clearly.`)
+      await ivy.say(`[warmly] Welcome, ${name}! I can hear you clearly.`)
     } else {
       track('Name Mismatch', { kind: 'conversation' })
       ivy.add('event', `Name given: ${name}. Invited: ${CANDIDATE.name}. Flagged for review.`, 'warn')
@@ -160,13 +162,13 @@ export function ConversationSession() {
       if (wordsIn(a) < 8) a += ' ' + (await ask(ctl, MORE, q.demo))
       const r = reactTo(q, a)
       track('Ivy Reacted', { kind: 'conversation', n: i + 1, to: r.ack ? 'topic' : r.follow === q.follow ? 'none' : 'phrase' })
-      await ask(ctl, r.follow, q.demoFollow)
-      await ivy.say(r.ack ?? ACKS[i % ACKS.length])
+      await ask(ctl, `[curious] ${r.follow}`, q.demoFollow)
+      await ivy.say(`[warmly] ${r.ack ?? ACKS[i % ACKS.length]}`)
     }
     setAt(QUESTIONS.length)
     current.current = ''
     setAsked('')
-    await ivy.say(`That was the last question, ${CANDIDATE.first}. Thank you for your time. Press Finish when you are ready, and the ${COMPANY} team will be in touch.`)
+    await ivy.say(`[cheerfully] That was the last question, ${CANDIDATE.first}! Thank you for your time. Press Finish when you are ready, and the ${COMPANY} team will be in touch.`)
     setOver(true)
   }
 
