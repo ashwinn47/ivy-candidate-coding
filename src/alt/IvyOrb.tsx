@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Orb, type OrbSignal } from 'orb-ui'
+import { LOOK } from '../kind'
+import { IvyAvatar } from './IvyAvatar'
 
 // The orb of the conversation room (v217), drawn by orb-ui (github.com/exprmntl/orb-ui, MIT) in its "cloud" theme
 // and fed by Ivy, not by a voice provider (orb-ui's controlled mode). Its colours are the Figma two-colour orb's
@@ -50,7 +52,12 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 // `level`: the candidate's level from elsewhere (the set-up has its own microphone check, v221), instead of opening
 // the microphone here. `nod`: a number that changes each time Ivy takes in more of what the candidate says; each
 // change swells the orb for a moment, a nod that she is following (v225).
-export function IvyOrb({ turn, speaking, size, level, nod, pulse }: { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }) {
+type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
+// Ivy wherever she shows: the orb, or her avatar in the avatar versions (v254), in the same box at the same sizes.
+export function IvyOrb(p: IvyProps) {
+  return LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
+}
+function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
   const own = useMicLevel(turn === 'you' && level === undefined)
   const nodding = useNod(nod)
   const mic = Math.max(level ?? own, nodding)
@@ -83,7 +90,7 @@ export function IvyOrb({ turn, speaking, size, level, nod, pulse }: { turn: OrbT
 }
 
 // A short swell (0.7, falling back over 250 ms) each time `nod` changes.
-function useNod(nod: number | undefined) {
+export function useNod(nod: number | undefined) {
   const [v, setV] = useState(0)
   const first = useRef(true)
   useEffect(() => {
@@ -97,7 +104,7 @@ function useNod(nod: number | undefined) {
 }
 
 // How loud the candidate is, 0 to 1, from the microphone (a level only; nothing is recorded here).
-function useMicLevel(on: boolean) {
+export function useMicLevel(on: boolean) {
   const [level, setLevel] = useState(0)
   useEffect(() => {
     if (!on || !navigator.mediaDevices?.getUserMedia) return
@@ -144,7 +151,7 @@ function useMicLevel(on: boolean) {
 
 // Ivy's voice has no level the page can read (the browser voice gives none), so the orb follows the rhythm of
 // speech instead: syllable-fast rises and falls under a slower phrase swell.
-function useVoiceLevel(on: boolean) {
+export function useVoiceLevel(on: boolean) {
   const [level, setLevel] = useState(0)
   const seed = useRef(Math.random() * 10)
   useEffect(() => {

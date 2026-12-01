@@ -211,3 +211,23 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 [data-kept-hidden] * {
   visibility: hidden !important;
 }
+
+/* v254: the intro's cards on the call come in with a short rise and fade; nothing moves after that. */
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-in {
+  animation: intro-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-in {
+    animation: none;
+  }
+}

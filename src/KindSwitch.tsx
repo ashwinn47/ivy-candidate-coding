@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Fa, TsrMenu, TsrMenuItem } from './tessera'
-import { KIND, KINDS, KIND_ORDER, switchKind } from './kind'
+import { KIND, KINDS, LOOK, VERSIONS, VERSION_NOW, switchKind } from './kind'
 import { track } from './analytics'
 
 // The presenter's dropdown of versions, in the strip that opens on v: the button says which version is on, and
@@ -20,25 +20,25 @@ export function KindSwitch() {
   return (
     <div ref={box} data-kind-switch={KIND} className="relative">
       <button type="button" data-act="kind-switch" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Switch version" className="glass-btn glass-text t-p3 w-auto! gap-1.5 px-2.5 font-medium">
-        {KINDS[KIND].label}
+        {VERSION_NOW?.label ?? KINDS[KIND].label}
         <Fa name="o-chevron-down" size={12} />
       </button>
       {open && (
         <div className="absolute bottom-[calc(100%+8px)] left-0 z-[70]">
           <TsrMenu width={220}>
-            {KIND_ORDER.map((k) => (
+            {VERSIONS.map((v) => (
               <TsrMenuItem
-                key={k}
+                key={v.label}
                 radio
-                selected={k === KIND}
+                selected={v === VERSION_NOW}
                 onClick={() => {
                   setOpen(false)
-                  if (k === KIND) return
-                  track('Version Switched', { from: KIND, to: k })
-                  switchKind(k)
+                  if (v === VERSION_NOW) return
+                  track('Version Switched', { from: `${KIND} ${LOOK}`, to: `${v.kind} ${v.look}` })
+                  switchKind(v.kind, v.look)
                 }}
               >
-                <span data-kind={k}>{KINDS[k].label}</span>
+                <span data-kind={v.kind} data-look={v.look}>{v.label}</span>
               </TsrMenuItem>
             ))}
           </TsrMenu>

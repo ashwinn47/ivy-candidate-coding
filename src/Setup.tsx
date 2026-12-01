@@ -105,6 +105,9 @@ export type SetupCall = {
   state: 'listening' | 'muted' | 'camera' | null
   // The session's own camera picture; the set-up's picture stands in until it arrives.
   stream: MediaStream | null
+  // A card of the intro under Ivy's line (v254): the company, the candidate's picture, the questions, the track.
+  // With one up, the orb sits small beside her line, as in a set-up step with something to show.
+  show?: ReactNode
   camOn: boolean
   micOn: boolean
   // The recording timer, Leave, and the call's controls (camera, settings). `barControls`: the ones beside the
@@ -694,7 +697,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // In the orb look, a step with something to show (the picture, the browser's help, a field, the diagnostics)
   // has the orb small and beside Ivy's line, not over it, so all of it fits the window (Aswin: "resize the orb
   // and align the caption horizontally with the orb to fit in the setup components").
-  const busy = orb && ((camUp && !docked) || (at.step === 'mic' && at.mic === 'blocked') || (at.step === 'camera' && at.cam === 'blocked') || failing || (at.step === 'sound' && at.sound === 'help') || (micUp && at.mic === 'quiet'))
+  const busy = orb && (!!call?.show || (camUp && !docked) || (at.step === 'mic' && at.mic === 'blocked') || (at.step === 'camera' && at.cam === 'blocked') || failing || (at.step === 'sound' && at.sound === 'help') || (micUp && at.mic === 'quiet'))
   // The orb and Ivy's line move only when the layout changes between those two (v224: "the orb shouldn't move up
   // and down"): played from where they were to where they are (300 ms, the same ease as the picture's), the orb
   // at its new size from the start (v227). Within a layout nothing over the line changes height, so the orb stays put.
@@ -771,7 +774,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         )}
         {orb ? (
           <>
-            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
+            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.show ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
             {/* Side by side, the orb sits at the top of the row: a line of three rows grows downward, the orb stays. */}
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
@@ -837,6 +840,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             {/* Two lines of room, always: a long answer shows its newest words. */}
             {/* In the orb look her line and the candidate's words are under the orb, so only a held call's notice
                 (muted, camera off) shows here. */}
+            {call.show}
             {(!orb || (call.state && call.state !== 'listening' && !call.voice)) && <div className="flex h-12 items-start overflow-hidden">{waiting}</div>}
             {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to
                 write on in its place once it is pressed. Talking is what the screen is for. */}

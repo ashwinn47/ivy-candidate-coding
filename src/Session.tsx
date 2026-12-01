@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { KindSwitch } from './KindSwitch'
-import { KIND, PRESENTER_OPEN } from './kind'
+import { KIND, META, PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
@@ -23,6 +23,7 @@ import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
+import { ICEBREAKERS, IntroCard, IntroCompany, IntroQuestions, IntroTrack, IntroYou, stylise, trackFrom, type Track } from './Intro'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -45,11 +46,14 @@ const SILENT = true
 const GREET = `[cheerfully] Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
 // She runs the assessment, not the code: the candidate does that. So she says what she does, not "I run it".
 const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
-const ASK_INTRO = 'Before we get to the code, tell me a little about yourself and the work you have been doing.'
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
+ // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
+const PIC_ASK = '[warmly] Before we start, let me make you a little picture for this session. Look at your camera for a second.'
+const PIC_DONE = '[laughs softly] There you are! That is you for today.'
+const PIC_NONE = 'I cannot get a picture from your camera, so your initials will do. No problem at all.'
+const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
+const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
-// What the candidate would say about themselves; the demo and the flow control use it.
-const DEMO_INTRO = `I'm ${CANDIDATE.first}, a front-end developer with four years in React. Most recently I rebuilt the booking flow for a travel product and moved its tests to Testing Library. I like the part where design meets code.`
 // What Ivy says off script: when the candidate's camera has been off for a while.
 const CAMERA_ASK = `${CANDIDATE.first}, your camera is off. Please turn it on so we can continue.`
 const CAMERA_THANKS = 'Thank you. Let us continue.'
@@ -118,7 +122,11 @@ const LINES = [
   WRAP_OPEN_TIMED,
   GREET,
   AI_NOTE,
-  ASK_INTRO,
+  PIC_ASK,
+  PIC_DONE,
+  TRACK_FULL,
+  TRACK_FOCUS,
+  ...ICEBREAKERS.map((q) => q.ask),
   THANKS,
   TO_CODING,
   'Everything for this task is in one file, the README. If you are ever in doubt, open it.',
@@ -370,6 +378,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The candidate's own camera for the session. It is asked for in Ivy's set-up, with the candidate's say; the
   // session takes it from the moment they are in, with the camera they chose there.
   const [selfStream, setSelfStream] = useState<MediaStream | null>(null)
+  const selfStreamRef = useRef<MediaStream | null>(null)
+  selfStreamRef.current = selfStream
   const [camId, setCamId] = useState('')
   const [camOn, setCamOn] = useState(true)
   useEffect(() => {
@@ -399,6 +409,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
   // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `heard` is the
   // candidate's answer, held for a moment once it is in (it is in the thread by then).
+  // The intro's cards on the call (v254): which one, the picture made of the candidate, the question in hand, the track.
+  const [intro, setIntro] = useState<'company' | 'you' | 'questions' | 'track' | null>(null)
+  const [picture, setPicture] = useState<string | null>(null)
+  const [making, setMaking] = useState(false)
+  const [qAt, setQAt] = useState(0)
+  const [trackSet, setTrackSet] = useState<Track>('focus')
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -972,25 +988,56 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // First the people part: what this assessment is, who Ivy is, and one general question. The code comes after.
       if (start <= 1) {
         setHelloAt('greet')
+        // v254: the call is built up on screen as she talks: who the company is and what the session holds.
+        setIntro('company')
         await say(GREET)
         await say(AI_NOTE)
       }
-      if (start <= 2) await say(ASK_INTRO)
-      // Skipped ahead to the question: it was not said, but it is what she is waiting on, so it is put up.
-      if (skip.current === 'greet') ((skip.current = null), start <= 2 && on && (add('ivy', ASK_INTRO), setCaption('')))
-      if (!on) return
-      if (!skip.current && start <= 2) {
-        setHelloAt('ask')
-        const answer = await listen(DEMO_INTRO, 5200)
+      // Skipped ahead (the presenter's Next): straight to the questions.
+      const skipped = () => (skip.current === 'greet' ? ((skip.current = null), true) : false)
+      if (start <= 2 && !skipped() && on) {
+        // A stylised picture of the candidate from their camera, beside Ivy (Mani: "take the candidate's photo,
+        // make it stylised ... so they feel they are also an agent").
+        setIntro('you')
+        setMaking(true)
+        await say(PIC_ASK)
+        const pic = skip.current ? null : await stylise(selfStreamRef.current)
         if (!on) return
-        // A beat after the answer lands in the thread; longer when it was played for the candidate.
-        if (answer && !skip.current) {
-          setHeard(answer)
-          await wait(demo || answer === DEMO_INTRO ? 3200 : 1200)
-          setHeard('')
-          if (!on) return
-        }
+        setPicture(pic)
+        setMaking(false)
+        await say(pic ? PIC_DONE : PIC_NONE)
       }
+      skipped()
+      if (start <= 2 && on) {
+        // Three icebreakers, the CV with the second; the answers set the track (Mani: "use that input to
+        // dynamically change your questions").
+        setIntro('questions')
+        const answers: string[] = []
+        for (let i = 0; i < ICEBREAKERS.length && on; i++) {
+          setQAt(i)
+          await say(ICEBREAKERS[i].ask)
+          if (skipped()) (add('ivy', ICEBREAKERS[i].ask), setCaption(''))
+          if (!on) return
+          setHelloAt('ask')
+          const answer = await listen(ICEBREAKERS[i].demo, 4200)
+          if (!on) return
+          if (answer) {
+            answers.push(answer)
+            setHeard(answer)
+            await wait(demo || answer === ICEBREAKERS[i].demo ? 1800 : 900)
+            setHeard('')
+          }
+          setHelloAt('greet')
+        }
+        setQAt(ICEBREAKERS.length)
+        const tr = trackFrom(answers)
+        setTrackSet(tr)
+        setIntro('track')
+        track('Track Set', { track: tr, answers: answers.length })
+        await say(tr === 'full' ? TRACK_FULL : TRACK_FOCUS)
+        skipped()
+      }
+      setIntro(null)
       setHelloAt('brief')
       await say(THANKS)
       await say(TO_CODING)
@@ -1887,7 +1934,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // bubble at the right, 32 between turns. Workspace events as one-line notes between them. The foot keeps room
   // for the time under the last turn.
   // Whose turn it is, in words beside the orb (v248): speaking, waiting on the candidate, or hearing them.
-  const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
+// The intro's card on the call, under Ivy's line (v254).
+  const introEl =
+    intro === 'company' ? (
+      <IntroCard key="company" id="company"><IntroCompany minutes={META.minutes} /></IntroCard>
+    ) : intro === 'you' ? (
+      <IntroCard key="you" id="you"><IntroYou picture={picture} making={making} /></IntroCard>
+    ) : intro === 'questions' ? (
+      <IntroCard key="questions" id="questions"><IntroQuestions at={qAt} cv={qAt === 1} /></IntroCard>
+    ) : intro === 'track' ? (
+      <IntroCard key="track" id="track"><IntroTrack track={trackSet} /></IntroCard>
+    ) : undefined
+    const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
     <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
       {turns.map((turn, i) =>
@@ -2134,6 +2192,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
+                    show: introEl,
                     camOn,
                     micOn,
                     timer: recording,
