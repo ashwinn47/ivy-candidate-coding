@@ -81,15 +81,16 @@ export const META = KINDS[KIND]
 
 // How Ivy is drawn (v254, Mani on 1 Dec: test the ball against an avatar "with some animations"): the orb, or an
 // animated avatar of her. One look for the whole session, wherever she shows. The application has the orb.
-export type Look = 'orb' | 'avatar'
+// v255: 'video', Ivy as a live Tavus video (the realistic level of the three Mani named).
+export type Look = 'orb' | 'avatar' | 'video'
 const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
   const asked = new URLSearchParams(window.location.search).get('look')
-  if (asked === 'orb' || asked === 'avatar') return asked
+  if (asked === 'orb' || asked === 'avatar' || asked === 'video') return asked
   try {
     const kept = window.localStorage.getItem(LOOK_KEY)
-    if (kept === 'orb' || kept === 'avatar') return kept
+    if (kept === 'orb' || kept === 'avatar' || kept === 'video') return kept
   } catch {
     // A private window may refuse storage.
   }
@@ -104,8 +105,10 @@ export type Version = { kind: Kind; look: Look; label: string }
 export const VERSIONS: Version[] = [
   { kind: 'coding', look: 'orb', label: 'Coding with orb' },
   { kind: 'coding', look: 'avatar', label: 'Coding with avatar' },
+  { kind: 'coding', look: 'video', label: 'Coding with video' },
   { kind: 'coding2', look: 'orb', label: 'Coding 2 with orb' },
   { kind: 'coding2', look: 'avatar', label: 'Coding 2 with avatar' },
+  { kind: 'coding2', look: 'video', label: 'Coding 2 with video' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

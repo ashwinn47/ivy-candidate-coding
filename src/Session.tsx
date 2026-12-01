@@ -21,6 +21,7 @@ import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
+import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { ICEBREAKERS, IntroCard, IntroCompany, IntroQuestions, IntroTrack, IntroYou, stylise, trackFrom, type Track } from './Intro'
@@ -278,6 +279,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const hearing = (ivy === 'listening' || (canDictate && canListen)) && !demo && micOn && !camHold
   // How loud the candidate is, while she hears them: shown in the input, so they can see it is working.
   const voiceLevel = useMicLevel(hearing, '', () => {})
+  // Ivy on video (v255): the Tavus call ends with the session (left, or done), a moment after her last line, so it
+  // stops costing minutes; closing the page ends it too (tavus.ts).
+  useEffect(() => {
+    if (phase !== 'done') return
+    const t = window.setTimeout(endTavus, 6000)
+    return () => window.clearTimeout(t)
+  }, [phase])
   // The played candidate does not cut Ivy short; a real one can (v248).
   useEffect(() => {
     setBargeIn(!demo)

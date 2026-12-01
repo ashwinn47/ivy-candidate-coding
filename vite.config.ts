@@ -73,6 +73,72 @@ function tts(env: Record<string, string>): Plugin {
   }
 }
 
+// Tavus, Ivy as a realistic video (v255): the key stays here, on the dev server.
+// GET /api/tavus: whether a key is set. GET /api/tavus/replicas: the plan's video faces (names and ids only).
+// POST /api/tavus/start: a live conversation with the "Ivy" face in echo mode (she says only the lines the page sends;
+// no Tavus model talks for her), on a PAL made once on the account and found again by its name. Answers with the
+// call's address. POST /api/tavus/end {id}: ends it, so it stops costing minutes.
+const TAVUS = 'https://tavusapi.com/v2'
+const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
+const PAL_NAME = 'Ivy candidate app (echo)'
+function tavus(env: Record<string, string>): Plugin {
+  const key = env.TAVUS_API_KEY
+  let pal: string | null = null
+  const call = async (path: string, init?: RequestInit) => {
+    const r = await fetch(TAVUS + path, { ...init, headers: { 'x-api-key': key, 'content-type': 'application/json', ...(init?.headers ?? {}) } })
+    const j = (await r.json().catch(() => null)) as Record<string, unknown> | null
+    return { ok: r.ok, status: r.status, j }
+  }
+  const findPal = async (): Promise<string> => {
+    if (pal) return pal
+    const list = await call('/pals?limit=100')
+    const rows = ((list.j?.data as Record<string, unknown>[] | undefined) ?? [])
+    const got = rows.find((x) => (x.pal_name ?? x.persona_name) === PAL_NAME)
+    if (got) return (pal = String(got.pal_id ?? got.persona_id))
+    const made = await call('/pals', { method: 'POST', body: JSON.stringify({ pal_name: PAL_NAME, pipeline_mode: 'echo', default_face_id: IVY_FACE }) })
+    if (!made.ok) throw new Error(`PAL ${made.status}: ${JSON.stringify(made.j).slice(0, 200)}`)
+    return (pal = String(made.j?.pal_id ?? made.j?.persona_id))
+  }
+  const body = (req: import('http').IncomingMessage) => new Promise<string>((res) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => res(b)) })
+  return {
+    name: 'ivy-tavus',
+    configureServer(server) {
+      server.middlewares.use('/api/tavus', async (req, res) => {
+        res.setHeader('content-type', 'application/json')
+        if (!key) return res.end(JSON.stringify({ ready: false }))
+        const url = req.url ?? '/'
+        try {
+          if (req.method === 'GET' && (url === '/' || url === '')) return res.end(JSON.stringify({ ready: true }))
+          if (req.method === 'GET' && url.startsWith('/replicas')) {
+            const r = await call('/replicas?limit=100&verbose=true')
+            const rows = (r.j?.data as { replica_id: string; replica_name: string; replica_type?: string; status?: string }[] | undefined) ?? []
+            res.statusCode = r.ok ? 200 : 502
+            return res.end(JSON.stringify(r.ok ? rows.map((x) => ({ id: x.replica_id, name: x.replica_name, type: x.replica_type, status: x.status })) : { error: r.status }))
+          }
+          if (req.method === 'POST' && url.startsWith('/start')) {
+            const opts = JSON.parse((await body(req)) || '{}') as { test?: boolean }
+            const pal_id = await findPal()
+            const r = await call('/conversations', { method: 'POST', body: JSON.stringify({ pal_id, face_id: IVY_FACE, conversation_name: 'Ivy candidate session', test_mode: !!opts.test, properties: { max_call_duration: 3600, participant_left_timeout: 20, participant_absent_timeout: 90 } }) })
+            res.statusCode = r.ok ? 200 : 502
+            return res.end(JSON.stringify(r.ok ? { id: r.j?.conversation_id, url: r.j?.conversation_url, status: r.j?.status } : { error: r.status, detail: JSON.stringify(r.j).slice(0, 300) }))
+          }
+          if (req.method === 'POST' && url.startsWith('/end')) {
+            const { id } = JSON.parse((await body(req)) || '{}') as { id?: string }
+            if (!id || !/^[a-z0-9]{6,40}$/i.test(id)) return ((res.statusCode = 400), res.end('{}'))
+            const r = await call(`/conversations/${id}/end`, { method: 'POST' })
+            return res.end(JSON.stringify({ ended: r.ok }))
+          }
+          res.statusCode = 404
+          res.end('{}')
+        } catch (e) {
+          res.statusCode = 502
+          res.end(JSON.stringify({ error: String(e).slice(0, 300) }))
+        }
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
@@ -85,7 +151,7 @@ export default defineConfig(({ mode }) => {
       __POSTHOG_KEY__: JSON.stringify(env.VITE_POSTHOG_KEY || env.POSTHOG_KEY || ''),
       __POSTHOG_HOST__: JSON.stringify(env.VITE_POSTHOG_HOST || env.POSTHOG_HOST || ''),
     },
-    plugins: [react(), tailwindcss(), tts(env)],
+    plugins: [react(), tailwindcss(), tts(env), tavus(env)],
     server: { port: 4212, strictPort: true },
   }
 })

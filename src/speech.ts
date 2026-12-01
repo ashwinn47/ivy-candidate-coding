@@ -1,4 +1,6 @@
 import { LIVE } from './mode'
+import { LOOK } from './kind'
+import { setTavusVolume, startTavus, tavusInterrupt, tavusSay } from './tavus'
 // Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server.
 // Without a key, or if a call fails, the browser's own voice speaks. Her words are typed as she says them: a word
 // shows at the moment she starts it. With an ElevenLabs clip the moments are the engine's own timings; otherwise
@@ -148,6 +150,8 @@ function clip(text: string, urgent = false): Promise<Clip | null> {
 export const prefetch = (text: string) => void clip(text)
 // Fetch the first line alone; only if the engine answers, fetch the rest. A refused engine is asked once.
 export async function prefetchAll(lines: string[]) {
+  // With Ivy on video (v255) Tavus speaks her lines; no ElevenLabs clips are made ahead.
+  if (LOOK === 'video') return
   if (!lines.length) return
   const first = await clip(lines[0])
   if (first) lines.slice(1).forEach(prefetch)
@@ -172,6 +176,7 @@ export async function elevenReady(): Promise<boolean> {
 let muted = !LIVE
 export function setMuted(v: boolean) {
   muted = v
+  setTavusVolume(v ? 0 : 1)
   if (audio) audio.volume = v ? 0 : 1
   if (v) window.speechSynthesis?.cancel()
 }
@@ -195,10 +200,12 @@ export function setPaused(v: boolean) {
     paused = true
     audio?.pause()
     hold?.pause()
+    setTavusVolume(0)
   } else {
     pausedTotal += performance.now() - pausedAt
     paused = false
     hold?.resume()
+    setTavusVolume(muted ? 0 : 1)
     audio?.play().catch(() => {})
     resumers.splice(0).forEach((r) => r())
   }
@@ -267,9 +274,62 @@ function watchVoice(mine: number, onVoice: () => void): () => void {
 }
 
 // `voiced` may hold cues; `onWord` counts in the line as shown (plain).
+// v255: with Ivy on video, a line goes to Tavus (her own voice and lips); if the video cannot be had, the voice
+// below speaks it, and does from then on.
+let tavusOff = false
 export function speak(voiced: string, onWord?: (upto: number) => void): Promise<'done' | 'cut'> {
   stopSpeaking()
   const mine = ++turn
+  if (LOOK === 'video' && !tavusOff)
+    return startTavus().then((ok) => {
+      if (mine !== turn) return 'done' as const
+      if (ok) return viaTavus(voiced, onWord, mine)
+      tavusOff = true
+      return speakHere(voiced, onWord, mine)
+    })
+  return speakHere(voiced, onWord, mine)
+}
+
+// A line said by Ivy on video: sent to Tavus; the words show from the moment her voice starts, paced over the line's
+// reading time, and the line is whole when she reports the end. The candidate's voice cuts her short as it does
+// the other voice; a new line or stopSpeaking() stops her too. Pausing silences her and holds the words.
+function viaTavus(voiced: string, onWord: ((upto: number) => void) | undefined, mine: number): Promise<'done' | 'cut'> {
+  const text = plain(voiced)
+  const reading = readingMs(text)
+  const guess = guessMarks(text)
+  return new Promise((resolve) => {
+    let done = false
+    let cut = false
+    let raf = 0
+    let t0 = 0
+    let last = -1
+    setTavusVolume(muted || paused ? 0 : 1)
+    const unwatch = watchVoice(mine, () => {
+      if (done || mine !== turn) return
+      cut = true
+      tavusInterrupt()
+    })
+    const step = () => {
+      if (done) return
+      if (mine !== turn) return void tavusInterrupt()
+      if (t0) {
+        const upto = shownAt(guess, Math.min(0.97, (tick() - t0) / Math.max(1, reading - 400)))
+        if (upto !== last) ((last = upto), onWord?.(upto))
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    void tavusSay(text, reading, () => (t0 = tick())).then((interrupted) => {
+      done = true
+      cancelAnimationFrame(raf)
+      unwatch()
+      if (!cut && !interrupted) onWord?.(text.length)
+      resolve(cut ? 'cut' : 'done')
+    })
+  })
+}
+
+function speakHere(voiced: string, onWord: ((upto: number) => void) | undefined, mine: number): Promise<'done' | 'cut'> {
   const text = plain(voiced)
   return new Promise((resolve) => {
     let done = false

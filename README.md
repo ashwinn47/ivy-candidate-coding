@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy as a live Tavus video, for the whole session (v255)
+
+Prompt: "i have tavus key", then the choice "Whole session" (over onboarding only), and yes to installing Daily's library and making an echo PAL on the Tavus account.
+
+- **Two new versions in the presenter's list:** Coding with video and Coding 2 with video (`?look=video`). Ivy is the stock Tavus face named "Ivy" (`r991fc9af2be`), live, wherever the orb or avatar was: the set-up, the opening call and its intro, the chat box, Coding 2's panel. Her face sits in a disc with the ring tinted by whose turn it is (`src/alt/IvyVideo.tsx`); until her picture arrives (about 10 seconds after Start) her drawn avatar stands in.
+- **She says only Ivy's lines.** The conversation runs on an echo PAL ("Ivy candidate app (echo)", made once on the account, found again by name): Tavus speaks exactly the text the page sends, in the face's own voice with lip-sync; no Tavus model talks for her. The script, the reactions, the name check, the speech to text of the candidate and the rest stay the app's. Cues in brackets are left out of what is sent.
+- **How** (`src/tavus.ts`, `speech.ts`): the dev server makes the call (`/api/tavus/start`, the key stays on the server); the page joins it through Daily (`@daily-co/daily-js` 0.95.0, BSD-2-Clause), receive-only (the candidate's camera and microphone are not sent to Tavus), plays her voice through one audio element, sends each line as `conversation.echo`, and takes `conversation.started_speaking` and `stopped_speaking` as the start and end of the line. The words show from when her voice starts and the line is whole when she stops. The candidate talking over her cuts her short (`conversation.interrupt`), as with the other voices. Mute and pause silence her. If the call cannot be had, the normal voice speaks instead.
+- **Cost:** the call starts when Start is pressed and ends with the session (left or done, six seconds after her last line) or when the page closes (`/api/tavus/end`). Tavus bills from the call's creation. No ElevenLabs clips are made ahead in the video versions.
+- Only on the dev server (`vite.config.ts`); the deployed links have no Tavus route.
+
+Checked with real Tavus calls (two, about 1.5 minutes in all, both ended): her video in about 10 seconds from Start, "Hi, welcome!" and the next line said by her with the page seeing each end (9.6 seconds for a 20-word line, her real speaking time), her voice playing as a live track. Orb and avatar versions unchanged (conversation check passes). Not checked: a whole session on video, cutting her short with a real voice, how she looks at 32 px in the chat box, and lip-sync quality as Aswin sees it.
+
 ## Ivy as an avatar, an intro that feels live, and the new version list (v254)
 
 Prompt: "do 8 and 9 / remove the whiteboard and spreadsheet version from presenter toggle and add versions Coding with orb, coding with avatar, coding 2 with orb and coding 2 with avatar". Points 8 and 9 of Mani's 1 Dec review: an onboarding that feels like a live agent, and an avatar to test against the orb.

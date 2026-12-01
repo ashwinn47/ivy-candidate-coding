@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
+import { startTavus } from './tavus'
 import { Landing } from './Landing'
 import { SessionBar } from './RealTime'
-import { KIND } from './kind'
+import { KIND, LOOK } from './kind'
 import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 
 // A moment between the landing page and Ivy's screen: the candidate is told they are entering the assessment.
@@ -93,6 +94,8 @@ export const ENTRANCE_MS = 1800
 export function Entrance({ skip = false, slow = 1, children }: { skip?: boolean; slow?: number; children: ReactNode }) {
   const [stage, setStage] = useState<'landing' | 'entering' | 'in'>(skip ? 'in' : 'landing')
   const start = () => {
+    // Ivy on video (v255): her call starts connecting now, so she is there sooner when the set-up begins.
+    if (LOOK === 'video') void startTavus()
     setStage('entering')
     window.setTimeout(() => setStage('in'), ENTRANCE_MS * slow)
   }
