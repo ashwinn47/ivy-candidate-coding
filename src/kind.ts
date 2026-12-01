@@ -108,15 +108,15 @@ export const LOOK: Look = readLook()
 // add versions coding with orb, coding with avatar, coding 2 with orb and coding 2 with avatar"). The whiteboard and
 // spreadsheet versions are still there behind ?kind=, but not in the list.
 export type Version = { kind: Kind; look: Look; label: string }
+// v264 ("remove versions with 3d"): the two "with 3D" entries are out of the list; the portrait (?look=portrait) and
+// the VRM model (?look=vrm) still open from the address.
 export const VERSIONS: Version[] = [
   { kind: 'coding', look: 'orb', label: 'Coding with orb' },
   // v256 ("use tavus avatar", then "replace the drawn avatar"): the avatar is Tavus's live video of Ivy; the drawn
   // face only stands in until her picture arrives. There is no separate video entry any more.
   { kind: 'coding', look: 'video', label: 'Coding with avatar' },
-  { kind: 'coding', look: 'portrait', label: 'Coding with 3D' },
   { kind: 'coding2', look: 'orb', label: 'Coding 2 with orb' },
   { kind: 'coding2', look: 'video', label: 'Coding 2 with avatar' },
-  { kind: 'coding2', look: 'portrait', label: 'Coding 2 with 3D' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

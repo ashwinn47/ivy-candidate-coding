@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The 3D versions out of the list (v264)
+
+Prompt: "remove versions with 3d".
+
+The presenter's list is back to five: Coding with orb, Coding with avatar (Tavus), Coding 2 with orb, Coding 2 with avatar (Tavus), Conversation only. The living portrait (v263) and the anime VRM model (v262) are no longer in it; their code and files are still in the project and open from the address (`?look=portrait`, `?look=vrm`). Not removed: `IvyPortrait.tsx`, `IvyVrm.tsx`, `public/ivy-portrait/`, `public/models/ivy.vrm` (10.8 MB), and the `three` and `@pixiv/three-vrm` packages.
+
+Checked headless: the list shows the five entries.
+
 ## Ivy as a living portrait of Aswin's character (v263)
 
 Prompts: "i dont want anime style. what is meta muse style 3d called?", "find free chibi vinyl toy models", "if i give you image can u build the 3d model", Aswin's character sheet (front, 3/4, side, back, close-ups, and Happy, Wink, Surprised, Sad), "can u build this?", then "try option 1" (a living portrait from the sheet, over true 3D in code or an AI image-to-3D tool).
