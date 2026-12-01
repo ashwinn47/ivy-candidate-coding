@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Tavus routes for a deployed link (v268)
+
+Prompt: "create a normal vercel link for the localhost".
+
+**New link: https://ivy-candidate-latest.vercel.app** (Vercel project `ivy-candidate-latest`), the prototype as on localhost (presenter strip on `v`, the five versions). Publish with `VERCEL_ORG_ID=<team id from .vercel/project.json> VERCEL_PROJECT_ID=<the ivy-candidate-latest project id, from `vercel project inspect ivy-candidate-latest`> npx vercel@latest deploy --prod --yes` from the app folder; the folder stays linked to the old prototype project. The old links are untouched: prototype ivy-candidate-stage.vercel.app (v150), application ivy-coding.vercel.app (v152). The new project has no keys yet, so Ivy has the browser voice and the "with avatar" versions show the stand-in, until `ELEVENLABS_API_KEY` and `TAVUS_API_KEY` are added in its Vercel settings and it is deployed again. A `.vercelignore` now keeps `*.local` and `.env*` (but `.env.example`) out of every upload; the first deploy to this project went before it.
+
+The Tavus routes of the dev server are now Vercel functions too (`api/tavus/index.js` GET whether a key is set, `start.js` POST a conversation in echo mode with the Ivy face, `end.js` POST end it; shared code in `api/tavus/_shared.js`, not a route), so the "with avatar" versions work on a deployed link once `TAVUS_API_KEY` is in the Vercel project's environment. Without it they fall back to the stand-in circle and the normal voice, as on the Storybook link.
+
+## Storybook link republished at v267 (Dec 2 2026)
+
+Prompt: "push to storybook link". https://ivy-candidate-stage-storybook.vercel.app now shows v267 (240 stories, was v248). Same steps as before; the token file the link step writes was deleted unread and a key scan of the build found nothing. Checked on the live link: the avatar choice ("Choose your avatar") is in the published code, the prototype story opens on the landing page with no errors. On the link there is no server: Ivy has the browser voice, and the "with avatar" versions (Tavus) show the orb-less stand-in, as the link has no `/api/tavus`. The app links were not touched.
+
 ## The candidate chooses an avatar for themselves (v267)
 
 Prompts: "what did mani say on the candidate avatar?" (1 Dec, 16:10 to 17:31: take the photo, make it stylised, "they can even select avatar", so they feel they are an agent too and the missing video is not felt), then "the avatar should ask the candidate to choose an avatar for themselves from the give options and show a cards of different avatar in the pushpane".

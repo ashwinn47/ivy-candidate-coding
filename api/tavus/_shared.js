@@ -1,0 +1,21 @@
+// Tavus on the deployed site (v268): the same routes as the dev server's (vite.config.ts), as Vercel functions, so the
+// "with avatar" versions work on a link once TAVUS_API_KEY is set in the project's environment. The key stays on the
+// server. Files starting with "_" are not routes.
+export const TAVUS = 'https://tavusapi.com/v2'
+export const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
+export const PAL_NAME = 'Ivy candidate app (echo)'
+export const key = () => process.env.TAVUS_API_KEY
+export async function call(path, init = {}) {
+  const r = await fetch(TAVUS + path, { ...init, headers: { 'x-api-key': key(), 'content-type': 'application/json', ...(init.headers || {}) } })
+  const j = await r.json().catch(() => null)
+  return { ok: r.ok, status: r.status, j }
+}
+// The echo PAL, made once on the account and found again by its name.
+export async function findPal() {
+  const list = await call('/pals?limit=100')
+  const got = (list.j?.data || []).find((x) => (x.pal_name ?? x.persona_name) === PAL_NAME)
+  if (got) return String(got.pal_id ?? got.persona_id)
+  const made = await call('/pals', { method: 'POST', body: JSON.stringify({ pal_name: PAL_NAME, pipeline_mode: 'echo', default_face_id: IVY_FACE }) })
+  if (!made.ok) throw new Error(`PAL ${made.status}`)
+  return String(made.j?.pal_id ?? made.j?.persona_id)
+}
