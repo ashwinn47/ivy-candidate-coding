@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## An aura behind Ivy instead of rings (v259)
+
+Prompt: "try a more modern pulsating effect".
+
+- **The rings of v258 are gone** (they read as a radar). Behind her face (`IvyVideo.tsx`) a soft, blurred glow of the turn's colours turns slowly round her: warm orange, pink and amber while she speaks; blue, indigo and violet while she listens; greens at the end. It grows (up to 16% larger) and brightens with the voice, eased (up quickly, down slowly) so it breathes rather than jumps, and turns faster while there is a voice. At her face's edge a thin crisp rim of the same colours. Quiet, it settles to a faint glow. Still with reduced motion. Before her picture arrives the empty disc breathes slowly.
+
+Checked with one real Tavus call (24 seconds, ended): the warm aura round her while she says "Hi, welcome!", her head centred. Not checked: the 100 and 32 sizes with her picture in.
+
 ## Ripples behind Ivy instead of the orb (v258)
 
 Prompt: "remove the orb from bg and add a cool pulsating effect in the background".

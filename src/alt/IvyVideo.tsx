@@ -5,14 +5,17 @@ import { useMicLevel, useVoiceLevel, type OrbTurn } from './IvyOrb'
 // Ivy as a live Tavus video (v255), in the orb's box at the orb's sizes, so she shows wherever the orb did. Her voice
 // plays elsewhere (one audio element for the call), so the picture here is silent. Her head is centred in the disc
 // (v257): the picture zoomed 1.3 times and moved down 11%, as in Tavus's frame her head sits about 39% from the top.
-// v258 ("remove the orb from bg and add a cool pulsating effect in the background"): no orb. Behind her face, rings
-// ripple out from its edge and fade, like sound leaving her: with her voice while she speaks (warm), with the
-// candidate's voice while she listens (blue). A louder moment sends a stronger ring, and nothing moves while nobody
-// talks. Under it a soft glow in the same colour swells a little with the voice. Still with reduced motion asked for.
-// Before her picture arrives the disc is empty and the rings show she is coming.
-const TINT: Record<OrbTurn, string> = { ivy: '#fb923c', you: '#818cf8', done: '#4ade80' }
+// v259 ("try a more modern pulsating effect"; v258's rings rippling out read as a radar): an aura. Behind her face a
+// soft, blurred glow of the turn's colours (warm orange, pink and amber while she speaks; blue, indigo and violet
+// while she listens; greens at the end) turns slowly round her, and swells and brightens with the voice, eased so it
+// breathes rather than jumps; at her face's edge a thin crisp rim of the same colours. Quiet, it settles to a faint
+// glow. Still with reduced motion asked for. Before her picture arrives the empty disc breathes slowly.
+const AURA: Record<OrbTurn, string[]> = {
+  ivy: ['#fb923c', '#f472b6', '#fbbf24', '#f87171'],
+  you: ['#60a5fa', '#818cf8', '#a78bfa', '#38bdf8'],
+  done: ['#4ade80', '#2dd4bf', '#a3e635', '#34d399'],
+}
 const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-type Ring = { born: number; strength: number }
 type Props = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
 
 export function IvyVideo(p: Props) {
@@ -31,8 +34,8 @@ export function IvyVideo(p: Props) {
   const voice = useVoiceLevel(p.turn === 'ivy' && p.speaking)
   const mic = useMicLevel(p.turn === 'you' && p.level === undefined)
   const [t, setT] = useState(0)
-  const rings = useRef<Ring[]>([])
-  const lastRing = useRef(0)
+  // The voice eased: up quickly, down slowly, so the aura breathes with it.
+  const eased = useRef(0)
   useEffect(() => {
     if (still) return
     let raf = 0
@@ -46,35 +49,20 @@ export function IvyVideo(p: Props) {
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [])
-  const level = !live ? 0.35 + 0.35 * Math.sin(t * 2.2) : p.turn === 'ivy' && p.speaking ? voice : p.turn === 'you' ? (p.level ?? mic) : 0
-  // A ring every 0.35 s while there is a voice; stronger with a louder moment. Each grows from her face's edge to the
-  // edge of the box in 1.6 s and fades as it goes.
-  const LIFE = 1.6
-  if (!still && level > 0.12 && t - lastRing.current > 0.35) {
-    lastRing.current = t
-    rings.current.push({ born: t, strength: Math.min(1, 0.35 + level) })
-  }
-  rings.current = rings.current.filter((r) => t - r.born < LIFE)
-  const tint = TINT[p.turn]
-  const r0 = face / 2
-  const r1 = box / 2
+  const raw = !live ? 0.25 + 0.25 * Math.sin(t * 1.6) : p.turn === 'ivy' && p.speaking ? voice : p.turn === 'you' ? (p.level ?? mic) : 0
+  eased.current += (raw - eased.current) * (raw > eased.current ? 0.35 : 0.08)
+  const level = still ? 0 : eased.current
+  const colours = AURA[p.turn]
+  const spin = (t * (18 + level * 50)) % 360
+  const conic = `conic-gradient(from ${spin}deg, ${colours[0]}, ${colours[1]}, ${colours[2]}, ${colours[3]}, ${colours[0]})`
+  const glow = face * (1.02 + level * 0.16)
   return (
     <span data-ivy-video={live ? p.turn : 'waiting'} className="relative flex shrink-0 items-center justify-center" style={{ width: box, height: box }}>
-      <svg aria-hidden width={box} height={box} viewBox={`0 0 ${box} ${box}`} className="absolute inset-0 overflow-visible">
-        <defs>
-          <radialGradient id={`ivy-glow-${p.turn}`}>
-            <stop offset="55%" stopColor={tint} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={tint} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx={box / 2} cy={box / 2} r={r0 + (r1 - r0) * (0.55 + level * 0.35)} fill={`url(#ivy-glow-${p.turn})`} style={{ transition: 'r 120ms linear' }} />
-        {rings.current.map((r) => {
-          const k = (t - r.born) / LIFE
-          const ease = 1 - (1 - k) ** 2
-          return <circle key={r.born} cx={box / 2} cy={box / 2} r={r0 + (r1 - r0) * ease} fill="none" stroke={tint} strokeWidth={small ? 1.5 : 2.5} opacity={(1 - k) * 0.7 * r.strength} />
-        })}
-      </svg>
-      <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face, boxShadow: `0 0 0 ${small ? 1.5 : 2}px ${tint}`, transition: 'box-shadow 300ms' }}>
+      {/* The aura: a blurred glow of the turn's colours turning round her, larger and brighter with the voice. */}
+      <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: glow, height: glow, transform: 'translate(-50%, -50%)', background: conic, filter: `blur(${Math.max(4, face * 0.09)}px)`, opacity: 0.35 + level * 0.6 }} />
+      {/* The rim: the same colours, crisp, a hair outside her face. */}
+      <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: face + (small ? 4 : 8), height: face + (small ? 4 : 8), transform: 'translate(-50%, -50%)', background: conic, opacity: 0.55 + level * 0.45 }} />
+      <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). */}
         {live && (
           <span className="intro-in block h-full w-full">
