@@ -87,10 +87,13 @@ const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
   const asked = new URLSearchParams(window.location.search).get('look')
-  if (asked === 'orb' || asked === 'avatar' || asked === 'video') return asked
+  // An old link or kept choice of the drawn avatar now opens the Tavus one (v256).
+  if (asked === 'avatar') return 'video'
+  if (asked === 'orb' || asked === 'video') return asked
   try {
     const kept = window.localStorage.getItem(LOOK_KEY)
-    if (kept === 'orb' || kept === 'avatar' || kept === 'video') return kept
+    if (kept === 'avatar') return 'video'
+    if (kept === 'orb' || kept === 'video') return kept
   } catch {
     // A private window may refuse storage.
   }
@@ -104,11 +107,11 @@ export const LOOK: Look = readLook()
 export type Version = { kind: Kind; look: Look; label: string }
 export const VERSIONS: Version[] = [
   { kind: 'coding', look: 'orb', label: 'Coding with orb' },
-  { kind: 'coding', look: 'avatar', label: 'Coding with avatar' },
-  { kind: 'coding', look: 'video', label: 'Coding with video' },
+  // v256 ("use tavus avatar", then "replace the drawn avatar"): the avatar is Tavus's live video of Ivy; the drawn
+  // face only stands in until her picture arrives. There is no separate video entry any more.
+  { kind: 'coding', look: 'video', label: 'Coding with avatar' },
   { kind: 'coding2', look: 'orb', label: 'Coding 2 with orb' },
-  { kind: 'coding2', look: 'avatar', label: 'Coding 2 with avatar' },
-  { kind: 'coding2', look: 'video', label: 'Coding 2 with video' },
+  { kind: 'coding2', look: 'video', label: 'Coding 2 with avatar' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The avatar is Tavus (v256)
+
+Prompt: "use synthesia", then "use tavus avatar", and the choice "Replace the drawn avatar".
+
+- **Synthesia was dropped before anything was built.** Its Interactive Avatar API (500 free minutes) has no call to make the avatar say given text: the avatar lip-syncs audio from your own LiveKit agent (a Python or Node server running your own TTS), and its stock actor avatars cannot be used live. Tavus's echo mode does say the text sent, so Tavus stays.
+- **The presenter's list** is again five entries: Coding with orb, Coding with avatar, Coding 2 with orb, Coding 2 with avatar, Conversation only. "With avatar" is now Ivy as the live Tavus video (v255's look); the separate "with video" entries are gone. The drawn face of v254 only stands in for the few seconds before her video arrives, or if the call cannot be had. An old `?look=avatar` link or a kept choice of the drawn avatar opens the Tavus one.
+
+Checked headless with the Tavus start blocked (no call made): the list shows the five entries with the right looks, and `?look=avatar` opens "Coding with avatar" on the Tavus look.
+
 ## Ivy as a live Tavus video, for the whole session (v255)
 
 Prompt: "i have tavus key", then the choice "Whole session" (over onboarding only), and yes to installing Daily's library and making an echo PAL on the Tavus account.
