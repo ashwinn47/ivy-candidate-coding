@@ -82,21 +82,19 @@ export const META = KINDS[KIND]
 // How Ivy is drawn (v254, Mani on 1 Dec: test the ball against an avatar "with some animations"): the orb, or an
 // animated avatar of her. One look for the whole session, wherever she shows. The application has the orb.
 // v255: 'video', Ivy as a live Tavus video (the realistic level of the three Mani named).
-// v262: 'vrm', Ivy as a free 3D avatar (VRM) with the normal voice.
-// v263: 'portrait', Ivy as a living portrait from Aswin's character sheet; it takes the "with 3D" places (the
-// anime VRM is still there behind ?look=vrm).
-export type Look = 'orb' | 'avatar' | 'video' | 'vrm' | 'portrait'
+// (v262's 'vrm' and v263's 'portrait' looks were deleted in v265; an old link with either opens the orb.)
+export type Look = 'orb' | 'avatar' | 'video'
 const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
   const asked = new URLSearchParams(window.location.search).get('look')
   // An old link or kept choice of the drawn avatar now opens the Tavus one (v256).
   if (asked === 'avatar') return 'video'
-  if (asked === 'orb' || asked === 'video' || asked === 'vrm' || asked === 'portrait') return asked
+  if (asked === 'orb' || asked === 'video') return asked
   try {
     const kept = window.localStorage.getItem(LOOK_KEY)
     if (kept === 'avatar') return 'video'
-    if (kept === 'orb' || kept === 'video' || kept === 'vrm' || kept === 'portrait') return kept
+    if (kept === 'orb' || kept === 'video') return kept
   } catch {
     // A private window may refuse storage.
   }
@@ -108,8 +106,7 @@ export const LOOK: Look = readLook()
 // add versions coding with orb, coding with avatar, coding 2 with orb and coding 2 with avatar"). The whiteboard and
 // spreadsheet versions are still there behind ?kind=, but not in the list.
 export type Version = { kind: Kind; look: Look; label: string }
-// v264 ("remove versions with 3d"): the two "with 3D" entries are out of the list; the portrait (?look=portrait) and
-// the VRM model (?look=vrm) still open from the address.
+// v264-v265 ("remove versions with 3d", then "yes delete them"): no 3D versions; their code and files are gone.
 export const VERSIONS: Version[] = [
   { kind: 'coding', look: 'orb', label: 'Coding with orb' },
   // v256 ("use tavus avatar", then "replace the drawn avatar"): the avatar is Tavus's live video of Ivy; the drawn

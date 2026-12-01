@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The 3D and portrait work deleted (v265)
+
+Prompt: "yes delete them" (the leftovers of v262 and v263).
+
+Deleted: `src/alt/IvyPortrait.tsx`, `src/alt/IvyVrm.tsx`, `public/ivy-portrait/` (five frames), `public/models/ivy.vrm` (10.8 MB), and the packages `three`, `@pixiv/three-vrm` and `@types/three`. The `vrm` and `portrait` looks are gone from `kind.ts`; an old `?look=vrm` or `?look=portrait` link opens the orb. Kept: the aura (`Aura` in `IvyVideo.tsx`, used by the Tavus avatar) and the drawn avatar of v254. Everything is in git history (v262, v263) if it is wanted back.
+
+Checked: no file refers to the deleted parts, the build has no three.js chunks, the app opens with the five versions in the list.
+
 ## The 3D versions out of the list (v264)
 
 Prompt: "remove versions with 3d".

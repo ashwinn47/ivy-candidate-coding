@@ -3,8 +3,6 @@ import { Orb, type OrbSignal } from 'orb-ui'
 import { LOOK } from '../kind'
 import { IvyAvatar } from './IvyAvatar'
 import { IvyVideo } from './IvyVideo'
-import { IvyVrm } from './IvyVrm'
-import { IvyPortrait } from './IvyPortrait'
 
 // The orb of the conversation room (v217), drawn by orb-ui (github.com/exprmntl/orb-ui, MIT) in its "cloud" theme
 // and fed by Ivy, not by a voice provider (orb-ui's controlled mode). Its colours are the Figma two-colour orb's
@@ -61,7 +59,7 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
 // Ivy wherever she shows: the orb, or her avatar in the avatar versions (v254), in the same box at the same sizes.
 export function IvyOrb(p: IvyProps) {
-  return LOOK === 'portrait' ? <IvyPortrait {...p} /> : LOOK === 'vrm' ? <IvyVrm {...p} /> : LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
+  return LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
 }
 export function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
   const own = useMicLevel(turn === 'you' && level === undefined)
