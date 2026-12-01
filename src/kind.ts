@@ -82,18 +82,19 @@ export const META = KINDS[KIND]
 // How Ivy is drawn (v254, Mani on 1 Dec: test the ball against an avatar "with some animations"): the orb, or an
 // animated avatar of her. One look for the whole session, wherever she shows. The application has the orb.
 // v255: 'video', Ivy as a live Tavus video (the realistic level of the three Mani named).
-export type Look = 'orb' | 'avatar' | 'video'
+// v262: 'vrm', Ivy as a free 3D avatar (VRM) with the normal voice.
+export type Look = 'orb' | 'avatar' | 'video' | 'vrm'
 const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
   const asked = new URLSearchParams(window.location.search).get('look')
   // An old link or kept choice of the drawn avatar now opens the Tavus one (v256).
   if (asked === 'avatar') return 'video'
-  if (asked === 'orb' || asked === 'video') return asked
+  if (asked === 'orb' || asked === 'video' || asked === 'vrm') return asked
   try {
     const kept = window.localStorage.getItem(LOOK_KEY)
     if (kept === 'avatar') return 'video'
-    if (kept === 'orb' || kept === 'video') return kept
+    if (kept === 'orb' || kept === 'video' || kept === 'vrm') return kept
   } catch {
     // A private window may refuse storage.
   }
@@ -110,8 +111,10 @@ export const VERSIONS: Version[] = [
   // v256 ("use tavus avatar", then "replace the drawn avatar"): the avatar is Tavus's live video of Ivy; the drawn
   // face only stands in until her picture arrives. There is no separate video entry any more.
   { kind: 'coding', look: 'video', label: 'Coding with avatar' },
+  { kind: 'coding', look: 'vrm', label: 'Coding with 3D' },
   { kind: 'coding2', look: 'orb', label: 'Coding 2 with orb' },
   { kind: 'coding2', look: 'video', label: 'Coding 2 with avatar' },
+  { kind: 'coding2', look: 'vrm', label: 'Coding 2 with 3D' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

@@ -52,16 +52,10 @@ export function IvyVideo(p: Props) {
   const raw = !live ? 0.25 + 0.25 * Math.sin(t * 1.6) : p.turn === 'ivy' && p.speaking ? voice : p.turn === 'you' ? (p.level ?? mic) : 0
   eased.current += (raw - eased.current) * (raw > eased.current ? 0.35 : 0.08)
   const level = still ? 0 : eased.current
-  const colours = AURA[p.turn]
   const spin = (t * (18 + level * 50)) % 360
-  const conic = `conic-gradient(from ${spin}deg, ${colours[0]}, ${colours[1]}, ${colours[2]}, ${colours[3]}, ${colours[0]})`
-  const glow = face * (1.02 + level * 0.16)
   return (
     <span data-ivy-video={live ? p.turn : 'waiting'} className="relative flex shrink-0 items-center justify-center" style={{ width: box, height: box }}>
-      {/* The aura: a blurred glow of the turn's colours turning round her, larger and brighter with the voice. */}
-      <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: glow, height: glow, transform: 'translate(-50%, -50%)', background: conic, filter: `blur(${Math.max(4, face * 0.09)}px)`, opacity: 0.35 + level * 0.6 }} />
-      {/* The rim: the same colours, crisp, a hair outside her face. */}
-      <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: face + (small ? 4 : 8), height: face + (small ? 4 : 8), transform: 'translate(-50%, -50%)', background: conic, opacity: 0.55 + level * 0.45 }} />
+      <Aura turn={p.turn} level={level} face={face} small={small} spin={spin} />
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
             picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}
@@ -72,5 +66,21 @@ export function IvyVideo(p: Props) {
         )}
       </span>
     </span>
+  )
+}
+
+// The aura and its rim (v259), shared by the video and the 3D Ivy (v262): a blurred glow of the turn's colours
+// turning round her face, larger and brighter with `level`, and a crisp rim of the same colours at her face's edge.
+export function Aura({ turn, level, face, small, spin }: { turn: OrbTurn; level: number; face: number; small: boolean; spin: number }) {
+  const colours = AURA[turn]
+  const conic = `conic-gradient(from ${spin}deg, ${colours[0]}, ${colours[1]}, ${colours[2]}, ${colours[3]}, ${colours[0]})`
+  const glow = face * (1.02 + level * 0.16)
+  return (
+    <>
+        {/* The aura: a blurred glow of the turn's colours turning round her, larger and brighter with the voice. */}
+        <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: glow, height: glow, transform: 'translate(-50%, -50%)', background: conic, filter: `blur(${Math.max(4, face * 0.09)}px)`, opacity: 0.35 + level * 0.6 }} />
+        {/* The rim: the same colours, crisp, a hair outside her face. */}
+        <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: face + (small ? 4 : 8), height: face + (small ? 4 : 8), transform: 'translate(-50%, -50%)', background: conic, opacity: 0.55 + level * 0.45 }} />
+    </>
   )
 }

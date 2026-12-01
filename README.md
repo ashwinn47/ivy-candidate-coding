@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy in 3D: Coding with 3D and Coding 2 with 3D (v262)
+
+Prompt: "is there a way to get the meta muse like 3d avatar for free here", then "yes try the vrm route but create a version coding with 3d n coding 2 with 3d".
+
+- **Two new versions in the presenter's list:** Coding with 3D and Coding 2 with 3D (`?look=vrm`). Ivy is a 3D avatar wherever the orb was, with the normal voice (ElevenLabs), the aura of the Tavus version behind her (now a shared `Aura`), and no per-minute cost.
+- **How** (`src/alt/IvyVrm.tsx`): a VRM model drawn with three.js and `@pixiv/three-vrm`, framed on her head and shoulders in a disc. Her mouth follows her voice (the five mouth shapes aa, ih, ou, ee, oh, cycled with the syllables), she blinks every three to five seconds, her eyes follow the camera, her head sways slowly, she leans in and nods while listening (with each word she takes in), and smiles lightly while speaking and fully at the end. Arms are brought down from the T pose. three.js is loaded only in these versions (its own chunks, about 220 kB gzipped). Until the model is in (about 5 seconds on the first load) the disc is empty under the aura; without WebGL the drawn avatar of v254 stands in.
+- **The model:** pixiv's `VRM1_Constraint_Twist_Sample` (VRM 1.0, (c) 2022 pixiv Inc., VRM Public License 1.0), downloaded from the three-vrm repository into `public/models/ivy.vrm` (10.8 MB). Its own terms, read from the file: anyone may use it, companies included, no credit needed, may be modified and redistributed. It is anime-style; a Muse-like (softer, Pixar-like) model would be a different file in the same place. No CC0 VRoid model could be confirmed (the page holding them refused to load).
+- **Libraries:** `three` 0.187.0 (MIT) and `@pixiv/three-vrm` pinned at 3.5.5 (MIT, July 2026; 3.6.1 was a day old). `@types/three` for types.
+
+Checked headless with software WebGL: the model drawn in the set-up with her mouth open as she speaks and the aura behind, about 5 seconds after Start; Coding 2 with 3D passes the wrap-up checks (status, cut short, Go on, silence) with her in the panel. Not checked: on a real GPU, the 69 and 32 sizes, how the lip movement reads against the ElevenLabs voice.
+
 ## Ivy two lines tall in the walkthrough, and no picture-in-picture button (v261)
 
 Prompts (two, the second sent while the first was being built, so one version): a screenshot of the small Ivy beside her walkthrough line, "increase the height to 2 lines"; then a screenshot of Chrome's picture-in-picture button over her video, "remove the picture in picture button".
