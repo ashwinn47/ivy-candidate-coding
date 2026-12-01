@@ -9,12 +9,14 @@ import { TwoLines } from './alt/TwoLines'
 // as it is"; it was behind a "Type a message" button in v240), without its own small orb, the panel's being just
 // over it. `data-thread` and `data-chat-foot` keep the places the walkthrough points at.
 // `history`: the live thread, shown in place of the orb and the caption while the header's clock is pressed (v246).
-export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode }) {
+// `status`: whose turn it is in words, under the orb (v248).
+export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode }) {
   return (
     <>
       {history ?? (
       <div data-thread data-spot="chat" data-voice-panel={turn} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)] px-6 text-center">
         <IvyOrb turn={turn} speaking={speaking} size={ORB_SMALL} pulse />
+        {status}
         <TwoLines data-voice-line lh={30} className="t-n3 w-full text-[var(--tsr-text-tertiary)]">
           {line}
         </TwoLines>

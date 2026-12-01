@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { TurnStatus, turnOf } from './TurnStatus'
 import { Setup, type SetupControl } from '../Setup'
 import { SessionBar, SelfView, SelfCard, VideoTile, LeaveButton, useSelfPinned } from '../RealTime'
 import { SelfVideo } from '../SelfVideo'
@@ -251,6 +252,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
                 waiting={ivy.replying}
                 speaking={!!ivy.saying && !paused}
                 hearing={ivy.hearing}
+                status={<TurnStatus turn={turnOf(ivy, paused)} />}
               />
             </div>
           </aside>

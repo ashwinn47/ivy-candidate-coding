@@ -18,8 +18,10 @@ import { Setup, type SetupControl } from './Setup'
 import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
-import { elevenReady, isMuted, isPaused, prefetchAll, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
+import { elevenReady, isMuted, isPaused, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
+import { trailsOff } from './names'
+import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -191,6 +193,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [caption, setCaption] = useState('')
   // The whole of the line Ivy is on, while she is on it: it is on screen from her first word.
   const [saying, setSaying] = useState('')
+  const saying_ = useRef('')
+  saying_.current = saying
   const [lines, setLines] = useState<Line[]>([])
   const [spot, setSpot] = useState<Spot>(null)
   // At the end, feedback is asked for once, before the closing page: given or skipped.
@@ -231,7 +235,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
-  const listenResolve = useRef<((text?: string) => void) | null>(null)
+  // `shown`: what goes into the thread, when it is not the whole answer (its first part is there already).
+  const listenResolve = useRef<((text?: string, shown?: string) => void) | null>(null)
+  const sayRef = useRef<(text: string) => Promise<void>>(async () => {})
   // Nothing plays until the candidate joins; demo too, one click.
   const [joined, setJoined] = useState(from !== undefined && from >= 1)
   // The microphone is on for the whole session; nothing turns it off (see `hearing`).
@@ -262,12 +268,37 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const hearing = (ivy === 'listening' || (canDictate && canListen)) && !demo && micOn && !camHold
   // How loud the candidate is, while she hears them: shown in the input, so they can see it is working.
   const voiceLevel = useMicLevel(hearing, '', () => {})
+  // The played candidate does not cut Ivy short; a real one can (v248).
+  useEffect(() => {
+    setBargeIn(!demo)
+    return () => setBargeIn(true)
+  }, [demo])
   // The candidate is speaking: their orb, beside "Ivy is listening", moves for as long as they do.
   const youSpeak = useVoiced(voiceLevel, hearing)
+  // How many times the candidate's words have been taken, and an answer begun but not finished (v248).
+  const heardCount = useRef(0)
+  const partial = useRef('')
   const sendVoice = (text: string) => {
     window.clearTimeout(voiceTimer.current)
     setVoice('')
     talkRef.current = false
+    heardCount.current++
+    // An answer that stops mid-sentence: she asks them to go on, once, and takes the two parts as one answer.
+    if (listenResolve.current && text !== 'Answered by voice.' && !isQuestion(text)) {
+      if (trailsOff(text) && !partial.current) {
+        partial.current = text
+        add('you', text)
+        track('Answer Trailed Off', { phase: where.current.phase })
+        void sayRef.current('Go on.').then(() => alive.current && listenResolve.current && setIvy('listening'))
+        return
+      }
+      if (partial.current) {
+        const whole = `${partial.current} ${text}`
+        partial.current = ''
+        track('Answered By Voice', { phase: where.current.phase, words: whole.split(/\s+/).length })
+        return listenResolve.current(whole, text)
+      }
+    }
     // Said with Ivy not waiting for anything: it is a question to her.
     if (!listenResolve.current) {
       if (text && text !== 'Answered by voice.') askRef.current(text, 'voice')
@@ -441,6 +472,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // A line can be cut short by another one starting (the candidate moves on in the walkthrough): the line that
   // was cut still goes into the thread, but only the line now being said may clear what is on screen.
   const sayTurn = useRef(0)
+  // Her last whole line, for asking again when the candidate stays quiet (v248).
+  const lastSaid = useRef('')
   // How many of her lines are being said at this moment (one, or none; two for an instant when a line is cut by
   // the next). The candidate cannot stop a line of hers (Aswin: "don't let the user stop any response"): there
   // is no Stop in the chat's input, the microphone does not open while she speaks, and a question asked while
@@ -450,7 +483,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // puts the line in the thread whole there and then, so the question comes under it and not in the middle of
   // it; she says the rest of the line aloud, and the dots under the question show the answer is coming.
   const inFlight = useRef<{ text: string; kept: boolean } | null>(null)
-  const sayNow = useCallback(async (text: string) => {
+  const sayNow = useCallback(async (text: string): Promise<void> => {
     if (!alive.current || skip.current) return
     const mine = ++sayTurn.current
     const line = { text, kept: false }
@@ -459,10 +492,33 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     setIvy('speaking')
     setCaption('')
     setSaying(text)
-    await speak(text, (upto) => mine === sayTurn.current && !line.kept && setCaption(text.slice(0, upto)))
+    let upto = 0
+    const how = await speak(text, (u) => ((upto = u), mine === sayTurn.current && !line.kept && setCaption(text.slice(0, u))))
     lineOn.current--
     if (inFlight.current === line) inFlight.current = null
     if (!alive.current) return
+    // Cut short by the candidate (v248, Mani on 1 Dec: she pauses when they start talking): the part she said goes
+    // into the thread, and she listens. If nothing comes of it within six seconds (a cough, a word to someone
+    // else), she says the line again.
+    if (how === 'cut' && mine === sayTurn.current && !skip.current) {
+      // What she said of it; "…" where she stopped mid-sentence.
+      const part = text.slice(0, upto).trim()
+      if (!line.kept && part) add('ivy', /[.?!]$/.test(part) ? part : `${part}…`)
+      setCaption('')
+      setSaying('')
+      setIvy('listening')
+      track('Ivy Cut Short', { phase: where.current.phase, words: text.slice(0, upto).split(/\s+/).length })
+      const before = heardCount.current
+      const t0 = Date.now()
+      while (alive.current && !skip.current && heardCount.current === before && (talkRef.current || Date.now() - t0 < 6000)) await wait(150)
+      // What they said is taken as anything else said is; she goes on once they have finished.
+      while (alive.current && talkRef.current) await wait(150)
+      if (alive.current && !skip.current && heardCount.current === before) return sayNowRef.current(text)
+      setIvy(listenResolve.current ? 'listening' : 'quiet')
+      window.setTimeout(() => alive.current && nudgeRef.current(), 0)
+      return
+    }
+    lastSaid.current = text
     if (!skip.current && !line.kept) add('ivy', text)
     if (mine !== sayTurn.current) return
     setCaption('')
@@ -470,6 +526,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Her line is said: what was asked or signalled while she spoke is taken now.
     window.setTimeout(() => alive.current && nudgeRef.current(), 0)
   }, [])
+  const sayNowRef = useRef(sayNow)
+  sayNowRef.current = sayNow
   // Between two of her lines Ivy deals with what the candidate has signalled (a camera left off):
   // every scripted line waits for that first. `runAsides` holds the one aside in flight, so nothing talks over it.
   const runAsides = useRef<() => Promise<void>>(async () => {})
@@ -489,6 +547,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     },
     [sayNow],
   )
+  sayRef.current = say
 
   // Ivy waits for the candidate. Live: the candidate speaks; the words show in the thread and a pause sends them.
   // Demo: the candidate's answer arrives on its own.
@@ -506,13 +565,30 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         return demoAnswer
       }
       demoAnswerRef.current = demoAnswer
+      partial.current = ''
+      // Silence (v248, Mani: "all the edge cases ... he didn't talk"): with nothing heard for 12 seconds she says she
+      // is listening; 15 seconds more, she asks again. Twice at most; anything heard starts the count again.
+      const asked = lastSaid.current
+      let nudged = 0
+      let since = Date.now()
+      let seen = heardCount.current
+      const quiet = window.setInterval(() => {
+        if (!alive.current || !listenResolve.current) return window.clearInterval(quiet)
+        if (talkRef.current || saying_.current || heardCount.current !== seen) return void ((since = Date.now()), (seen = heardCount.current))
+        if (nudged >= 2 || Date.now() - since < (nudged ? 15000 : 12000)) return
+        nudged++
+        since = Date.now() + 8000
+        track('Silence Nudge', { phase: where.current.phase, n: nudged })
+        void sayNowRef.current(nudged === 1 || !asked ? 'Take your time. I am listening.' : `Let me ask again. ${asked}`).then(() => alive.current && listenResolve.current && setIvy('listening'))
+      }, 500)
       const said = await new Promise<string | undefined>((resolve) => {
-        listenResolve.current = (text) => {
-          if (text) add('you', text)
+        listenResolve.current = (text, shown = text) => {
+          if (shown) add('you', shown)
           listenResolve.current = null
           resolve(text)
         }
       })
+      window.clearInterval(quiet)
       setIvy('quiet')
       return said
     },
@@ -1804,6 +1880,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate says in a
   // bubble at the right, 32 between turns. Workspace events as one-line notes between them. The foot keeps room
   // for the time under the last turn.
+  // Whose turn it is, in words beside the orb (v248): speaking, waiting on the candidate, or hearing them.
+  const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
     <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
       {turns.map((turn, i) =>
@@ -1949,6 +2027,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
                   waiting={replying}
                   hearing={hearing}
+                  status={<TurnStatus turn={turnNow} />}
                 />
               ) : (
                 <>
@@ -1965,8 +2044,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   speaking={!!saying && !paused}
                   hearing={hearing}
                   // That she hears the candidate is the orb in the input's corner, blue and moving with their voice
-                  // (v236; the "Ivy is listening" line beside it went then). Their words are in the thread as she
-                  // hears them.
+                  // (v236). Beside it, whose turn it is in words (v248, Mani: "show some statuses").
+                  status={<TurnStatus turn={turnNow} />}
                 />
               </div>
 

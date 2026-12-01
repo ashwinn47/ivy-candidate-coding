@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy listens like a person: the name, being cut short, silence, and whose turn it is (v248)
+
+Prompt: "do 1 to 5", the first five changes from Mani's review on 1 Dec (UX-1336).
+
+- **The name.** The set-up's microphone step reads what the candidate says for a name ("my name is", "I'm", or a short reply that is only a name). No name, and Ivy asks again, twice, then goes on. Once she has it she welcomes them by it ("Welcome, Ashwin. I can hear you clearly."). A name that is not the invited one (up to two letters apart counts as the same, for speech to text spellings) gets "This invite is for Ashwin, so I will note that for the reviewer" and a Name Mismatch event. The welcome no longer greets by the invite's name before asking. The conversation version's quick check asks for the name the same way. Without speech to text, the level check stays as it was.
+- **Ivy stops when the candidate talks.** While she speaks, the microphone's level is watched with the browser's echo cancelling on. A voice held for 400 ms stops her line where it is (not in the first half second, not while paused, not for the played candidate). The part she said goes into the chat, ending in "…" if she stopped mid-sentence. She then listens; if nothing comes within six seconds she says the line again. This reverses the earlier rule that the candidate cannot cut her short.
+- **Whose turn it is, in words.** A still dot and a label: "Ivy is speaking", "Waiting for your answer", "Listening to you". Under the orb in the conversation room and in Coding 2's panel, beside the orb in the chat input (Coding, whiteboard, spreadsheet).
+- **Silence and half answers.** Waiting with nothing heard for 12 seconds, she says "Take your time. I am listening."; 15 seconds more, "Let me ask again" and the question. Twice at most per question. An answer that stops mid-sentence (ends on "and", "so", "because", "um") gets "Go on.", and the two parts are taken as one answer.
+- **A livelier orb.** It answers a voice sooner and flows faster with it, and while Ivy speaks it swings wider between syllables. The size it can reach is the same, so nothing round it moves.
+
+Checked headless (voice API blocked, so no ElevenLabs credits were used): conversation (no name, wrong name, right name, cut and said again, Go on, both silence nudges at 12 and 15 seconds, no scrolling), the set-up's name step at 1440 by 900 and 1000 by 548, Coding and Coding 2 at the wrap-up (status, cut, Go on, silence), whiteboard and spreadsheet end to end. Not checked: a real microphone, real echo cancelling with speakers, the ElevenLabs voice.
+
 ## The conversation version skips the set-up: one quick check (v247)
 
 Aswin: "remove the onboarding from conversation only flow. Assume the setup is done already. Just shorten the flow just to quickly check if everything is working" (Mani's 27 Nov point: shorten onboarding where permissions are already given).

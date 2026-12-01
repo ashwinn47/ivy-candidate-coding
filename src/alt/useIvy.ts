@@ -4,6 +4,7 @@ import { dictationSupported, useDictation, useVoiceEnd } from '../dictation'
 import { isQuestion } from '../Chat'
 import type { IvyState } from '../Ivy'
 import { track } from '../analytics'
+import { trailsOff } from '../names'
 
 // Ivy's voice and ears for the versions beside coding (conversation, whiteboard, spreadsheet). The same rules
 // as in the coding session:
@@ -36,6 +37,8 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const [replying, setReplying] = useState(false)
   const awaiting = useRef<((text: string) => void) | null>(null)
   const [waitingFor, setWaitingFor] = useState(false)
+  // Cut short and listening for what the candidate has to say (v248): their turn, as when she waits for an answer.
+  const [held, setHeld] = useState(false)
   const demoAnswer = useRef('')
   const queue = useRef<Promise<void>>(Promise.resolve())
   const answerRef = useRef(answer)
@@ -45,13 +48,38 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
 
   const add = useCallback((who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }]), [])
 
-  const sayNow = async (text: string) => {
+  // What the candidate has said (or typed) so far, counted; and their words as they come, for the waits below.
+  const sent = useRef(0)
+  const voiceRef = useRef('')
+  // Her last line before she waits: said again when the candidate stays quiet (v248).
+  const lastSaid = useRef('')
+  const sayNow = async (text: string): Promise<void> => {
     if (!alive.current) return
     setIvy('speaking')
     setSaying(text)
     setCaption('')
-    await speak(text, (upto) => alive.current && setCaption(text.slice(0, upto)))
+    let upto = 0
+    const how = await speak(text, (u) => ((upto = u), alive.current && setCaption(text.slice(0, u))))
     if (!alive.current) return
+    // Cut short by the candidate (v248): the part she said goes into the chat, and she listens. If what they say
+    // comes to nothing (a cough, a word to someone else) within six seconds, she says the line again.
+    if (how === 'cut') {
+      // What she said of it; "…" where she stopped mid-sentence.
+      const part = text.slice(0, upto).trim()
+      if (part) add('ivy', /[.?!]$/.test(part) ? part : `${part}…`)
+      setSaying('')
+      setCaption('')
+      setIvy('listening')
+      track('Ivy Cut Short', { words: text.slice(0, upto).split(/\s+/).length })
+      const before = sent.current
+      const t0 = Date.now()
+      setHeld(true)
+      while (alive.current && sent.current === before && (voiceRef.current || Date.now() - t0 < 6000)) await wait(150)
+      setHeld(false)
+      if (alive.current && sent.current === before) return sayNow(text)
+      return
+    }
+    lastSaid.current = text
     add('ivy', text)
     setSaying('')
     setCaption('')
@@ -63,6 +91,9 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   // She waits for an answer. `demo` is what the presenter's Next sends for the candidate.
   const listen = useCallback((demo = '') => {
     demoAnswer.current = demo
+    asked.current = lastSaid.current
+    nudges.current = 0
+    partial.current = ''
     return new Promise<string>((resolve) => {
       if (!alive.current) return
       awaiting.current = (text) => {
@@ -76,14 +107,29 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
     })
   }, [])
 
+  // The question she waits on, the nudges given for this wait, and an answer begun but not finished.
+  const asked = useRef('')
+  const nudges = useRef(0)
+  const partial = useRef('')
   // What the candidate says or types.
   const send = useCallback((text: string, how: 'typed' | 'voice') => {
     const t = text.trim()
     if (!t || !alive.current) return
+    sent.current++
     add('you', t)
     if (awaiting.current && !asksIvy(t)) {
-      track(how === 'voice' ? 'Answered By Voice' : 'Answered By Typing', { words: t.split(/\s+/).length })
-      return awaiting.current(t)
+      // An answer that stops mid-sentence (v248: "incomplete responses"): she asks them to go on, once, and takes
+      // the two parts as one answer.
+      if (how === 'voice' && trailsOff(t) && !partial.current) {
+        partial.current = t
+        track('Answer Trailed Off')
+        void say('Go on.')
+        return
+      }
+      const whole = partial.current ? `${partial.current} ${t}` : t
+      partial.current = ''
+      track(how === 'voice' ? 'Answered By Voice' : 'Answered By Typing', { words: whole.split(/\s+/).length })
+      return awaiting.current(whole)
     }
     if (!awaiting.current && !isQuestion(t) && remarkRef.current?.(t)) return
     track(how === 'voice' ? 'Question Asked By Voice' : 'Question Typed', { words: t.split(/\s+/).length })
@@ -101,6 +147,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const timer = useRef(0)
   useDictation(hearing && canDictate, (final, interim) => {
     const words = [final, interim].filter(Boolean).join(' ')
+    voiceRef.current = words
     setVoice(words)
     window.clearTimeout(timer.current)
     if (words) timer.current = window.setTimeout(() => (setVoice(''), send(words, 'voice')), 2000)
@@ -108,16 +155,34 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   // Without speech to text she can only tell an answer was given.
   useVoiceEnd(hearing && !canDictate && waitingFor, () => awaiting.current?.('Answered by voice.'))
   useEffect(() => {
-    if (!hearing) (window.clearTimeout(timer.current), setVoice(''))
+    if (!hearing) (window.clearTimeout(timer.current), setVoice(''), (voiceRef.current = ''))
   }, [hearing])
+  useEffect(() => {
+    if (!voice) voiceRef.current = ''
+  }, [voice])
+
+  // Silence (v248, Mani: "all the edge cases ... he didn't talk"): waiting with nothing heard for 12 seconds, she
+  // says she is listening; 15 seconds more, she asks the question again. Twice at most per question; anything the
+  // candidate says starts the count again.
+  useEffect(() => {
+    if (!waitingFor || saying || replying || voice || nudges.current >= 2) return
+    const n = nudges.current
+    const t = window.setTimeout(() => {
+      if (!awaiting.current) return
+      nudges.current = n + 1
+      track('Silence Nudge', { n: n + 1 })
+      void say(n === 0 || !asked.current ? 'Take your time. I am listening.' : `Let me ask again. ${asked.current}`)
+    }, n === 0 ? 12000 : 15000)
+    return () => window.clearTimeout(t)
+  }, [waitingFor, saying, replying, voice, say])
 
   // The presenter's Next: the answer she waits for is given for the candidate, or the line she is on is cut.
   const skip = useCallback(() => {
-    if (awaiting.current) return send(demoAnswer.current || 'Let us move on.', 'typed')
+    if (awaiting.current) return ((partial.current = ''), send(demoAnswer.current || 'Let us move on.', 'typed'))
     stopSpeaking()
   }, [send])
 
-  return { lines, add, ivy, saying, caption, voice, replying, waitingFor, hearing, say, listen, send, skip, alive, wait, canDictate }
+  return { lines, add, ivy, saying, caption, voice, replying, waitingFor, held, hearing, say, listen, send, skip, alive, wait, canDictate }
 }
 export type IvyVoice = ReturnType<typeof useIvy>
 

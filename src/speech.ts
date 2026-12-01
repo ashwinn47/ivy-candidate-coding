@@ -143,19 +143,88 @@ export function setPaused(v: boolean) {
 }
 export const isPaused = () => paused
 
-export function speak(text: string, onWord?: (upto: number) => void): Promise<void> {
+// The candidate can cut Ivy short (v248, Mani on 1 Dec: "it needs to pause, it can't keep saying its stuff when
+// [the candidate] starts talking"; this reverses Aswin's earlier "don't let the user stop any response"). While
+// she speaks the microphone's level is watched, with the browser's echo cancelling taking her own voice out; a
+// voice held for 400 ms stops her line where it is, and speak() ends with 'cut' instead of 'done'. The first half
+// second of a line is not watched, nor a paused line. The played candidate (demo) turns this off.
+let bargeOn = true
+export const setBargeIn = (v: boolean) => void (bargeOn = v)
+let mic: Promise<MediaStream | null> | null = null
+// One microphone stream for this, opened the first time it is needed, and only once the page already has the
+// microphone (so it never asks for it before the set-up does).
+function bargeMic(): Promise<MediaStream | null> {
+  if (mic) return mic
+  const p = (async () => {
+    try {
+      const st = await navigator.permissions?.query({ name: 'microphone' as PermissionName })
+      if (st && st.state !== 'granted') return null
+      return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    } catch {
+      return null
+    }
+  })()
+  mic = p
+  void p.then((s) => !s && mic === p && (mic = null))
+  return p
+}
+function watchVoice(mine: number, onVoice: () => void): () => void {
+  if (!bargeOn || !navigator.mediaDevices?.getUserMedia) return () => {}
+  let dead = false
+  let raf = 0
+  let ctx: AudioContext | null = null
+  void bargeMic().then((s) => {
+    if (dead || !s || mine !== turn) return
+    ctx = new AudioContext()
+    const an = ctx.createAnalyser()
+    an.fftSize = 512
+    ctx.createMediaStreamSource(s).connect(an)
+    const buf = new Float32Array(an.fftSize)
+    const t0 = performance.now()
+    let last = t0
+    let voiced = 0
+    const loop = (t: number) => {
+      if (dead) return
+      raf = requestAnimationFrame(loop)
+      const dt = t - last
+      last = t
+      if (paused || t - t0 < 500) return
+      an.getFloatTimeDomainData(buf)
+      let sum = 0
+      for (const v of buf) sum += v * v
+      voiced = Math.sqrt(sum / buf.length) > 0.045 ? voiced + dt : Math.max(0, voiced - dt / 2)
+      if (voiced > 400) ((dead = true), cancelAnimationFrame(raf), onVoice())
+    }
+    raf = requestAnimationFrame(loop)
+  })
+  return () => {
+    dead = true
+    cancelAnimationFrame(raf)
+    void ctx?.close().catch(() => {})
+  }
+}
+
+export function speak(text: string, onWord?: (upto: number) => void): Promise<'done' | 'cut'> {
   stopSpeaking()
   const mine = ++turn
   return new Promise((resolve) => {
     let done = false
     let raf = 0
     let fellBack = false
+    let cut = false
+    const unwatch = watchVoice(mine, () => {
+      if (done || mine !== turn) return
+      cut = true
+      stopSpeaking()
+    })
     const finish = () => {
       if (done) return
       done = true
       cancelAnimationFrame(raf)
-      onWord?.(text.length)
-      resolve()
+      unwatch()
+      // A cut line keeps what was said so far on screen; the rest of it was never said.
+      if (!cut) onWord?.(text.length)
+      resolve(cut ? 'cut' : 'done')
     }
     // The words follow the clip itself: a word shows when the clip reaches the moment she starts it, so a stall in
     // playback holds the text and nothing runs ahead of the voice. Nothing shows before her first word.

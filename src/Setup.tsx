@@ -13,6 +13,8 @@ import { secondsSince, track } from './analytics'
 import { CHAT_MAX } from './Chat'
 import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
+import { dictationSupported, useDictation } from './dictation'
+import { nameIn, sameName } from './names'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -28,7 +30,11 @@ export type SetupAt = {
   sound: 'ask' | 'help'
   // Microphone and camera: not asked yet, the browser is asking, refused, no device, and then working.
   // The microphone works in three ways: Ivy is listening, she has heard nothing for a while, she has heard them.
-  mic: 'idle' | 'asking' | 'blocked' | 'none' | 'listen' | 'quiet' | 'heard'
+  // 'noname' (v248): she heard them but not their name, and asks for it again.
+  mic: 'idle' | 'asking' | 'blocked' | 'none' | 'listen' | 'quiet' | 'noname' | 'heard'
+  // The name she heard (v248), and how many times she has asked for it again.
+  name?: string
+  asks?: number
   cam: 'idle' | 'asking' | 'blocked' | 'none' | 'on'
   // With the camera on, Ivy looks before she says she can see the candidate: she asks them to wave and waits for
   // movement in the picture. It can be too dark to tell, or nothing may move; then she says so.
@@ -38,7 +44,8 @@ const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idl
 
 // What Ivy says at each point. One line at a time, in the candidate's terms.
 const say = (at: SetupAt): string => {
-  if (at.step === 'welcome') return at.hi === 'welcome' ? `Hi ${CANDIDATE.first}, welcome.` : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
+  // She does not greet them by the invite's name before she has asked for it (v248).
+  if (at.step === 'welcome') return at.hi === 'welcome' ? 'Hi, welcome.' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Your browser will ask for it: choose Allow.'
@@ -46,6 +53,9 @@ const say = (at: SetupAt): string => {
     if (at.mic === 'none') return 'I cannot find a microphone. Connect one, then try again.'
     if (at.mic === 'listen') return 'Say a few words. Tell me your name.'
     if (at.mic === 'quiet') return 'I cannot hear you yet. Let us pull up your settings.'
+    if (at.mic === 'noname') return (at.asks ?? 1) <= 1 ? 'I can hear you, but I did not catch your name. What is your name?' : 'Please say your first name.'
+    // Welcomed by the name they gave; a name that is not the invited one is noted for the reviewer (v248).
+    if (at.name) return sameName(at.name, CANDIDATE.first) ? `Welcome, ${CANDIDATE.first}. I can hear you clearly.` : `Thank you, ${at.name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`
     return 'I can hear you clearly.'
   }
   if (at.step === 'camera') {
@@ -226,21 +236,47 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       go({ mic: refused(e) })
     }
   }
-  const listening = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet')
+  const listening = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'noname')
   const lit = useMicLevel(listening, micId, () => setTick((n) => n + 1))
   // A voice is a level that stays up for a moment; a click or a bump does not count.
   const loud = useRef(0)
+  // A voice was heard in this step (the name may still be to come): the "cannot hear you" setting stays away.
+  const voiced = useRef(false)
   // She listens once she has finished asking, so her own line and the room's noise under it are not taken for them.
   useEffect(() => {
     if (!listening || !said) return void (loud.current = 0)
     loud.current = lit >= 5 ? loud.current + 1 : Math.max(0, loud.current - 1)
-    if (loud.current >= 8) go({ mic: 'heard' })
+    // With speech to text she waits for the name (below); the level alone is enough only without it.
+    if (loud.current >= 8) voiced.current = true
+    if (loud.current >= 8 && (!canDictate || auto)) go({ mic: 'heard' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit, listening, said])
+  // The name (v248, Mani on 1 Dec: "they don't say the name, you have to keep insisting"): what they say is read
+  // for a name a moment after they stop. A name moves on to the camera; none, and she asks again, twice; after
+  // that she goes on without it. A name that is not the invited one is flagged.
+  const canDictate = dictationSupported()
+  const nameTimer = useRef(0)
+  useDictation(listening && said && canDictate && !auto && !calling, (final, interim) => {
+    const words = [final, interim].filter(Boolean).join(' ')
+    window.clearTimeout(nameTimer.current)
+    if (!words) return
+    nameTimer.current = window.setTimeout(() => {
+      reply(words)
+      const n = nameIn(words)
+      if (n) {
+        if (!sameName(n, CANDIDATE.first)) track('Name Mismatch', { kind: 'setup' })
+        return go({ mic: 'heard', name: n })
+      }
+      const asks = (atRef.current.asks ?? 0) + 1
+      if (asks > 2) return (track('Name Not Given', { kind: 'setup' }), go({ mic: 'heard' }))
+      go({ mic: 'noname', asks })
+    }, 1500)
+  })
+  useEffect(() => () => window.clearTimeout(nameTimer.current), [])
   // Nothing heard eight seconds after she asked: the microphone setting comes up, and she keeps listening.
   useEffect(() => {
     if (at.step !== 'mic' || at.mic !== 'listen' || !said) return
-    const t = window.setTimeout(() => go({ mic: 'quiet' }), 8000)
+    const t = window.setTimeout(() => !voiced.current && go({ mic: 'quiet' }), 8000)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at.step, at.mic, said])
@@ -313,7 +349,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
     if (at.step === 'mic' && at.mic === 'idle') return void askMic()
     if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
-    if (at.step === 'mic' && at.mic !== 'asking') return go({ mic: 'heard' })
+    if (at.step === 'mic' && at.mic !== 'asking') return (reply(`I am ${CANDIDATE.first}.`), go({ mic: 'heard', name: CANDIDATE.first }))
     if (at.step === 'camera' && at.cam === 'idle') return void askCam()
     if (at.step === 'camera' && at.cam === 'on' && at.look !== 'seen') return go({ look: 'seen' })
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
@@ -323,8 +359,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // One move back: to the start of the check before this one. The first screen has nothing behind it.
   const backward = () => {
     if (at.step === 'ready') return go({ step: 'camera' })
-    if (at.step === 'camera') return go({ step: 'mic', mic: 'idle' })
-    if (at.step === 'mic') return go({ step: 'sound', sound: 'ask', mic: 'idle' })
+    if (at.step === 'camera') return go({ step: 'mic', mic: 'idle', name: undefined, asks: 0 })
+    if (at.step === 'mic') return go({ step: 'sound', sound: 'ask', mic: 'idle', name: undefined, asks: 0 })
     // Back at the welcome she does not move on again by herself: it stays until Next.
     if (at.step === 'sound') return ((hold.current = true), go({ step: 'welcome', hi: 'greet', sound: 'ask' }))
   }
@@ -350,7 +386,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const order = ['sound', 'mic', 'camera'] as const
   const idx = at.step === 'welcome' ? -1 : at.step === 'ready' ? 3 : order.indexOf(at.step)
   const cams = devices.filter((d) => d.kind === 'videoinput')
-  const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'heard')
+  const micUp = at.step === 'mic' && (at.mic === 'listen' || at.mic === 'quiet' || at.mic === 'noname' || at.mic === 'heard')
   const camUp = (at.step === 'camera' || at.step === 'ready') && at.cam === 'on'
   // Looking at the picture, five times a second: how bright it is, and how much of it changed since the last
   // look. Each look is a small copy of the picture in grey, 48 by 36, every cell the average of a patch, so the

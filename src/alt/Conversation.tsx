@@ -5,6 +5,8 @@ import { Spoken } from '../Ivy'
 import { TsrButton } from '../tessera'
 import { IvyOrb, useOrbSize } from './IvyOrb'
 import { TwoLines } from './TwoLines'
+import { TurnStatus, turnOf } from './TurnStatus'
+import { nameIn, sameName } from '../names'
 import { CANDIDATE, COMPANY } from '../task'
 import { track } from '../analytics'
 
@@ -122,13 +124,29 @@ export function ConversationSession() {
     // No set-up and no walkthrough (v219, v247): the set-up is taken as done, so one quick check that the two
     // can hear each other, and she goes straight to the start.
     setChecking(true)
-    await ivy.say(`Hello ${CANDIDATE.first}. A quick check before we start: can you hear me? Just say yes.`)
-    const heard = await ivy.listen('Yes, I can hear you.')
-    if (/\b(no|not|can'?t|cannot|barely)\b/i.test(heard)) {
-      await ivy.say('Check that your sound is on and turned up, then say yes when you can hear me.')
-      await ivy.listen('Yes, I can hear you now.')
+    // v248 (Mani on 1 Dec): she asks for the name, keeps asking until she has it, welcomes them by it, and flags
+    // a name that is not the invited one (the identity layer).
+    await ivy.say('Hello, I am Ivy. A quick check before we start: can you hear me? Tell me your name.')
+    let said = await ivy.listen(`Yes, I can hear you. I am ${CANDIDATE.first}.`)
+    if (/\b(no|not|can'?t|cannot|barely)\b/i.test(said) && !nameIn(said)) {
+      await ivy.say('Check that your sound is on and turned up. Then tell me your name.')
+      said = await ivy.listen(CANDIDATE.first)
     }
-    await ivy.say('Good, I can hear you too.')
+    let name = nameIn(said)
+    for (let i = 0; !name && i < 2 && ivy.alive.current; i++) {
+      await ivy.say(i === 0 ? 'I can hear you, but I did not catch your name. What is your name?' : 'Please say your first name.')
+      name = nameIn(await ivy.listen(CANDIDATE.first))
+    }
+    if (!name) {
+      track('Name Not Given', { kind: 'conversation' })
+      await ivy.say(`I still did not catch it, so I will go by the name on your invite, ${CANDIDATE.first}.`)
+    } else if (sameName(name, CANDIDATE.first)) {
+      await ivy.say(`Welcome, ${CANDIDATE.first}. I can hear you clearly.`)
+    } else {
+      track('Name Mismatch', { kind: 'conversation' })
+      ivy.add('event', `Name given: ${name}. Invited: ${CANDIDATE.name}. Flagged for review.`, 'warn')
+      await ivy.say(`Thank you, ${name}. This invite is for ${CANDIDATE.first}, so I will note that for the reviewer.`)
+    }
     setChecking(false)
     await ctl.begin(`This is your interview with ${COMPANY}, for the front-end developer role: five questions, answered out loud. It begins now; the timer and the recording have started.`)
     for (let i = 0; i < QUESTIONS.length && ivy.alive.current; i++) {
@@ -171,7 +189,7 @@ export function ConversationSession() {
         const lastIvy = [...ivy.lines].reverse().find((l) => l.who === 'ivy')?.text ?? ''
         // Whose turn it is: the orb's colour.
         // Blue exactly while she waits for the candidate's answer, orange while she speaks (v228).
-        const orb = over && !ivy.saying ? 'done' : ivy.saying ? 'ivy' : ivy.waitingFor ? 'you' : 'ivy'
+        const orb = over && !ivy.saying ? 'done' : ivy.saying ? 'ivy' : ivy.waitingFor || ivy.held ? 'you' : 'ivy'
         // While the candidate answers, the words she picks up are lit (text primary), and the orb nods as each new
         // word comes in (v225: "live answer feedback").
         const line = ivy.voice ? <span className="caret">{lit(ivy.voice, caughtIn(QUESTIONS[at]))}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
@@ -185,6 +203,8 @@ export function ConversationSession() {
                 <div data-conv-orb className="flex shrink-0 items-center justify-center py-[clamp(0.25rem,2vh,1rem)]">
                   <IvyOrb turn={orb} speaking={!!ivy.saying} size={orbPx} nod={wordsIn(ivy.voice)} />
                 </div>
+                {/* Whose turn it is, in words (v248, Mani: "show some statuses ... waiting on your input"). */}
+                <TurnStatus turn={over ? null : turnOf(ivy)} className="mb-[clamp(0.25rem,1.5vh,0.75rem)]" />
                 <TwoLines data-conv-line lh={45} className="t-n1 w-full max-w-[900px] text-[var(--tsr-text-tertiary)]">
                   {line}
                 </TwoLines>

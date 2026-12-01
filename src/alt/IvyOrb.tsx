@@ -18,7 +18,10 @@ const ROOM = 1.1
 // surface flows faster, quick to rise and fall, so it is plain that they are heard (v228: "show some movement in
 // blue orb to show user audio is being detected"). The calm preset's own is too slight to see. No grow-in
 // entrance: a new orb is simply there (v227).
-const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.8, activityRiseMs: 60, activityFallMs: 220, listeningSpeedRange: 1.4 }
+// v248 (Mani on 1 Dec: "the ball could be bouncing a little different, more interactive"): it answers a voice
+// sooner (exponent 0.65, was 0.8) and its surface flows faster with it (1.8, was 1.4); the size it may reach is
+// the same, so nothing round it moves.
+const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.65, activityRiseMs: 50, activityFallMs: 200, listeningSpeedRange: 1.8 }
 // The large orb where its screen is tall enough for it with nothing scrolling and 24 clear over the set-up's
 // row of checks, and wide enough (600 and up: a phone has the small one); the small one otherwise. Measured on
 // the screen itself, not the window (v231): the presenter's strip, when it is open, takes 44 of the window.
@@ -153,9 +156,10 @@ function useVoiceLevel(on: boolean) {
       if (t - last < 33) return
       last = t
       const s = t / 1000 + seed.current
+      // v248: a wider swing, from near rest between syllables to full on a stressed one, so it bounces with her.
       const syllable = Math.abs(Math.sin(s * 7.3)) * 0.6 + Math.abs(Math.sin(s * 11.1)) * 0.4
       const phrase = 0.55 + 0.45 * Math.sin(s * 1.7)
-      setLevel(Math.min(1, 0.15 + syllable * phrase * 0.75))
+      setLevel(Math.min(1, 0.08 + syllable ** 1.4 * phrase * 1.05))
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
