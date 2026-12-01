@@ -149,6 +149,20 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## One workspace with tabs, and links from the brief (v253)
+
+Prompt: "do 6 and 7", Mani's 1 Dec points: one workspace with tabs ("whiteboard is also a tab ... it's all the same editor, same stack ... just like preview, tests, code, whiteboard") and deep links ("in the markdown file click and navigate to the whiteboard ... that can also apply for the code, a file embed snippet").
+
+- **A Whiteboard tab in the coding workspace.** Beside Terminal, README.md, App.jsx, Preview and Tests, with a pencil icon; also on the new tab page and in "Reopen the starter tabs". Excalidraw, loaded when the tab is first opened; what is drawn is kept when the tab is left or closed. The status row says "Whiteboard · sketch your plan; it is kept with your work".
+- **The whiteboard and spreadsheet versions open in the same tab strip** (`src/alt/WorkTabs.tsx`): README.md (the brief: what the round is, each part or task, a link to the board or sheet) beside Whiteboard or Sheet, drawn as the coding workspace's tabs are. They open on the board or the sheet; the board and sheet stay mounted behind the brief, so nothing is lost.
+- **Links in a brief open tabs and lines** (`Markdown.tsx`): `tab:whiteboard`, `tab:sheet`, `tab:preview`, `tab:tests`, `tab:terminal`, and a file at a line, `src/App.jsx#L19`. Task 3 in the README now says "If it helps, sketch where the dropdown goes on the whiteboard first", with the link.
+- **Code embedded in the brief, live.** A fence opened with `embed <file> :: <anchor>` shows the file's lines around the first one holding the anchor, with line numbers and the anchor line marked, as the file is now; Open goes to that line in the editor. Under Task 1: "The search as it is now", lines 18 to 21 of src/App.jsx with `books.filter(...)` marked. If the candidate has changed that line it says "This code has changed since the brief was written" and Open still opens the file.
+- **Three fixes found on the way.** (1) Going from App.jsx straight to another file (as the brief's Open and links do) reported the other file's text as an edit to App.jsx (+79 -35); an edit now only counts for the file the editor is showing. (2) Going to a line landed on line 1, because the editor puts back a file's last view when it switches to it; the line is now applied after the switch. (3) Excalidraw inside the coding workspace threw "es6-promise-pool is not a constructor" because the code editor's loader puts a `define` on the page; it is taken off while the board's code loads.
+
+Not changed: the presenter's version switch still lists Coding, Coding 2, Conversation only, Whiteboard and Spreadsheet, and the coding workspace has no Sheet tab yet (the sheet's grid is still part of the spreadsheet version's own code).
+
+Checked headless: coding workspace tabs, the embed and its Open (lands on Ln 19), the README's whiteboard link, a drawn rectangle kept after leaving the tab, no stray edit after any step, typing in App.jsx still counts as a change; whiteboard and spreadsheet versions show README.md beside Whiteboard or Sheet, the brief's link switches back, and both run end to end. One harmless "Canceled" notice from the code editor still shows in the console in one test run (the editor cancelling its own work when it swaps files); it did not show in a step by step replay.
+
 ## The ElevenLabs voice no longer drops to the browser voice (v252)
 
 Prompt: "I'm still getting the browser voice in localhost".

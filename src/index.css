@@ -205,3 +205,9 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
   [data-consent-note] { font-size: 0.875rem; line-height: 1.25rem; }
 }
 
+
+/* v253: a workspace pane kept mounted behind another tab (WorkTabs KeptPane): nothing in it shows, even what sets
+   itself visible (Excalidraw's zoom buttons). */
+[data-kept-hidden] * {
+  visibility: hidden !important;
+}

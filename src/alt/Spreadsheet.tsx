@@ -5,6 +5,7 @@ import { COLS, compute, isError, show, type Value } from "./formula";
 import { Fa, TsrButton } from "../tessera";
 import { CANDIDATE, COMPANY } from "../task";
 import { track } from "../analytics";
+import { BriefTab, KeptPane, WorkTabs } from "./WorkTabs";
 
 // Version 3: a spreadsheet round with Ivy's voice (UX-1341's grid section, in the coding UI's layout family).
 // A small sheet of a bookshop chain's sales (six stores, January to March), a formula bar, and three tasks on
@@ -104,7 +105,12 @@ const listCells = (ids: string[]) =>
 const LAST =
   "Last question, out loud: looking at these numbers, which store would you look into first, and why?";
 
+// The brief, as the README of the one workspace (v253): what the round is, each task, and a link to the sheet tab.
+const BRIEF = `# Spreadsheet round\n\nA small sheet of a bookshop chain's sales, six stores from January to March, is open in the [sheet](tab:sheet). Work in the sheet with numbers or formulas (SUM, AVERAGE, MIN, MAX, ROUND, cell references and + - * /), and talk Ivy through it as you go.\n\n${TASKS.map((t, i) => `## Task ${i + 1}: ${t.name}\n\n${t.ask}`).join("\n\n")}\n`;
+
 export function SpreadsheetSession() {
+  // Which tab of the workspace is open: the sheet, or the brief (v253).
+  const [tab, setTab] = useState("sheet");
   const [raw, setRaw] = useState<Record<string, string>>(DATA);
   const values = useMemo(() => compute(raw), [raw]);
   const valuesRef = useRef(values);
@@ -400,6 +406,22 @@ export function SpreadsheetSession() {
         </div>
       )}
       main={() => (
+        <div className="absolute inset-0 flex flex-col">
+          <WorkTabs
+            tabs={[
+              { id: "brief", label: "README.md", tag: "MD" },
+              { id: "sheet", label: "Sheet", icon: "o-table-cells" },
+            ]}
+            active={tab}
+            onPick={setTab}
+          />
+          <div className="relative min-h-0 flex-1">
+          <BriefTab
+            source={BRIEF}
+            hidden={tab !== "brief"}
+            onLink={(to) => to === "tab:sheet" && setTab("sheet")}
+          />
+          <KeptPane hidden={tab !== "sheet"}>
         <div
           data-sheet
           className="flex h-full flex-col bg-[var(--tsr-bg-surface)]"
@@ -541,6 +563,9 @@ export function SpreadsheetSession() {
                 );
               })}
             </div>
+          </div>
+        </div>
+          </KeptPane>
           </div>
         </div>
       )}

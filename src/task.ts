@@ -41,7 +41,13 @@ const PICTURES: [after: string, line: string][] = [
   ['Clicking the star does nothing, and the favorites count never changes.', '![Task 2: the star and the count stay as they are; they should both change](illustration:task/2)'],
   ['Add a dropdown above the list so users can sort the books.', '![Task 3: there is no way to sort; a Sort dropdown should order the list](illustration:task/3)'],
 ]
-const withPictures = (readme: string) => PICTURES.reduce((md, [after, line]) => md.replace(after, `${after}\n\n${line}`), readme)
+// v253 (Mani on 1 Dec, deep linking and "a file embed snippet"): the code task 1 is about, live from src/App.jsx with
+// an Open that goes to its line, and a link from task 3 to the whiteboard tab, to sketch the sort first.
+const LINKS: [after: string, line: string][] = [
+  ['![Task 1: a search for dune finds nothing; it should find Dune](illustration:task/1)', 'The search as it is now:\n\n```embed src/App.jsx :: book.title.includes(query)\n```'],
+  ['![Task 3: there is no way to sort; a Sort dropdown should order the list](illustration:task/3)', 'If it helps, sketch where the dropdown goes on the [whiteboard](tab:whiteboard) first.'],
+]
+const withPictures = (readme: string) => [...PICTURES, ...LINKS].reduce((md, [after, line]) => md.replace(after, `${after}\n\n${line}`), readme)
 
 // Help pages the workspace adds beside the project: short how-to pages, opened on demand. They are not part of the
 // repository. Ivy opens the matching one when the candidate asks how to do something, and Command K finds them.

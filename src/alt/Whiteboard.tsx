@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BriefTab, KeptPane, WorkTabs } from './WorkTabs'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom } from './answers'
 import type { BoardApi } from './Board'
@@ -83,7 +84,12 @@ class BoardError extends Component<{ children: ReactNode; onRetry: () => void },
   }
 }
 
+// The brief, as the README of the one workspace (v253): what the round is, each part, and a link to the board tab.
+const BRIEF = `# Whiteboard round\n\nSketch a small bookshelf app in ${PARTS.length} parts on the [whiteboard](tab:whiteboard), and talk Ivy through it as you go. Boxes, arrows and short labels are enough.\n\n${PARTS.map((p, i) => `## Part ${i + 1}: ${p.name}\n\n${p.ask}`).join('\n\n')}\n`
+
 export function WhiteboardSession() {
+  // Which tab of the workspace is open: the board, or the brief (v253).
+  const [tab, setTab] = useState('board')
   const [at, setAt] = useState(-1)
   const [doneParts, setDoneParts] = useState(0)
   const [over, setOver] = useState(false)
@@ -237,6 +243,11 @@ export function WhiteboardSession() {
       )
       }}
       main={() => (
+        <div className="absolute inset-0 flex flex-col">
+          <WorkTabs tabs={[{ id: 'brief', label: 'README.md', tag: 'MD' }, { id: 'board', label: 'Whiteboard', icon: 'o-pencil-square' }]} active={tab} onPick={setTab} />
+          <div className="relative min-h-0 flex-1">
+          <BriefTab source={BRIEF} hidden={tab !== 'brief'} onLink={(to) => to === 'tab:whiteboard' && setTab('board')} />
+          <KeptPane hidden={tab !== 'board'}>
         <div data-wb-board className="absolute inset-0">
           <BoardError key={boardKey} onRetry={() => setBoardKey((k) => k + 1)}>
             <Suspense
@@ -250,6 +261,9 @@ export function WhiteboardSession() {
               <Board onApi={(a) => (api.current = a)} locked={over} />
             </Suspense>
           </BoardError>
+        </div>
+          </KeptPane>
+          </div>
         </div>
       )}
     />

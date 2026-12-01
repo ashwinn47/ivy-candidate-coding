@@ -6,8 +6,12 @@ import { TsrButton } from './tessera'
 // inline code, bold and links, and illustrations: an image whose address starts with `illustration:` draws one of
 // the pictures below instead of loading a file.
 
-// Links to another file in the project open that file; the editor supplies how.
+// Links to another file in the project open that file; the editor supplies how. Since v253 a link can also open a
+// tool tab ("tab:whiteboard", "tab:preview") or a file at a line ("src/App.jsx#L12"): the same one-stack workspace,
+// where the brief points straight at the board or the code (Mani on 1 Dec: "deep linking").
 export const OpenFile = createContext<((name: string) => void) | null>(null)
+// The project's files as they are now, for code embedded in a brief (v253).
+export const ProjectFiles = createContext<{ name: string; value: string }[] | null>(null)
 
 const C = {
   line: 'var(--tsr-border-primary)',
@@ -147,8 +151,8 @@ function Picture({ id, alt }: { id: string; alt: string }) {
 
 function Link({ to, children }: { to: string; children: ReactNode }) {
   const open = useContext(OpenFile)
-  const inProject = !/^[a-z]+:/i.test(to)
-  if (inProject && open) return <button type="button" onClick={() => open(to.replace(/^\.?\//, ''))} className="font-medium text-[var(--tsr-interactive-link)] hover:underline">{children}</button>
+  const inProject = !/^[a-z]+:/i.test(to) || to.startsWith('tab:')
+  if (inProject && open) return <button data-md-link={to} type="button" onClick={() => open(to.replace(/^\.?\//, ''))} className="font-medium text-[var(--tsr-interactive-link)] hover:underline">{children}</button>
   return <span className="font-medium text-[var(--tsr-interactive-link)]">{children}</span>
 }
 
@@ -175,7 +179,14 @@ export function Body({ lines, hl }: { lines: string[]; hl?: string }) {
     const l = raw.trim()
     const indent = raw.length - raw.trimStart().length
     const img = IMG.exec(l)
-    if (l.startsWith('```')) {
+    if (l.startsWith('```embed ')) {
+      // A fence opened with "```embed src/App.jsx :: an anchor" and closed on the next line: lines of a project file,
+      // live, around the first line holding the anchor.
+      const [file, anchor] = l.slice(9).split('::').map((x) => x.trim())
+      i++
+      while (i < lines.length && !lines[i++].trim().startsWith('```'));
+      out.push(<Embed key={out.length} file={file} anchor={anchor ?? ''} />)
+    } else if (l.startsWith('```')) {
       const code: string[] = []
       i++
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
@@ -221,6 +232,43 @@ export function Body({ lines, hl }: { lines: string[]; hl?: string }) {
     } else i++
   }
   return <>{out}</>
+}
+
+// Code from a project file shown in the brief, as it is in the file now (Mani on 1 Dec: "a file embed snippet"):
+// the line with the anchor, one line before it and two after, with their numbers; Open goes to that line in the
+// editor. If the anchor is no longer in the file (the candidate has changed it), it says so and still opens the file.
+function Embed({ file, anchor }: { file: string; anchor: string }) {
+  const files = useContext(ProjectFiles)
+  const open = useContext(OpenFile)
+  const lines = (files?.find((f) => f.name === file)?.value ?? '').split('\n')
+  const at = anchor ? lines.findIndex((x) => x.includes(anchor)) : 0
+  const from = Math.max(0, at - 1)
+  const shown = at < 0 ? [] : lines.slice(from, at + 3)
+  return (
+    <figure data-embed={file} className="my-3 overflow-hidden rounded-lg border border-[var(--tsr-border-subtle)]">
+      <figcaption className="flex h-9 items-center gap-2 border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] px-3 t-p3 text-[var(--tsr-text-body)]">
+        <span className="mono font-medium text-[var(--tsr-text-primary)]">{file}</span>
+        {at >= 0 && <span className="tabular">lines {from + 1} to {from + shown.length}</span>}
+        {open && (
+          <button type="button" data-act="embed-open" onClick={() => open(at >= 0 ? `${file}#L${at + 1}` : file)} className="ml-auto font-medium text-[var(--tsr-interactive-link)] hover:underline">
+            Open
+          </button>
+        )}
+      </figcaption>
+      {at < 0 ? (
+        <p className="px-3 py-2 t-p2 text-[var(--tsr-text-body)]">This code has changed since the brief was written.</p>
+      ) : (
+        <pre className="mono overflow-x-auto bg-[var(--tsr-bg-surface)] py-2 t-p2">
+          {shown.map((c, k) => (
+            <div key={k} className={`flex px-3 ${from + k === at ? 'bg-[var(--tsr-bg-accent)]' : ''}`}>
+              <span className="tabular w-8 shrink-0 select-none text-right text-[var(--tsr-text-subtle)]">{from + k + 1}</span>
+              <span className="pl-4">{c}</span>
+            </div>
+          ))}
+        </pre>
+      )}
+    </figure>
+  )
 }
 
 // A markdown file split at its headings: the title block first, then one part per `##`.

@@ -6,13 +6,18 @@ import '@excalidraw/excalidraw/index.css'
 // (what has been drawn, the words on it) and can draw on it for the presenter's Next.
 type Api = Parameters<NonNullable<Parameters<typeof Excalidraw>[0]['excalidrawAPI']>>[0]
 export type BoardApi = Api
-export default function Board({ onApi, locked }: { onApi: (api: Api) => void; locked: boolean }) {
+// `initial` and `onChange` (v253): what was drawn, kept by the workspace, so the board survives its tab being closed
+// or another tab being opened.
+type Els = Parameters<NonNullable<Parameters<typeof Excalidraw>[0]['onChange']>>[0]
+export type BoardElements = Els
+export default function Board({ onApi, locked, initial, onChange }: { onApi?: (api: Api) => void; locked: boolean; initial?: Els; onChange?: (els: Els) => void }) {
   return (
     <div data-wb-canvas className="absolute inset-0">
       <Excalidraw
         excalidrawAPI={onApi}
         viewModeEnabled={locked}
-        initialData={{ appState: { viewBackgroundColor: '#ffffff', currentItemFontFamily: 2 } }}
+        initialData={{ elements: initial, appState: { viewBackgroundColor: '#ffffff', currentItemFontFamily: 2 } }}
+        onChange={onChange ? (els) => onChange(els) : undefined}
         UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false, toggleTheme: false, changeViewBackgroundColor: false, clearCanvas: true }, tools: { image: false } }}
       />
     </div>

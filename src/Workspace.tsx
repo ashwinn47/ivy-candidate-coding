@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
+import type { BoardElements } from './alt/Board'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import { Fa, TsrButton, TsrPillTabs, type FaName } from './tessera'
 import { IvyMark } from './Ivy'
 import { Preview, rememberIfItBuilds } from './Preview'
 import { CANDIDATE, STARTER, langOf, type File, type RunResult } from './task'
 import { compile } from './sandbox'
-import { Markdown, OpenFile } from './Markdown'
+import { Markdown, OpenFile, ProjectFiles } from './Markdown'
 import { ago, changes as gitChanges, diffLines, diffStat, makeCommit, snapshotOf, unified, type Commit } from './git'
 
 // One entry in the history of the code: who changed what, and when.
@@ -17,6 +18,22 @@ export const PREVIEW = 'preview'
 export const TERMINAL = 'terminal:1'
 // The read-only test console: Run tests opens it, and Session supplies what it shows.
 export const TESTS = 'tests'
+// The whiteboard as a tab of the workspace (v253, Mani on 1 Dec: "whiteboard is also a tab ... it's all the same
+// editor, same stack"): Excalidraw, opened from the brief, the new tab page, or the tab strip.
+export const WHITEBOARD = 'whiteboard'
+// The code editor's loader puts an AMD `define` on the page; one of Excalidraw's libraries (es6-promise-pool) then
+// registers itself with it instead of exporting, and the board throws "is not a constructor". It is taken off the
+// page while the board's code loads, and put back.
+const Board = lazy(async () => {
+  const w = window as unknown as { define?: unknown }
+  const amd = w.define
+  w.define = undefined
+  try {
+    return await import('./alt/Board')
+  } finally {
+    w.define = amd
+  }
+})
 const PROBLEMS = 'problems'
 const isTerminal = (t: string) => t.startsWith('terminal:')
 const isDiff = (t: string) => t.startsWith('diff:')
@@ -121,7 +138,7 @@ const authors = (name: string, value: string): ('ivy' | 'you')[] => {
 const KIND = (name: string): { icon: FaName; color: string; tag: string } =>
   name.endsWith('.md') ? { icon: 'o-document-text', color: 'var(--tsr-blue-text)', tag: 'MD' } : name.endsWith('.json') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '{}' } : /\.test\.jsx?$/.test(name) ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'TEST' } : name.endsWith('.jsx') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'JSX' } : name.endsWith('.html') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '<>' } : name.endsWith('.test.js') ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'JS' } : name.endsWith('.css') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'CSS' } : { icon: 'o-code-bracket', color: 'var(--tsr-yellow-text)', tag: 'JS' }
 const base = (name: string) => name.split('/').pop() ?? name
-const label = (t: string, files: File[]) => (kindOf(t) === PREVIEW ? `Preview${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : t === TESTS ? 'Tests' : kindOf(t) === PROBLEMS ? `Problems${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : isTerminal(t) ? `Terminal ${t.split(':')[1]}` : isDiff(t) ? `${base(t.slice(5))} (changes)` : isNew(t) ? 'New tab' : files.some((f) => f.name === t) ? base(t) : t)
+const label = (t: string, files: File[]) => (t === WHITEBOARD ? 'Whiteboard' : kindOf(t) === PREVIEW ? `Preview${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : t === TESTS ? 'Tests' : kindOf(t) === PROBLEMS ? `Problems${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : isTerminal(t) ? `Terminal ${t.split(':')[1]}` : isDiff(t) ? `${base(t.slice(5))} (changes)` : isNew(t) ? 'New tab' : files.some((f) => f.name === t) ? base(t) : t)
 const size = (s: string) => {
   const b = new TextEncoder().encode(s).length
   return b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`
@@ -209,7 +226,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
   const fr = (part: string) => (parts ? `part ${parts.has(part) ? '' : 'part-off'}` : '')
   const rv = (part: string) => `part-rv ${has(part) ? '' : 'part-rv-off'}`
-  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])
+  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS, WHITEBOARD])
+  // What is drawn on the whiteboard tab, kept here so it survives the tab being closed (v253).
+  const boardEls = useRef<BoardElements | undefined>(undefined)
   const [side, setSide] = useState<string | null>(null)
   const [pane, setPane] = useState<Pane>('files')
   const [sidebar, setSidebar] = useState(true)
@@ -371,15 +390,27 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     ed.setPosition({ lineNumber: line, column: 1 })
     ed.focus()
   }
+  // The line is applied by the editor showing the file: at once if it shows it already, else when it mounts with it
+  // or moves to it (onMount, onDidChangeModel; v253: the brief's Open landed on line 1).
   const goTo = useCallback(
     (name: string, line: number) => {
       pending.current = { name, line }
       open(name)
       const ed = editors.current.get(name)
-      if (ed) reveal(ed, line)
+      if (ed?.getDomNode()?.isConnected && ed.getModel()?.uri.path.replace(/^\//, '') === name) reveal(ed, line)
     },
     [open],
   )
+  // A link in a brief (v253): a tool tab ("tab:whiteboard"), a file at a line ("src/App.jsx#L12"), or a file.
+  const openLink = (to: string) => {
+    if (to.startsWith('tab:')) {
+      const tool = to.slice(4)
+      return open(tool === 'whiteboard' ? WHITEBOARD : tool === 'preview' ? PREVIEW : tool === 'tests' ? TESTS : tool === 'terminal' ? TERMINAL : tool)
+    }
+    const at = /^(.+)#L(\d+)$/.exec(to)
+    if (at) return goTo(at[1], Number(at[2]))
+    open(to)
+  }
   const onMount: OnMount = (ed, m) => {
     monacoRef.current = m
     const name = ed.getModel()?.uri.path.replace(/^\//, '') ?? ''
@@ -387,6 +418,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     setMounted((n) => n + 1)
     ed.onDidChangeCursorPosition((e) => setPos({ line: e.position.lineNumber, col: e.position.column }))
     if (pending.current?.name === name) reveal(ed, pending.current.line)
+    // One editor shows several files in turn; when it moves to another file it puts back that file's last view, so
+    // a pending line is applied once the move is done (v253).
+    ed.onDidChangeModel(() => {
+      const now = ed.getModel()?.uri.path.replace(/^\//, '') ?? ''
+      editors.current.set(now, ed)
+      const p = pending.current
+      if (p?.name === now) window.requestAnimationFrame(() => reveal(ed, p.line))
+    })
   }
   // The editor follows the Tessera mode: when light or dark is switched, the theme is rebuilt from the tokens.
   useEffect(() => {
@@ -765,6 +804,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
   // One pane: a file, a diff, a terminal, the preview, changes, problems or the launcher.
   const renderPane = (t: string, isSide: boolean): ReactNode => {
     if (t === TESTS) return testsPane
+    if (t === WHITEBOARD)
+      return (
+        <div data-ws-board className="relative min-h-0 flex-1">
+          <Suspense fallback={<div className="flex h-full items-center justify-center t-p2 text-[var(--tsr-text-body)]">Loading the whiteboard</div>}>
+            <Board locked={!!locked} initial={boardEls.current} onChange={(els) => (boardEls.current = els)} />
+          </Suspense>
+        </div>
+      )
     if (isTerminal(t)) {
       const term = terms[t] ?? { lines: [], history: [] }
       return (
@@ -872,6 +919,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       const tools: { icon: FaName; title: string; text: string; go: () => void; badge?: number }[] = [
         { icon: 'o-command-line', title: 'Terminal', text: 'A shell in the sandbox: npm test, git, ls, cat', go: () => newTerminal(t) },
         { icon: 'o-computer-desktop', title: 'Preview', text: 'The app, running from your code', go: () => openNew(PREVIEW, t) },
+        { icon: 'o-pencil-square', title: 'Whiteboard', text: 'Sketch your plan: screens, boxes and arrows', go: () => open(WHITEBOARD, t) },
         { icon: 'o-source-control', title: 'Changes', text: 'What you changed since the last commit; stage and commit', go: () => (setSidebar(true), setPane('changes'), close(t)), badge: changes.length || undefined },
         { icon: 'o-exclamation-circle', title: 'Problems', text: 'Parse errors and failing tests', go: () => openNew(PROBLEMS, t), badge: problems.length || undefined },
         { icon: 'o-magnifying-glass', title: 'Search', text: 'Find text across the files', go: () => (setSidebar(true), setPane('search'), close(t)) },
@@ -970,7 +1018,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
         {rendered && (
           <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-[780px] px-5 py-3">
-              <OpenFile.Provider value={open}><Markdown source={f.value} focus={walking?.sections} onConfirm={walking?.onConfirm} /></OpenFile.Provider>
+              <ProjectFiles.Provider value={files}>
+                <OpenFile.Provider value={openLink}><Markdown source={f.value} focus={walking?.sections} onConfirm={walking?.onConfirm} /></OpenFile.Provider>
+              </ProjectFiles.Provider>
             </div>
           </div>
         )}
@@ -983,7 +1033,13 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             onMount={onMount}
             beforeMount={(m) => m.editor.defineTheme('tessera', monacoTheme())}
             // The editor reports a change when it swaps one file for another; a read-only file never takes one.
-            onChange={(v) => !f.readOnly && !locked && v !== undefined && v !== f.value && onEdit(f.name, v)}
+            // v253: nor does a file the editor has already left: going from App.jsx straight to the README (as the
+            // brief's links now do) reported the README's text as an edit to App.jsx, under App.jsx's handler.
+            onChange={(v) => {
+              const now = editors.current.get(f.name)?.getModel()?.uri.path.replace(/^\//, '')
+              if (now && now !== f.name) return
+              if (!f.readOnly && !locked && v !== undefined && v !== f.value) onEdit(f.name, v)
+            }}
             options={{ readOnly: !!f.readOnly || locked, minimap: { enabled: false }, fontSize: 13, lineHeight: 22, fontFamily: MONO, scrollBeyondLastLine: false, renderLineHighlight: 'line', padding: { top: 8 }, automaticLayout: true, wordWrap: wrap ? 'on' : 'off', lineNumbersMinChars: 4, glyphMargin: false, folding: true, overviewRulerBorder: false, hideCursorInOverviewRuler: true, scrollbar: { verticalScrollbarSize: 8 }, bracketPairColorization: { enabled: true }, tabSize: 2 }}
           />
         </div>
@@ -1237,14 +1293,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               )}
             <div ref={tabStrip} onScroll={measureTabs} className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
               {tabs.map((t) => {
-                if (!isTerminal(t) && !isDiff(t) && !isNew(t) && kindOf(t) !== PREVIEW && t !== TESTS && kindOf(t) !== PROBLEMS && !files.some((x) => x.name === t)) return null
+                if (!isTerminal(t) && !isDiff(t) && !isNew(t) && kindOf(t) !== PREVIEW && t !== TESTS && t !== WHITEBOARD && kindOf(t) !== PROBLEMS && !files.some((x) => x.name === t)) return null
                 const on = t === active
                 const k = KIND(t)
                 return (
                   <div key={t} className={`group/tab relative flex shrink-0 items-center gap-1.5 pl-3 pr-1.5 t-p2 ${on ? '' : rv('tabs')} ${on ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]'}`}>
                     {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
                     <button type="button" data-act={'tab:' + t} onClick={() => setActive(t)} onAuxClick={(e) => e.button === 1 && close(t)} className="flex items-center gap-1.5">
-                      {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : kindOf(t) === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : kindOf(t) === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
+                      {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : t === WHITEBOARD ? <Fa name="o-pencil-square" size={13} /> : kindOf(t) === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : kindOf(t) === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
                       {label(t, files)}
                       {t === TESTS && run && !run.error && <span className={`ml-0.5 rounded-full px-1.5 t-p4 ${fails ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]'}`}>{fails ? fails : '✓'}</span>}
                     </button>
@@ -1266,7 +1322,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <div className="absolute right-2 top-9 z-30 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md">
                   <MenuItem label="Close other tabs" onClick={() => setTabs((t) => t.filter((x) => x === active))} />
                   <MenuItem label="Close all tabs" onClick={() => (setTabs([]), setActive('README.md'))} />
-                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])} />
+                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS, WHITEBOARD])} />
                   <MenuItem label={sidebar ? 'Hide the files pane' : 'Show the files pane'} onClick={() => setSidebar((v) => !v)} />
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
@@ -1298,6 +1354,8 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <span>Preview · the app from your code</span>
             ) : active === TESTS ? (
               <span>Tests · output of the test script, read only</span>
+            ) : active === WHITEBOARD ? (
+              <span>Whiteboard · sketch your plan; it is kept with your work</span>
             ) : activeFile ? (
               <>
                 <span className={activeFile.readOnly || locked ? 'text-[var(--tsr-warning-strong)]' : 'text-[var(--tsr-success-strong)]'}>{activeFile.readOnly || locked ? 'Read-only' : 'Editing'}</span>
