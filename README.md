@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No company card on the opening call (v266)
+
+Prompt: a screenshot of the company card, "no need for this visual as well".
+
+The card with the company, the role, 60 minutes and the session's three parts is gone: Ivy's greeting says it, with Ivy at full size. The only card left on the opening call is the candidate's stylised picture beside Ivy. (`IntroCompany` stays in `Intro.tsx`, unused.)
+
+Checked headless (orb version): no card while she greets, the picture card still made, through to the workspace.
+
 ## The 3D and portrait work deleted (v265)
 
 Prompt: "yes delete them" (the leftovers of v262 and v263).

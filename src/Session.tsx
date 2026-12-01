@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { KindSwitch } from './KindSwitch'
-import { KIND, META, PRESENTER_OPEN } from './kind'
+import { KIND, PRESENTER_OPEN } from './kind'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
@@ -24,7 +24,7 @@ import { trailsOff } from './names'
 import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { ICEBREAKERS, IntroCard, IntroCompany, IntroYou, stylise, trackFrom } from './Intro'
+import { ICEBREAKERS, IntroCard, IntroYou, stylise, trackFrom } from './Intro'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -417,9 +417,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
   // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `heard` is the
   // candidate's answer, held for a moment once it is in (it is in the thread by then).
-  // The intro's cards on the call (v254): which one, and the picture made of the candidate. (The questions' card and
-  // the track's card went in v260; both are said, not shown.)
-  const [intro, setIntro] = useState<'company' | 'you' | null>(null)
+  // The intro's card on the call (v254): the picture made of the candidate. (The questions' and the track's cards
+  // went in v260, the company's in v266; all are said, not shown.)
+  const [intro, setIntro] = useState<'you' | null>(null)
   const [picture, setPicture] = useState<string | null>(null)
   const [making, setMaking] = useState(false)
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
@@ -995,8 +995,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // First the people part: what this assessment is, who Ivy is, and one general question. The code comes after.
       if (start <= 1) {
         setHelloAt('greet')
-        // v254: the call is built up on screen as she talks: who the company is and what the session holds.
-        setIntro('company')
+        // Said, not shown (v266: "no need for this visual as well"): no card for the company and the session's parts.
         await say(GREET)
         await say(AI_NOTE)
       }
@@ -1941,9 +1940,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Whose turn it is, in words beside the orb (v248): speaking, waiting on the candidate, or hearing them.
 // The intro's card on the call, under Ivy's line (v254).
   const introEl =
-    intro === 'company' ? (
-      <IntroCard key="company" id="company"><IntroCompany minutes={META.minutes} /></IntroCard>
-    ) : intro === 'you' ? (
+    intro === 'you' ? (
       <IntroCard key="you" id="you"><IntroYou picture={picture} making={making} /></IntroCard>
     ) : undefined
     const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
