@@ -373,6 +373,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   filesRef.current = files
   const alive = useRef(true)
   const threadEnd = useRef<HTMLDivElement>(null)
+  // Coding 2's history (v246): the clock in the chat's header shows the live thread in place of the orb, and
+  // pressed again the orb is back. Opened, it starts at the newest line.
+  const [historyOpen, setHistoryOpen] = useState(false)
+  useEffect(() => {
+    if (historyOpen) threadEnd.current?.scrollIntoView({ block: 'end' })
+  }, [historyOpen])
 
   // The preview can open in a window of its own; it reads the files from here.
   useEffect(() => {
@@ -1794,6 +1800,54 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
+  // The thread: Coding's chat, and Coding 2's history when its clock is pressed (v246), one and the same.
+  // The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate says in a
+  // bubble at the right, 32 between turns. Workspace events as one-line notes between them. The foot keeps room
+  // for the time under the last turn.
+  const threadEl = (
+    <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
+      {turns.map((turn, i) =>
+        turn.who === 'event' ? (
+          <ChatNote key={i} tone={turn.tone === 'ok' ? 'ok' : 'warn'} t={turn.t} after={turns[i - 1]?.who === 'event'}>
+            {turn.texts[0]}
+          </ChatNote>
+        ) : (
+          // A turn: all its lines together. The line Ivy is on goes into her turn if it is the last
+          // thing in the thread; it is there whole from her first word and fills with her voice.
+          // The time is under the last turn of a run from one side.
+          <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
+            {turn.texts.map((text, k) => (
+              <p key={k}>{text}</p>
+            ))}
+            {i === openTurn && (
+              <p data-saying>
+                <Spoken text={saying || caption} upto={caption.length} />
+              </p>
+            )}
+          </ChatLine>
+        ),
+      )}
+      {/* Her line as she says it, when it starts a turn of hers. On the call her words are on her own
+          screen, in large type, and reach the thread when said. */}
+      {caption && openTurn < 0 && (
+        <ChatLine who="ivy" speaking follows={turns[turns.length - 1]?.who === 'ivy'}>
+          <p data-saying>
+            <Spoken text={saying || caption} upto={caption.length} />
+          </p>
+        </ChatLine>
+      )}
+      {/* She has been asked something and has not begun to answer. */}
+      {owed && !caption && !voice && <ChatTyping />}
+      {/* The candidate's words as they are heard. */}
+      {voice && (
+        <ChatLine who="you">
+          <span className="caret">{voice}</span>
+        </ChatLine>
+      )}
+      <div ref={threadEnd} />
+    </div>
+  )
+
   return (
     <div className="flex h-full flex-col">
     <div className="flex min-h-0 flex-1 bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)]">
@@ -1865,7 +1919,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
-              <ChatHeader title="Ivy" height={WORKSPACE_STRIP} className={fr('call')} />
+              <ChatHeader
+                title="Ivy"
+                height={WORKSPACE_STRIP}
+                className={fr('call')}
+                actions={
+                  KIND === 'coding2' && (
+                    <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
+                      <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
+                    </span>
+                  )
+                }
+              />
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
@@ -1874,6 +1939,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* Coding 2 (v240): the conversation version's voice panel in place of the thread and the composer. */}
               {KIND === 'coding2' ? (
                 <VoicePanel
+                  history={historyOpen ? threadEl : undefined}
                   // Orange while she speaks or is about to answer; blue the moment she is done, as the candidate's
                   // microphone (v243: "the orb is not pulsating or turning blue for candidate to respond").
                   turn={(saying && !paused) || replying || owed ? 'ivy' : 'you'}
@@ -1886,50 +1952,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 />
               ) : (
                 <>
-              {/* The thread, on the pane's own surface: what Ivy says as plain text across it, what the candidate
-                  says in a bubble at the right, 32 between turns. Workspace events as one-line notes between
-                  them. The foot keeps room for the time under the last turn. */}
-              <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
-                {turns.map((turn, i) =>
-                  turn.who === 'event' ? (
-                    <ChatNote key={i} tone={turn.tone === 'ok' ? 'ok' : 'warn'} t={turn.t} after={turns[i - 1]?.who === 'event'}>
-                      {turn.texts[0]}
-                    </ChatNote>
-                  ) : (
-                    // A turn: all its lines together. The line Ivy is on goes into her turn if it is the last
-                    // thing in the thread; it is there whole from her first word and fills with her voice.
-                    // The time is under the last turn of a run from one side.
-                    <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
-                      {turn.texts.map((text, k) => (
-                        <p key={k}>{text}</p>
-                      ))}
-                      {i === openTurn && (
-                        <p data-saying>
-                          <Spoken text={saying || caption} upto={caption.length} />
-                        </p>
-                      )}
-                    </ChatLine>
-                  ),
-                )}
-                {/* Her line as she says it, when it starts a turn of hers. On the call her words are on her own
-                    screen, in large type, and reach the thread when said. */}
-                {caption && openTurn < 0 && (
-                  <ChatLine who="ivy" speaking follows={turns[turns.length - 1]?.who === 'ivy'}>
-                    <p data-saying>
-                      <Spoken text={saying || caption} upto={caption.length} />
-                    </p>
-                  </ChatLine>
-                )}
-                {/* She has been asked something and has not begun to answer. */}
-                {owed && !caption && !voice && <ChatTyping />}
-                {/* The candidate's words as they are heard. */}
-                {voice && (
-                  <ChatLine who="you">
-                    <span className="caret">{voice}</span>
-                  </ChatLine>
-                )}
-                <div ref={threadEnd} />
-              </div>
+              {threadEl}
 
               {/* The composer, at the foot of the pane under a hairline: what the candidate types goes to Ivy, as an
                   answer when she is waiting for one, as a question any other time. Nothing in it stops her: while she

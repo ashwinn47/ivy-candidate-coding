@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 2: a clock in the chat header for the live history (v246)
+
+Aswin, with a screenshot of Coding 2's chat header ("Ivy" alone): "add a history icon in the right upon clicking which will open the live chat history". The header now has a clock on its right (Tessera's tertiary icon button, "Chat history"). Pressed, the column shows the live thread in place of the orb and its caption: the same thread as Coding's chat (`threadEl` in `Session.tsx`, now one piece for both), with every line so far, new lines as they come and Ivy's line filling as she says it, opened at the newest line. The clock stays shaded while it is open ("Back to Ivy"); pressed again, the orb and the caption are back. The text box at the foot is there either way. Coding's own chat has no clock (it always shows the thread).
+
+Checked headless (scratchpad `v246-coding2.cjs`): closed, the orb and no lines; opened, five lines and no orb; a question typed with it open, the question and her answer ("It is here: Tests.") added live; closed again, the orb back.
+
 ## The buttons bar is taller, the status row as it was (v245)
 
 Aswin, with a screenshot of the status row made 45 high in v244: "keep the ht of this same as before instead increase the ht of the strip where run test and submit button resides". The status row is 32 high again, and the bar of Run tests and Submit is 65 (it was 52): 32 and 65 make the chat input's 97, so the line over the status row is still level with the line over the chat's text box. The room is added over the buttons (20 on top, 8 under, where it was 8 and 8), so Run tests and Submit stay level with the chat input's orb and Send.
