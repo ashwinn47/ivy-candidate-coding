@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy as a living portrait of Aswin's character (v263)
+
+Prompts: "i dont want anime style. what is meta muse style 3d called?", "find free chibi vinyl toy models", "if i give you image can u build the 3d model", Aswin's character sheet (front, 3/4, side, back, close-ups, and Happy, Wink, Surprised, Sad), "can u build this?", then "try option 1" (a living portrait from the sheet, over true 3D in code or an AI image-to-3D tool).
+
+- **Coding with 3D and Coding 2 with 3D now show the portrait** (`?look=portrait`, `src/alt/IvyPortrait.tsx`) in place of v262's anime model, which is still there behind `?look=vrm`. Same box and sizes as the orb, the aura behind her, the normal voice.
+- **Five frames** in `public/ivy-portrait/` (568 px square, WebP, about 32 kB each), made from the sheet's front close-up in a headless browser canvas (`scratchpad/portrait-make.cjs`): neutral; open (the open smile of Happy, scaled 1.19 to the close-up and feathered onto its mouth); o (the small "o" of Surprised, the same way); blink (Happy's closed eyes on both eyes); smile (Happy's eyes and mouth, for the end). Landmarks were read off gridded crops of each panel.
+- **What moves:** while she speaks the mouth frames follow the syllables (open on louder ones, "o" on softer ones, closed between); a blink every three to five seconds; breathing, a slow sway, leaning in while she listens, a dip with each word she takes in; the smile at the end. Frames cross over in 60 ms. Still with reduced motion.
+- 2D, so she does not turn her head, and the mouth is three shapes rather than true lip-sync.
+
+Checked headless: all five frames load; over six seconds of her welcome the frames seen were neutral, o, open and a blink, with the aura and her face centred in the disc. Not checked: Coding 2's panel and the small sizes with the portrait, how it reads against the ElevenLabs voice.
+
 ## Ivy in 3D: Coding with 3D and Coding 2 with 3D (v262)
 
 Prompt: "is there a way to get the meta muse like 3d avatar for free here", then "yes try the vrm route but create a version coding with 3d n coding 2 with 3d".
