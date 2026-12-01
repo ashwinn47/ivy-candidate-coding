@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ripples behind Ivy instead of the orb (v258)
+
+Prompt: "remove the orb from bg and add a cool pulsating effect in the background".
+
+- **No orb behind the Tavus video.** In its place, rings ripple out from the edge of her face and fade (`IvyVideo.tsx`), like sound leaving her: warm with her voice while she speaks, blue with the candidate's voice while she listens. A ring every 0.35 seconds while there is a voice, stronger with a louder moment, each growing to the edge of the box in 1.6 seconds. Under them a soft glow in the same colour swells a little with the voice. Nothing moves while nobody talks; still with reduced motion. Before her picture arrives the empty disc beats slowly with rings. (This goes against the earlier rule of no pulsing rings; it was asked for here, and it is tied to voice, not looping.)
+- **Her face is bigger** (82% of the box's sphere, 78% at the small sizes, was 74% and 66%) and keeps a thin ring in the turn's colour.
+- Fixed on the way: the fade-in on the video replaced its zoom, so her head was no longer centred; the fade is now on a wrapper.
+
+Checked with two real Tavus calls (about 45 seconds, both ended): rings flowing out in warm while she says "Hi, welcome!", her head centred. Not checked: the 100 and 32 sizes with her picture in.
+
 ## The face centred, the orb behind it (v257)
 
 Prompt: "center the face in the circle and add pulsating orb in the background".
