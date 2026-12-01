@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The conversation version skips the set-up: one quick check (v247)
+
+Aswin: "remove the onboarding from conversation only flow. Assume the setup is done already. Just shorten the flow just to quickly check if everything is working" (Mani's 27 Nov point: shorten onboarding where permissions are already given).
+
+- **No set-up.** After Start and the loader the conversation version goes straight into the room (`AltShell` takes `setup={false}`); the microphone and camera are taken as allowed already, so nothing is asked of the browser on the way.
+- **One quick check** in the room, under the title "A quick check before we start": Ivy says "Hello Ashwin. A quick check before we start: can you hear me? Just say yes." and waits (the orb blue). A yes and she says "Good, I can hear you too."; a no (or "can't", "barely") and she says "Check that your sound is on and turned up, then say yes when you can hear me." once, and waits again. Hearing the candidate's answer is the check of the microphone.
+- **Then the start**, as before but shorter: "This is your interview with Northwind, for the front-end developer role: five questions, answered out loud. It begins now; the timer and the recording have started." Then the first question.
+
+Checked headless (scratchpad `v247-quick.cjs`): in the room 2.7 s after Start (the loader's time), the set-up never on screen; the check's title and line, the orb blue as she waits; "no, not really" gets the sound hint, "yes, I can hear you" gets "Good, I can hear you too."; the timer starts, then the first question. The other versions keep their set-up.
+
 ## Coding 2: a clock in the chat header for the live history (v246)
 
 Aswin, with a screenshot of Coding 2's chat header ("Ivy" alone): "add a history icon in the right upon clicking which will open the live chat history". The header now has a clock on its right (Tessera's tertiary icon button, "Chat history"). Pressed, the column shows the live thread in place of the orb and its caption: the same thread as Coding's chat (`threadEl` in `Session.tsx`, now one piece for both), with every line so far, new lines as they come and Ivy's line filling as she says it, opened at the newest line. The clock stays shaded while it is open ("Back to Ivy"); pressed again, the orb and the caption are back. The text box at the foot is there either way. Coding's own chat has no clock (it always shows the thread).

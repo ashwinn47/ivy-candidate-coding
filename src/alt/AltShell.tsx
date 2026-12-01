@@ -41,8 +41,10 @@ export type Ctl = {
 // `remark`: see useIvy. `onNext`: the version's own part for the presenter's Next (drawing on the board for the
 // candidate, filling the sheet); true when it has done something. `chat` false: no chat column (the conversation
 // version, v215: Ivy's stage takes the whole width, and the candidate only talks).
-export function AltShell({ answer, remark, onNext, main, side, run, step, chat = true }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string; chat?: boolean }) {
-  const [stage, setStage] = useState<'setup' | 'room' | 'feedback' | 'done'>('setup')
+// `setup` false: no set-up, straight into the room after the loader; the microphone and camera are taken as
+// allowed already (the conversation version, v247: "assume the setup is done already").
+export function AltShell({ answer, remark, onNext, main, side, run, step, chat = true, setup = true }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string; chat?: boolean; setup?: boolean }) {
+  const [stage, setStage] = useState<'setup' | 'room' | 'feedback' | 'done'>(setup ? 'setup' : 'room')
   const [camId, setCamId] = useState('')
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [started, setStarted] = useState(false)

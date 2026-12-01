@@ -100,6 +100,7 @@ export function ConversationSession() {
   const [at, setAt] = useState(-1)
   const [asked, setAsked] = useState('')
   const [over, setOver] = useState(false)
+  const [checking, setChecking] = useState(false)
   const current = useRef('')
   const answer = answerFrom(
     [
@@ -118,9 +119,18 @@ export function ConversationSession() {
   }
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl
-    await ivy.say(`Hello ${CANDIDATE.first}. This is your interview with ${COMPANY}, for the front-end developer role. It is a conversation: I ask you five questions, and you answer out loud, in your own words, once I have finished speaking.`)
-    // No walkthrough here (v219): the room is only the orb and one line, so she goes straight to the start.
-    await ctl.begin('The interview begins now. The timer and the recording have started. There are no wrong answers; take your time.')
+    // No set-up and no walkthrough (v219, v247): the set-up is taken as done, so one quick check that the two
+    // can hear each other, and she goes straight to the start.
+    setChecking(true)
+    await ivy.say(`Hello ${CANDIDATE.first}. A quick check before we start: can you hear me? Just say yes.`)
+    const heard = await ivy.listen('Yes, I can hear you.')
+    if (/\b(no|not|can'?t|cannot|barely)\b/i.test(heard)) {
+      await ivy.say('Check that your sound is on and turned up, then say yes when you can hear me.')
+      await ivy.listen('Yes, I can hear you now.')
+    }
+    await ivy.say('Good, I can hear you too.')
+    setChecking(false)
+    await ctl.begin(`This is your interview with ${COMPANY}, for the front-end developer role: five questions, answered out loud. It begins now; the timer and the recording have started.`)
     for (let i = 0; i < QUESTIONS.length && ivy.alive.current; i++) {
       const q = QUESTIONS[i]
       setAt(i)
@@ -147,11 +157,12 @@ export function ConversationSession() {
   const orbPx = useOrbSize(roomRef, 736)
   // The title counts down, as in the Figma frames.
   const left = QUESTIONS.length - 1 - at
-  const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`
+  const title = over || at >= QUESTIONS.length ? 'All set! Thank you' : checking ? 'A quick check before we start' : at < 0 || left > 2 ? 'We have a few questions for you. It will be short' : left === 0 ? 'Final question' : `${left} more to go`
 
   return (
     <AltShell
       chat={false}
+      setup={false}
       answer={answer}
       run={run}
       step={at < 0 ? 'Opening' : at >= QUESTIONS.length ? 'Closing' : `Question ${at + 1} of ${QUESTIONS.length}`}
