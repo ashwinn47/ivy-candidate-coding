@@ -20,7 +20,8 @@ import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_M
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
-import { named, trailsOff } from './names'
+import { trailsOff } from './names'
+import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
@@ -485,8 +486,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const inFlight = useRef<{ text: string; kept: boolean } | null>(null)
   const sayNow = useCallback(async (said: string): Promise<void> => {
     if (!alive.current || skip.current) return
-    // The name as the candidate said it, once heard (v249).
-    const text = named(said)
+    // The name as the candidate said it, once heard (v249), and contracted as people speak (v250).
+    const text = asSaid(said)
     const mine = ++sayTurn.current
     const line = { text, kept: false }
     inFlight.current = line

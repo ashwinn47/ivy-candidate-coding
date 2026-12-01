@@ -1,7 +1,11 @@
 // Ivy's voice on the deployed site: a Vercel function that turns a line into mp3 with the key kept on the server.
 // Two engines: ElevenLabs when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and
 // AZURE_SPEECH_REGION are set. Without either the app uses the browser voice.
-const ELEVEN_MODEL = 'eleven_flash_v2_5'
+// v250 ("try more lively voice ... I don't want to feel like I'm talking to an agent"): the expressive model instead of
+// the fastest one (flash), and settings that let the voice move: less stability (more rise and fall), some style,
+// a touch quicker. Costs about twice the credits per character of flash.
+const ELEVEN_MODEL = 'eleven_multilingual_v2'
+const ELEVEN_SETTINGS = { stability: 0.32, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true, speed: 1.06 }
 const AZURE_VOICE = process.env.AZURE_SPEECH_VOICE || 'en-IN-NeerjaNeural'
 
 const engine = () => (process.env.ELEVENLABS_API_KEY ? 'elevenlabs' : process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ? 'azure' : null)
@@ -23,7 +27,7 @@ export async function POST(request) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
+      body: JSON.stringify({ text, model_id: ELEVEN_MODEL, voice_settings: ELEVEN_SETTINGS }),
     })
     if (!r.ok) {
       const detail = await r.json().catch(() => null)

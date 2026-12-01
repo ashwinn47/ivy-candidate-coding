@@ -4,7 +4,8 @@ import { dictationSupported, useDictation, useVoiceEnd } from '../dictation'
 import { isQuestion } from '../Chat'
 import type { IvyState } from '../Ivy'
 import { track } from '../analytics'
-import { named, trailsOff } from '../names'
+import { trailsOff } from '../names'
+import { spoken } from '../natural'
 
 // Ivy's voice and ears for the versions beside coding (conversation, whiteboard, spreadsheet). The same rules
 // as in the coding session:
@@ -55,7 +56,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const lastSaid = useRef('')
   const sayNow = async (line: string): Promise<void> => {
     if (!alive.current) return
-    const text = named(line)
+    const text = spoken(line)
     setIvy('speaking')
     setSaying(text)
     setCaption('')

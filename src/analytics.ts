@@ -26,7 +26,7 @@ const KEY = __POSTHOG_KEY__ || undefined
 // https://eu.i.posthog.com.
 const HOST = __POSTHOG_HOST__ || 'https://us.i.posthog.com'
 const WHO_KEY = 'ivy-tester'
-export const APP_VERSION = 'v249'
+export const APP_VERSION = 'v250'
 
 type Props = Record<string, string | number | boolean | null | string[] | undefined>
 type Sent = { event: string; props: Props; at: number }

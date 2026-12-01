@@ -6,7 +6,11 @@ import tailwindcss from '@tailwindcss/vite'
 // the moment each character is said, sent on as JSON beside the sound). Two engines: ElevenLabs
 // when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are set.
 // Without either the route answers 503 and the browser's own voice speaks instead.
-const ELEVEN_MODEL = 'eleven_flash_v2_5'
+// v250 ("try more lively voice ... I don't want to feel like I'm talking to an agent"): the expressive model instead of
+// the fastest one (flash), and settings that let the voice move: less stability (more rise and fall), some style,
+// a touch quicker. Costs about twice the credits per character of flash.
+const ELEVEN_MODEL = 'eleven_multilingual_v2'
+const ELEVEN_SETTINGS = { stability: 0.32, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true, speed: 1.06 }
 const xml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c] as string)
 function tts(env: Record<string, string>): Plugin {
   const engine = env.ELEVENLABS_API_KEY ? 'elevenlabs' : env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? 'azure' : null
@@ -40,7 +44,7 @@ function tts(env: Record<string, string>): Plugin {
           r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
             method: 'POST',
             headers: { 'xi-api-key': env.ELEVENLABS_API_KEY, 'content-type': 'application/json' },
-            body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
+            body: JSON.stringify({ text, model_id: ELEVEN_MODEL, voice_settings: ELEVEN_SETTINGS }),
           })
         } else {
           const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${azureVoice}"><prosody rate="+4%">${xml(text)}</prosody></voice></speak>`

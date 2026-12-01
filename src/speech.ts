@@ -3,7 +3,9 @@ import { LIVE } from './mode'
 // Without a key, or if a call fails, the browser's own voice speaks. Her words are typed as she says them: a word
 // shows at the moment she starts it. With an ElevenLabs clip the moments are the engine's own timings; otherwise
 // they are worked out from the words and stretched over the clip, or over the text's reading time.
-const VOICE = 'EXAVITQu4vr4xnSDxMaL' // ElevenLabs "Sarah"
+// v250: "Jessica", a warm, bright, conversational voice, in place of "Sarah" (EXAVITQu4vr4xnSDxMaL), whose calm
+// read-aloud manner sounded like an agent.
+const VOICE = 'cgSgspJ2msm6clMCkdW9' // ElevenLabs "Jessica"
 let audio: HTMLAudioElement | null = null
 let turn = 0
 let elevenOff = false
@@ -269,8 +271,8 @@ export function speak(text: string, onWord?: (upto: number) => void): Promise<'d
         const u = new SpeechSynthesisUtterance(text.slice(from))
         const v = pickVoice()
         if (v) u.voice = v
-        u.rate = 1.02
-        u.pitch = 1.05
+        u.rate = 1.06
+        u.pitch = 1.08
         u.onend = u.onerror = () => {
           if (current === u) spoken = true
         }

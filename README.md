@@ -25,7 +25,7 @@ npm run dev        # http://localhost:4212
 
 ## Voice
 
-Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set, else Azure Speech Neural (free tier, 500K characters a month) when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set; `AZURE_SPEECH_VOICE` picks the voice (default `en-IN-NeerjaNeural`). Copy `.env.example` to `.env.local` and paste the keys. Without either the browser's own voice speaks. The dev server reads the keys at start, so restart it after a change. On Vercel set the same names as environment variables.
+Two engines behind `/api/tts`: ElevenLabs when `ELEVENLABS_API_KEY` is set (voice "Jessica", model `eleven_multilingual_v2`, since v250), else Azure Speech Neural (free tier, 500K characters a month) when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set; `AZURE_SPEECH_VOICE` picks the voice (default `en-IN-NeerjaNeural`). Copy `.env.example` to `.env.local` and paste the keys. Without either the browser's own voice speaks. The dev server reads the keys at start, so restart it after a change. On Vercel set the same names as environment variables.
 
 ## The lobby (v50, v51)
 
@@ -148,6 +148,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 - Storybook: Candidate app, Landing, 14 stories: the invitation, expired and on a phone; the policy tick (agreed, missed, the policy opened); biometric consent (asked, missed, declined, given before, on a phone); and the move to Ivy three ways.
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
+
+## A livelier voice, and Ivy talks like a person (v250)
+
+Prompt: "try more lively voice. currently it sounds like AI agent. I don't want to feel like I'm talking to an agent".
+
+- **The voice.** ElevenLabs "Jessica" (warm, bright, conversational) in place of "Sarah", on the expressive model `eleven_multilingual_v2` in place of the fastest one (`eleven_flash_v2_5`), with settings that let it move: stability 0.32, style 0.45, similarity 0.8, speaker boost, speed 1.06 (`vite.config.ts` and `api/tts.js`). The word timings still come back, so the words on screen still follow her voice. It costs about twice the credits per character of the old model. The browser voice, used when ElevenLabs is off, is a touch quicker and higher.
+- **The wording.** Her lines are written in full ("I am", "Let us", "It is", "did not"); as she says them they are now contracted the way people talk ("I'm", "Let's", "It's", "didn't"), in her voice and on screen (`src/natural.ts`, applied with the heard name wherever a line is said). A contraction is only made where a word follows, so "as it is." stays.
+
+A sample of the new voice is at `Exp/ivy-voice-samples/ivy-v250-jessica.mp3` (outside the repository). Checked headless: conversation and set-up checks pass with the contracted lines. Not checked: how it sounds to Aswin, which is the real test.
 
 ## Ivy says the name the way the candidate said it (v249)
 

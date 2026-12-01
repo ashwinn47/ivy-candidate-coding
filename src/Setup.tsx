@@ -15,6 +15,7 @@ import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
 import { dictationSupported, useDictation } from './dictation'
 import { nameIn, named, sameName, setHeardName } from './names'
+import { natural } from './natural'
 
 // Set-up, guided by Ivy. There is no lobby and no page of device settings to work out alone: Ivy takes the
 // candidate through sound, microphone and camera one at a time, in conversation, and brings up a setting only
@@ -42,8 +43,9 @@ export type SetupAt = {
 }
 const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idle', cam: 'idle', look: 'wait' }
 
-// What Ivy says at each point. One line at a time, in the candidate's terms.
-const say = (at: SetupAt): string => {
+// What Ivy says at each point. One line at a time, in the candidate's terms; contracted as people speak (v250).
+const say = (at: SetupAt): string => natural(written(at))
+const written = (at: SetupAt): string => {
   // She does not greet them by the invite's name before she has asked for it (v248).
   if (at.step === 'welcome') return at.hi === 'welcome' ? 'Hi, welcome.' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
