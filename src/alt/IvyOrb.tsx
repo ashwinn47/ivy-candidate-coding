@@ -58,7 +58,7 @@ type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number
 export function IvyOrb(p: IvyProps) {
   return LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
 }
-function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
+export function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
   const own = useMicLevel(turn === 'you' && level === undefined)
   const nodding = useNod(nod)
   const mic = Math.max(level ?? own, nodding)

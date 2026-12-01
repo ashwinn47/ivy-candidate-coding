@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The face centred, the orb behind it (v257)
+
+Prompt: "center the face in the circle and add pulsating orb in the background".
+
+- **The orb is behind Ivy** (`IvyVideo.tsx`): the same orb as the orb versions, at the same size, pulsing as it always does (with her voice while she speaks, with the candidate's microphone while she listens, orange, blue or green by turn). Her face is a disc in front of it, 74% of the orb (66% at the small sizes), so the orb shows as a moving ring round her. The ring that v255 drew is gone; the orb carries the turn. Before her picture arrives the orb shows alone, and her face fades in over it.
+- **Her head in the middle:** in Tavus's frame her head is centred about 39% from the top, so the picture is zoomed 1.3 times and moved down 11% of its height; the whole head shows, centred, with no gap at the edge.
+
+Checked with one real Tavus call (23 seconds, ended): her video in 8.4 seconds, head centred in the disc with the orb round it while she says "Hi, welcome!". Not checked: the 100 and 32 sizes with her picture in (Coding 2's panel, the chat box).
+
 ## The avatar is Tavus (v256)
 
 Prompt: "use synthesia", then "use tavus avatar", and the choice "Replace the drawn avatar".
