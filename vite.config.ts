@@ -57,7 +57,8 @@ function tts(env: Record<string, string>): Plugin {
           })
         }
         if (!r.ok) {
-          res.statusCode = 502
+          // Too many at once (the plan allows three) is passed on as 429, so the page waits and tries again (v252).
+          res.statusCode = r.status === 429 ? 429 : 502
           return res.end(`${engine === 'elevenlabs' ? 'ElevenLabs' : 'Azure Speech'} error ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`)
         }
         if (engine === 'elevenlabs') {

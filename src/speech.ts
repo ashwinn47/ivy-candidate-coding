@@ -73,25 +73,75 @@ function pickVoice(): SpeechSynthesisVoice | undefined {
 }
 
 // Fetches a clip once per line; the next line is asked for while this one plays.
-function clip(text: string): Promise<Clip | null> {
-  if (elevenOff) return Promise.resolve(null)
-  const got = clips.get(text)
-  if (got) return got
-  const p = fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voiceId: VOICE }) })
-    .then(async (r) => {
+// v252 ("I'm still getting the browser voice"): the ElevenLabs plan allows three requests at a time, and the coding
+// version asked for some forty lines at once; the refused ones turned ElevenLabs off for the whole visit. Now at
+// most two are made at a time, the line about to be said goes ahead of lines fetched early, and "too many at once"
+// (429) is waited out and tried again instead of counting as ElevenLabs being off.
+const AT_ONCE = 2
+let running = 0
+const queue: { text: string; go: () => void }[] = []
+const pump = () => {
+  while (running < AT_ONCE && queue.length) {
+    running++
+    queue.shift()!.go()
+  }
+}
+const slot = (text: string, urgent: boolean) =>
+  new Promise<() => void>((res) => {
+    const job = { text, go: () => res(() => ((running = Math.max(0, running - 1)), pump())) }
+    if (urgent) queue.unshift(job)
+    else queue.push(job)
+    pump()
+  })
+async function fetchClip(text: string, urgent: boolean): Promise<Clip | null> {
+  for (let tryNo = 0; tryNo < 5 && !elevenOff; tryNo++) {
+    const done = await slot(text, urgent || tryNo > 0)
+    let r: Response
+    try {
+      r = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voiceId: VOICE }) })
+    } catch {
+      done()
+      return null
+    }
+    if (r.status === 429) {
+      done()
+      await new Promise((w) => window.setTimeout(w, 500 * 2 ** tryNo))
+      continue
+    }
+    try {
       // No engine, or the engine refuses (out of credits, bad key): stop asking and use the browser voice.
       if (r.status === 503 || r.status === 502) elevenOff = true
-      if (!r.ok) throw new Error(`tts ${r.status}`)
+      if (!r.ok) return null
       // ElevenLabs answers with the sound and the time of every character; Azure with the sound alone.
       if ((r.headers.get('content-type') ?? '').includes('json')) {
         const j = (await r.json()) as { audio?: string; chars?: unknown; starts?: unknown }
-        if (!j.audio) throw new Error('tts: no sound')
+        if (!j.audio) return null
         const bytes = Uint8Array.from(atob(j.audio), (c) => c.charCodeAt(0))
         return { url: URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })), marks: timedMarks(text, j.chars, j.starts) }
       }
       return { url: URL.createObjectURL(await r.blob()), marks: null }
-    })
-    .catch(() => null)
+    } catch {
+      return null
+    } finally {
+      done()
+    }
+  }
+  return null
+}
+// `urgent`: she is about to say it; it goes ahead of lines fetched early, and a queued early fetch is moved up.
+function clip(text: string, urgent = false): Promise<Clip | null> {
+  if (elevenOff) return Promise.resolve(null)
+  const got = clips.get(text)
+  if (got) {
+    const i = queue.findIndex((j) => j.text === text)
+    if (urgent && i > 0) queue.unshift(...queue.splice(i, 1))
+    return got
+  }
+  const p = fetchClip(text, urgent).then((c) => {
+    // A line that could not be had is asked for again the next time, unless ElevenLabs is off.
+    if (!c) clips.delete(text)
+    return c
+  })
   clips.set(text, p)
   return p
 }
@@ -313,7 +363,7 @@ export function speak(voiced: string, onWord?: (upto: number) => void): Promise<
       }
       step()
     }
-    clip(voiced).then(async (c) => {
+    clip(voiced, true).then(async (c) => {
       await whenRunning()
       if (mine !== turn) return finish()
       if (!c) return browser()

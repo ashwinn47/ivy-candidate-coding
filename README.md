@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The ElevenLabs voice no longer drops to the browser voice (v252)
+
+Prompt: "I'm still getting the browser voice in localhost".
+
+Cause: the ElevenLabs plan allows 3 requests at a time, and the coding version asked for about 40 lines at once when it opened (fetching them ahead). 35 were refused with "too many concurrent requests", and any refusal turned ElevenLabs off for the rest of the visit, so Ivy spoke in the browser voice. v251's slower model made each request last longer, so more of them overlapped.
+
+Fix (`src/speech.ts`, `vite.config.ts`, `api/tts.js`): at most 2 requests at a time, in order; the line Ivy is about to say goes ahead of lines fetched early (and a queued early fetch of it is moved up); the server passes "too many at once" on as 429, and the page waits (0.5, 1, 2, 4 seconds) and tries again instead of turning ElevenLabs off. A line that could not be had is asked for again next time. Only "no engine" (503) and other engine errors (bad key, out of credits) still turn it off.
+
+Checked headless on the dev server: the coding version made 20 requests in its first 25 seconds, all answered, 3 ElevenLabs clips played and no line in the browser voice; the conversation version the same (2 of 2). Note: the coding version still fetches all its lines ahead on every load, which uses credits even for lines a session never reaches.
+
 ## A human, fun voice: ElevenLabs v3 with cues (v251)
 
 Prompt: "can you use a more lively human like voice from elevenlabs for ivy to have a fun conversation".

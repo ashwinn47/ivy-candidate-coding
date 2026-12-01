@@ -33,7 +33,8 @@ export async function POST(request) {
     })
     if (!r.ok) {
       const detail = await r.json().catch(() => null)
-      return new Response(`ElevenLabs error ${r.status}: ${detail?.detail?.message ?? detail?.detail?.status ?? 'unknown'}`, { status: 502 })
+      // Too many at once (the plan allows three) is passed on as 429, so the page waits and tries again (v252).
+      return new Response(`ElevenLabs error ${r.status}: ${detail?.detail?.message ?? detail?.detail?.status ?? 'unknown'}`, { status: r.status === 429 ? 429 : 502 })
     }
     const j = await r.json().catch(() => null)
     if (!j?.audio_base64) return new Response('ElevenLabs error: no sound', { status: 502 })
