@@ -63,10 +63,11 @@ export function IvyVideo(p: Props) {
       {/* The rim: the same colours, crisp, a hair outside her face. */}
       <span aria-hidden className="absolute left-1/2 top-1/2 rounded-full" style={{ width: face + (small ? 4 : 8), height: face + (small ? 4 : 8), transform: 'translate(-50%, -50%)', background: conic, opacity: 0.55 + level * 0.45 }} />
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
-        {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). */}
+        {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
+            picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}
         {live && (
           <span className="intro-in block h-full w-full">
-            <video ref={ref} autoPlay muted playsInline aria-label={p.turn === 'ivy' ? 'Ivy is speaking' : p.turn === 'you' ? 'Ivy is listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
+            <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback aria-label={p.turn === 'ivy' ? 'Ivy is speaking' : p.turn === 'you' ? 'Ivy is listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
           </span>
         )}
       </span>

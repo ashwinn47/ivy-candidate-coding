@@ -16,6 +16,9 @@ export const ORB_LARGE = 380
 export const ORB_SMALL = 100
 // Beside Ivy's line in coding's walkthrough band, in place of her old mark (v235).
 export const ORB_MARK = 32
+// Beside Ivy's line in coding's walkthrough band since v261 ("increase the height to 2 lines"): as tall as two lines
+// of that line (2.375rem each, 76 px); the orb's box is 1.1 times its size at this size, so 69.
+export const ORB_TWO_LINES = 69
 const ROOM = 1.1
 // While the candidate talks the sphere pulses with their voice (down to 0.8 across at the loudest) and its
 // surface flows faster, quick to rise and fall, so it is plain that they are heard (v228: "show some movement in

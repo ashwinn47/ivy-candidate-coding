@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy two lines tall in the walkthrough, and no picture-in-picture button (v261)
+
+Prompts (two, the second sent while the first was being built, so one version): a screenshot of the small Ivy beside her walkthrough line, "increase the height to 2 lines"; then a screenshot of Chrome's picture-in-picture button over her video, "remove the picture in picture button".
+
+- **Beside her line in coding's walkthrough** Ivy is as tall as two lines of it: 76 px (`ORB_TWO_LINES` = 69, the orb's box being 1.1 times its size), was 32 (43 with its room). Her top lines up with the first line. In every look: orb, or the Tavus video with its aura.
+- **No picture-in-picture or cast button** over Ivy's video (`disablePictureInPicture`, `disableRemotePlayback`), as the candidate's own pictures already had.
+
+Checked headless (orb version, no Tavus call): Ivy 76 px tall, top at the first line's top, the line 38 px per line. The video attribute is checked in the code only (no Tavus call made for it).
+
 ## The icebreakers and the track, said not shown (v260)
 
 Prompts (two, made while the first was being built, so one version): a screenshot of the questions card, "remove this visual and keep it conversational"; then a screenshot of the track card, "remove this similarly".
