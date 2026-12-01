@@ -24,7 +24,7 @@ import { trailsOff } from './names'
 import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { ICEBREAKERS, IntroCard, IntroCompany, IntroQuestions, IntroTrack, IntroYou, stylise, trackFrom, type Track } from './Intro'
+import { ICEBREAKERS, IntroCard, IntroCompany, IntroYou, stylise, trackFrom } from './Intro'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -417,12 +417,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
   // Where the opening is: Ivy's greeting, the candidate's turn, or the brief. `heard` is the
   // candidate's answer, held for a moment once it is in (it is in the thread by then).
-  // The intro's cards on the call (v254): which one, the picture made of the candidate, the question in hand, the track.
-  const [intro, setIntro] = useState<'company' | 'you' | 'questions' | 'track' | null>(null)
+  // The intro's cards on the call (v254): which one, and the picture made of the candidate. (The questions' card and
+  // the track's card went in v260; both are said, not shown.)
+  const [intro, setIntro] = useState<'company' | 'you' | null>(null)
   const [picture, setPicture] = useState<string | null>(null)
   const [making, setMaking] = useState(false)
-  const [qAt, setQAt] = useState(0)
-  const [trackSet, setTrackSet] = useState<Track>('focus')
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -1017,12 +1016,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
       skipped()
       if (start <= 2 && on) {
-        // Three icebreakers, the CV with the second; the answers set the track (Mani: "use that input to
-        // dynamically change your questions").
-        setIntro('questions')
+        // Three icebreakers; the answers set the track (Mani: "use that input to dynamically change your
+        // questions"). Asked in conversation only (v260: "remove this visual and keep it conversational"): no list
+        // of the questions and no CV card, only her line, with Ivy at full size.
+        setIntro(null)
         const answers: string[] = []
         for (let i = 0; i < ICEBREAKERS.length && on; i++) {
-          setQAt(i)
           await say(ICEBREAKERS[i].ask)
           if (skipped()) (add('ivy', ICEBREAKERS[i].ask), setCaption(''))
           if (!on) return
@@ -1037,10 +1036,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           }
           setHelloAt('greet')
         }
-        setQAt(ICEBREAKERS.length)
         const tr = trackFrom(answers)
-        setTrackSet(tr)
-        setIntro('track')
+        // Said, not shown (v260: "remove this similarly"): no card for the track.
         track('Track Set', { track: tr, answers: answers.length })
         await say(tr === 'full' ? TRACK_FULL : TRACK_FOCUS)
         skipped()
@@ -1948,10 +1945,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <IntroCard key="company" id="company"><IntroCompany minutes={META.minutes} /></IntroCard>
     ) : intro === 'you' ? (
       <IntroCard key="you" id="you"><IntroYou picture={picture} making={making} /></IntroCard>
-    ) : intro === 'questions' ? (
-      <IntroCard key="questions" id="questions"><IntroQuestions at={qAt} cv={qAt === 1} /></IntroCard>
-    ) : intro === 'track' ? (
-      <IntroCard key="track" id="track"><IntroTrack track={trackSet} /></IntroCard>
     ) : undefined
     const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (

@@ -75,8 +75,8 @@ export function IntroYou({ picture, making }: { picture: string | null; making: 
   )
 }
 
-// The icebreakers: the three questions, the one in hand marked, the ones answered ticked. The CV comes up with the
-// question about it.
+// The icebreakers' questions. Since v260 they are only asked, not listed on screen; IntroQuestions (the list and
+// the CV card) is kept for the stories but no longer shown in the call.
 export const ICEBREAKERS = [
   { ask: 'First, what do you work with day to day? Which languages and frameworks?', demo: 'Mostly React and TypeScript, with Vite, and Testing Library for the tests.' },
   { ask: `I have your CV here. Tell me about the project on it you are proudest of.`, demo: 'The booking flow I rebuilt for a travel product. I split it into small components and moved its tests to Testing Library, and the drop-off went down.' },

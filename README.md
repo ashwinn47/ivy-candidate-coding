@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The icebreakers and the track, said not shown (v260)
+
+Prompts (two, made while the first was being built, so one version): a screenshot of the questions card, "remove this visual and keep it conversational"; then a screenshot of the track card, "remove this similarly".
+
+- **The icebreakers are only asked.** No card listing the three questions and no CV card: Ivy asks each one, the candidate answers, and only her line is on screen, with Ivy at full size (the column layout of the call). The answers still set the track.
+- **The track is only said.** No "The full set" / "Focused on the essentials" card: Ivy says which it is.
+- The company card and the candidate's picture stay. `IntroQuestions` and `IntroTrack` are still in `Intro.tsx` but no longer shown in the call.
+
+Checked headless (orb version, no Tavus call): the three questions asked with no card and Ivy at full size, the full set said from the answers with no card, through to the workspace, no scrolling.
+
 ## An aura behind Ivy instead of rings (v259)
 
 Prompt: "try a more modern pulsating effect".
