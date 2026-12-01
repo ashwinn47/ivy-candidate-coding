@@ -108,6 +108,9 @@ export type SetupCall = {
   // A card of the intro under Ivy's line (v254): the company, the candidate's picture, the questions, the track.
   // With one up, the orb sits small beside her line, as in a set-up step with something to show.
   show?: ReactNode
+  // A push pane on the right of the call (v267: the avatars to choose from). It pushes the call over, it does not
+  // cover it.
+  pane?: ReactNode
   camOn: boolean
   micOn: boolean
   // The recording timer, Leave, and the call's controls (camera, settings). `barControls`: the ones beside the
@@ -731,7 +734,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const root = { 'data-setup': at.step, 'data-mic': at.mic, 'data-cam': at.cam, 'data-sound': at.sound, ...(call ? { 'data-call': call.ivy } : {}) }
 
   return (
-    <div ref={rootRef} {...root} className={`absolute inset-0 z-40 flex flex-col ${orb ? 'overflow-hidden bg-[var(--tsr-bg-surface)]' : 'overflow-auto bg-[var(--tsr-bg-muted)]'}`}>
+    <div ref={rootRef} {...root} className={`absolute inset-0 z-40 flex ${call?.pane ? 'flex-row' : 'flex-col'} ${orb ? 'overflow-hidden bg-[var(--tsr-bg-surface)]' : 'overflow-auto bg-[var(--tsr-bg-muted)]'}`}>
       {/* The column hangs from a fixed height, not from the middle: Ivy stays where she is from step to step,
           whatever is under her line. */}
       {/* The session's top bar, the one the workspace has. It comes when the camera check is done: the picture
@@ -774,7 +777,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         )}
         {orb ? (
           <>
-            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.show ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
+            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.show || call?.pane ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
             {/* Side by side, the orb sits at the top of the row: a line of three rows grows downward, the orb stays. */}
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
@@ -859,6 +862,12 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             here?"): the orb and Ivy's line are the whole screen. */}
         <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-6' : 'mt-auto pt-8'}>{call ? !docked && !orb && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
+      {call?.pane && (
+        // Under the top bar (64), so the bar's picture and settings stay in view.
+        <aside data-push-pane className="intro-in relative z-10 mt-16 flex w-[400px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[900px]:w-[320px]">
+          {call.pane}
+        </aside>
+      )}
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom
           right, in a column 328 wide, 300 on a window under 1000), so it does not move when the workspace comes. */}

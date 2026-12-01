@@ -24,7 +24,8 @@ import { trailsOff } from './names'
 import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { ICEBREAKERS, IntroCard, IntroYou, stylise, trackFrom } from './Intro'
+import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, stylise, trackFrom } from './Intro'
+import { AVATARS, avatarFrom, type AvatarId, type AvatarOption } from './YouAvatars'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -49,9 +50,9 @@ const GREET = `[cheerfully] Good, ${CANDIDATE.first}. This is your coding assess
 const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
-const PIC_ASK = '[warmly] Before we start, let me make you a little picture for this session. Look at your camera for a second.'
+const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
+const PICK_AGAIN = 'I did not catch which one. Say its name, like the fox, or pick it on the right.'
 const PIC_DONE = '[laughs softly] There you are! That is you for today.'
-const PIC_NONE = 'I cannot get a picture from your camera, so your initials will do. No problem at all.'
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
@@ -123,7 +124,8 @@ const LINES = [
   WRAP_OPEN_TIMED,
   GREET,
   AI_NOTE,
-  PIC_ASK,
+  PICK_ASK,
+  PICK_AGAIN,
   PIC_DONE,
   TRACK_FULL,
   TRACK_FOCUS,
@@ -421,7 +423,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // went in v260, the company's in v266; all are said, not shown.)
   const [intro, setIntro] = useState<'you' | null>(null)
   const [picture, setPicture] = useState<string | null>(null)
-  const [making, setMaking] = useState(false)
+  // The avatars on offer while the pane is open (null when it is not), and the one chosen (v267).
+  const [choices, setChoices] = useState<AvatarOption[] | null>(null)
+  const [chosen, setChosen] = useState<AvatarId | null>(null)
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -1002,16 +1006,32 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // Skipped ahead (the presenter's Next): straight to the questions.
       const skipped = () => (skip.current === 'greet' ? ((skip.current = null), true) : false)
       if (start <= 2 && !skipped() && on) {
-        // A stylised picture of the candidate from their camera, beside Ivy (Mani: "take the candidate's photo,
-        // make it stylised ... so they feel they are also an agent").
-        setIntro('you')
-        setMaking(true)
-        await say(PIC_ASK)
-        const pic = skip.current ? null : await stylise(selfStreamRef.current)
+        // The candidate chooses an avatar for themselves (v267, Mani on 1 Dec: "they can even select avatar"):
+        // a push pane of cards, their own picture stylised first when the camera gives one; a card is pressed, or
+        // its name or place said. Asked twice at most; then the first is taken.
+        const pic = await stylise(selfStreamRef.current)
         if (!on) return
         setPicture(pic)
-        setMaking(false)
-        await say(pic ? PIC_DONE : PIC_NONE)
+        const shown = AVATARS.filter((a) => a.id !== 'photo' || pic)
+        setChoices(shown)
+        setChosen(null)
+        await say(PICK_ASK)
+        let pick: AvatarOption | null = null
+        for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
+          setHelloAt('ask')
+          const said = await listen(`The ${shown[1].name.toLowerCase()}, please.`, 3400)
+          if (!on) return
+          pick = said ? avatarFrom(said, shown) : null
+          setHelloAt('greet')
+          if (!pick && i === 0) await say(PICK_AGAIN)
+        }
+        pick ??= shown[0]
+        setChosen(pick.id)
+        track('Avatar Chosen', { avatar: pick.id, photo: !!pic })
+        await wait(400)
+        setChoices(null)
+        setIntro('you')
+        await say(pick.id === 'photo' ? PIC_DONE : `[laughs softly] ${pick.name} it is! That is you for today.`)
       }
       skipped()
       if (start <= 2 && on) {
@@ -1941,7 +1961,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 // The intro's card on the call, under Ivy's line (v254).
   const introEl =
     intro === 'you' ? (
-      <IntroCard key="you" id="you"><IntroYou picture={picture} making={making} /></IntroCard>
+      <IntroCard key="you" id="you"><IntroYou you={chosen ?? 'photo'} picture={picture} /></IntroCard>
     ) : undefined
     const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
@@ -2191,6 +2211,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     show: introEl,
+                    pane: choices ? <AvatarPane options={choices} picture={picture} chosen={chosen} onPick={(a) => listenResolve.current?.(`The ${a.name.toLowerCase()}`)} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,

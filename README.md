@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The candidate chooses an avatar for themselves (v267)
+
+Prompts: "what did mani say on the candidate avatar?" (1 Dec, 16:10 to 17:31: take the photo, make it stylised, "they can even select avatar", so they feel they are an agent too and the missing video is not felt), then "the avatar should ask the candidate to choose an avatar for themselves from the give options and show a cards of different avatar in the pushpane".
+
+- **On the opening call Ivy asks:** "Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one." A push pane comes in on the right (400 wide, 320 under 900), under the top bar, and pushes the call over rather than covering it. Title: "Getting to know you".
+- **The cards** (`src/YouAvatars.tsx`, `AvatarPane` in `Intro.tsx`), two to a row: "You, drawn" (their own camera picture, stylised, first, only when the camera gives one), then six characters drawn in code: Fox, Panda, Owl, Cat, Robot, Astronaut. Nothing downloaded.
+- **Choosing:** press a card, or say its name or place ("I'll take the panda", "the second one"). Not understood: "I didn't catch which one. Say its name, like the fox, or pick it on the right." and one more try; then the first card. The chosen card is marked, the pane closes, and the choice shows beside Ivy: "Panda it is! That's you for today." (for their own picture: "There you are! That's you for today."). Recorded as Avatar Chosen.
+- Replaces v254's picture made without asking. The choice is shown on the call only; it is not used later in the session yet.
+
+Checked headless (orb versions, no Tavus call): Coding at 1440 by 900 by voice ("I'll take the panda"): seven cards, the call pushed, panda chosen, pane closed, through to the workspace; Coding 2 at 1000 by 548 by a press on Owl: the same, no scrolling of the call. Not checked: the stylised picture card with a real camera (the test camera is a green pattern).
+
 ## No company card on the opening call (v266)
 
 Prompt: a screenshot of the company card, "no need for this visual as well".

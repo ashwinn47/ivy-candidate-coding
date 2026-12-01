@@ -4,6 +4,7 @@ import { natural } from './natural'
 import { Fa, type FaName } from './tessera'
 import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 import { CANDIDATE, COMPANY, ROLE } from './task'
+import { AvatarArt, type AvatarId, type AvatarOption } from './YouAvatars'
 
 // The opening call, built up on screen as Ivy talks (v254, Mani on 1 Dec: "put some visualization in front of
 // them ... this is who we are ... take the candidate's photo, make it stylised ... icebreaker ... I have your CV
@@ -55,9 +56,9 @@ export function IntroCompany({ minutes }: { minutes: number }) {
   )
 }
 
-// Ivy and the candidate side by side: her, and them as a stylised picture made from the camera (or their initials
-// while it is being made, or without a camera).
-export function IntroYou({ picture, making }: { picture: string | null; making: boolean }) {
+// Ivy and the candidate side by side: her, and the avatar they chose for themselves (v267; until v266 it was always
+// a stylised picture made from their camera).
+export function IntroYou({ you, picture }: { you: AvatarId; picture: string | null }) {
   return (
     <div className="flex items-center justify-center gap-8">
       <figure className="flex flex-col items-center gap-2">
@@ -66,11 +67,46 @@ export function IntroYou({ picture, making }: { picture: string | null; making: 
       </figure>
       <Fa name="o-arrows-right-left" size={16} className="text-[var(--tsr-text-subtle)]" />
       <figure className="flex flex-col items-center gap-2">
-        <span data-you-avatar={picture ? 'made' : making ? 'making' : 'initials'} className="flex h-[110px] w-[110px] items-center justify-center overflow-hidden rounded-full border-[3px] border-[#a5b4fc] bg-[#e5e9ff]">
-          {picture ? <img src={picture} alt={`${CANDIDATE.first}, as a stylised picture`} className="intro-in h-full w-full object-cover" /> : <span className="t-h3 text-[#4f46e5]">{CANDIDATE.initials}</span>}
+        <span data-you-avatar={you} className="intro-in flex h-[110px] w-[110px] items-center justify-center overflow-hidden rounded-full border-[3px] border-[#a5b4fc]">
+          <AvatarArt id={you} photo={picture} />
         </span>
         <figcaption className="t-l2 text-[var(--tsr-text-primary)]">You</figcaption>
       </figure>
+    </div>
+  )
+}
+
+// The push pane of avatars (v267): Ivy asks the candidate to choose one for themselves; the pane comes in from the
+// right and pushes the call over (it does not cover it), a card per avatar, two to a row. A card is pressed, or its
+// name (or place) said. The chosen one is marked.
+export function AvatarPane({ options, picture, chosen, onPick }: { options: AvatarOption[]; picture: string | null; chosen: AvatarId | null; onPick: (a: AvatarOption) => void }) {
+  return (
+    <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 px-5 pb-3 pt-5">
+        <h2 className="t-h5 text-[var(--tsr-text-primary)]">Choose your avatar</h2>
+        <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its name, or pick one.</p>
+      </div>
+      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-auto px-5 pb-5">
+        {options.map((a, i) => {
+          const on = chosen === a.id
+          return (
+            <li key={a.id} className="intro-in" style={{ animationDelay: `${i * 60}ms` }}>
+              <button
+                type="button"
+                data-act={`avatar-${a.id}`}
+                aria-pressed={on}
+                onClick={() => onPick(a)}
+                className={`t-focus flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-colors duration-150 ${on ? 'border-[var(--tsr-interactive-primary)] bg-[var(--tsr-bg-accent)]' : 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] hover:border-[var(--tsr-border-primary)] hover:bg-[var(--tsr-bg-muted)]'}`}
+              >
+                <span className="h-[72px] w-[72px] overflow-hidden rounded-full">
+                  <AvatarArt id={a.id} photo={picture} />
+                </span>
+                <span className="t-l2 text-[var(--tsr-text-primary)]">{a.name}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
