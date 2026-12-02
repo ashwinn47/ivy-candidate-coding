@@ -1,4 +1,3 @@
-import { LIVE } from './mode'
 import { api } from './api'
 import { LOOK } from './kind'
 import { setTavusVolume, startTavus, tavusInterrupt, tavusSay } from './tavus'
@@ -173,9 +172,10 @@ export async function elevenReady(): Promise<boolean> {
 }
 
 // Mute keeps the pacing and captions but no sound: the clip plays silent, the browser voice is not started.
-// In the prototype Ivy starts muted on every load, and only the mute control in the presenter's strip turns her
-// sound on. In the application she speaks from the start: there is no strip there, and she is a voice.
-let muted = !LIVE
+// v270 ("keep the ivy audio on until muted on v toggle"): she speaks from the start everywhere; in the prototype the
+// mute control in the presenter's strip (v) silences her, and turns her back on. (Until v269 the prototype started
+// her muted on every load.)
+let muted = false
 export function setMuted(v: boolean) {
   muted = v
   setTavusVolume(v ? 0 : 1)

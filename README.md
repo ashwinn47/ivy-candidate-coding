@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's sound on from the start (v270)
+
+Prompt: "keep the ivy audio on until muted on v toggle".
+
+Ivy now speaks from the start in the prototype too (`speech.ts`, `muted` starts false); the mute control in the presenter's strip (v) silences her and turns her back on. Until v269 the prototype started her muted on every load, which read as "no voice". The coding versions' button now starts as "Mute Ivy", as the other versions' already did.
+
+Checked headless (coding and conversation, browser voice): she speaks in the first six seconds, the strip's button reads "Mute Ivy", one press makes it "Unmute Ivy" and nothing more is spoken in the next eight seconds. Not on the links yet.
+
 ## Storybook uses the new link's server for the voice and the avatar (v269)
 
 Prompt: "in storybook its not working same as localhost".
