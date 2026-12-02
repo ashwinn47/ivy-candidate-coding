@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { track, trackOnce } from './analytics'
 import { COMPANY, INVITE, inviteDay } from './task'
-import { META } from './kind'
+import { LOOK, META } from './kind'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
@@ -137,7 +137,8 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   {/* Who is inviting: the company, as its logo, is in the bar over the page. */}
                   <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{META.title}</h1>
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
-                    <IvyMark size={24} />
+                    {/* In the avatar versions, her face (v272, a still of the Tavus "Ivy" face: no call is started for it). */}
+                    {LOOK === 'video' ? <img data-landing-ivy-face src="/ivy-face.webp" alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover" /> : <IvyMark size={24} />}
                     With Ivy, an AI agent
                   </p>
                   {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line

@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy's face on the landing page in the avatar versions (v272)
+
+Prompt: a screenshot of the orb mark beside "With Ivy, an AI agent", "add ivy avatar here for coding and coding 2 with avatar version".
+
+In Coding with avatar and Coding 2 with avatar the landing page's "With Ivy, an AI agent" line shows her face, 24 px and round, where the orb versions keep the orb mark. The face is a still: Tavus's own preview image of the stock "Ivy" face (`thumbnail_image_url`, read through a new dev route `GET /api/tavus/face`), her head cropped square to 192 px in `public/ivy-face.webp` (6 kB). No Tavus call is started for it.
+
+Checked headless: both avatar versions show the face (24 px, loaded) with no Tavus call; Coding with orb shows the orb mark.
+
+## Storybook link republished at v271 (Dec 2 2026)
+
+Prompt: "push to storybook link". https://ivy-candidate-stage-storybook.vercel.app now shows v271 (was v269): Ivy's sound on from the start (v270) and the prototype stories at full height (v271). Same steps as before; key scan of the build empty. Checked on the live link at 1440 by 900: the prototype story's canvas 860 px and Ivy at her large size. If the page is reloaded on another story after a prototype one, the panel can stay hidden (Storybook keeps its layout); A brings it back.
+
 ## The prototype stories get the whole height in Storybook (v271)
 
 Prompt: a screenshot of the small avatar, "the avatar is so small in storybook link".

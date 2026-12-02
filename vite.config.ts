@@ -115,6 +115,14 @@ function tavus(env: Record<string, string>): Plugin {
             res.statusCode = r.ok ? 200 : 502
             return res.end(JSON.stringify(r.ok ? rows.map((x) => ({ id: x.replica_id, name: x.replica_name, type: x.replica_type, status: x.status })) : { error: r.status }))
           }
+          // The Ivy face's own preview clip and image addresses, if Tavus gives them (v272: a still of her for the
+          // landing page). Addresses only; no key.
+          if (req.method === 'GET' && url.startsWith('/face')) {
+            const r = await call(`/replicas/${IVY_FACE}?verbose=true`)
+            const j = (r.j ?? {}) as Record<string, unknown>
+            const pick = Object.fromEntries(Object.entries(j).filter(([k, v]) => typeof v === 'string' && /(thumbnail|image|video_url|preview)/i.test(k)))
+            return res.end(JSON.stringify({ ok: r.ok, ...pick }))
+          }
           if (req.method === 'POST' && url.startsWith('/start')) {
             const opts = JSON.parse((await body(req)) || '{}') as { test?: boolean }
             const pal_id = await findPal()
