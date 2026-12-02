@@ -1,4 +1,5 @@
 import { LIVE } from './mode'
+import { api } from './api'
 import { LOOK } from './kind'
 import { setTavusVolume, startTavus, tavusInterrupt, tavusSay } from './tavus'
 // Ivy's voice: ElevenLabs through /api/tts, which keeps the API key on the dev server.
@@ -100,7 +101,8 @@ async function fetchClip(text: string, urgent: boolean): Promise<Clip | null> {
     const done = await slot(text, urgent || tryNo > 0)
     let r: Response
     try {
-      r = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, voiceId: VOICE }) })
+      // Sent as plain text (v269): from the Storybook site a JSON post would need a preflight the server's host refuses.
+      r = await fetch(api('/api/tts'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text, voiceId: VOICE }) })
     } catch {
       done()
       return null
@@ -160,7 +162,7 @@ export async function prefetchAll(lines: string[]) {
 // Whether ElevenLabs is set up on the server; asked once before any clip is fetched.
 export async function elevenReady(): Promise<boolean> {
   try {
-    const r = await fetch('/api/tts')
+    const r = await fetch(api('/api/tts'))
     const ok = r.ok && (await r.json()).ready === true
     if (!ok) elevenOff = true
     return ok

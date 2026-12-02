@@ -148,6 +148,8 @@ export default defineConfig(({ mode }) => {
     define: {
       // The application, as against the prototype (see src/mode.ts).
       __LIVE__: JSON.stringify(!!(env.VITE_LIVE || env.LIVE)),
+      // Where Ivy's server is (src/api.ts): here, the page's own.
+      __API_BASE__: JSON.stringify(''),
       __POSTHOG_KEY__: JSON.stringify(env.VITE_POSTHOG_KEY || env.POSTHOG_KEY || ''),
       __POSTHOG_HOST__: JSON.stringify(env.VITE_POSTHOG_HOST || env.POSTHOG_HOST || ''),
     },

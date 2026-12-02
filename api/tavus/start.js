@@ -1,6 +1,7 @@
+import { cors, preflight } from '../_cors.js'
 import { IVY_FACE, call, findPal, key } from './_shared.js'
 // A live conversation with the "Ivy" face in echo mode (v268): she says only the lines the page sends.
-export async function POST(request) {
+async function handlePOST(request) {
   if (!key()) return Response.json({ ready: false }, { status: 503 })
   try {
     const opts = await request.json().catch(() => ({}))
@@ -11,4 +12,12 @@ export async function POST(request) {
   } catch (e) {
     return Response.json({ error: String(e).slice(0, 200) }, { status: 502 })
   }
+}
+
+export async function POST(request) {
+  return cors(request, await handlePOST(request))
+}
+
+export function OPTIONS(request) {
+  return preflight(request)
 }

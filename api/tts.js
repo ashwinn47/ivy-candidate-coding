@@ -1,3 +1,4 @@
+import { cors, preflight } from './_cors.js'
 // Ivy's voice on the deployed site: a Vercel function that turns a line into mp3 with the key kept on the server.
 // Two engines: ElevenLabs when ELEVENLABS_API_KEY is set, else Azure Speech (Neural) when AZURE_SPEECH_KEY and
 // AZURE_SPEECH_REGION are set. Without either the app uses the browser voice.
@@ -13,12 +14,13 @@ const AZURE_VOICE = process.env.AZURE_SPEECH_VOICE || 'en-IN-NeerjaNeural'
 const engine = () => (process.env.ELEVENLABS_API_KEY ? 'elevenlabs' : process.env.AZURE_SPEECH_KEY && process.env.AZURE_SPEECH_REGION ? 'azure' : null)
 const xml = (s) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c])
 
-export async function GET() {
+async function handleGET() {
   const e = engine()
-  return Response.json({ ready: !!e, engine: e, voice: e === 'azure' ? AZURE_VOICE : undefined })
+  // Never cached (v269): a cached copy without the Storybook site's CORS header would block it.
+  return Response.json({ ready: !!e, engine: e, voice: e === 'azure' ? AZURE_VOICE : undefined }, { headers: { 'cache-control': 'no-store' } })
 }
 
-export async function POST(request) {
+async function handlePOST(request) {
   const e = engine()
   if (!e) return new Response('No speech engine is set up', { status: 503 })
   const { text, voiceId } = await request.json().catch(() => ({}))
@@ -48,4 +50,16 @@ export async function POST(request) {
   })
   if (!r.ok) return new Response(`Azure Speech error ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200) || 'unknown'}`, { status: 502 })
   return new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } })
+}
+
+export async function GET(request) {
+  return cors(request, await handleGET(request))
+}
+
+export async function POST(request) {
+  return cors(request, await handlePOST(request))
+}
+
+export function OPTIONS(request) {
+  return preflight(request)
 }

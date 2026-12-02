@@ -1,4 +1,5 @@
 import Daily, { type DailyCall } from '@daily-co/daily-js'
+import { api } from './api'
 
 // Ivy as a live Tavus video (v255: "whole session"). The dev server starts a conversation with the stock "Ivy" face
 // on an echo PAL (/api/tavus/start): she says only what this page sends her, in Tavus's own voice and lip-sync; no
@@ -26,7 +27,8 @@ const isPal = (role: unknown) => role === 'pal' || role === 'replica'
 export function startTavus(): Promise<boolean> {
   if (ready) return ready
   ready = (async () => {
-    const r = await fetch('/api/tavus/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    // Plain text, so the Storybook site needs no preflight (v269).
+    const r = await fetch(api('/api/tavus/start'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: '{}' })
     if (!r.ok) return false
     const j = (await r.json()) as { id?: string; url?: string }
     if (!j.id || !j.url) return false
@@ -104,9 +106,9 @@ export function endTavus() {
   const id = convId
   convId = ''
   try {
-    navigator.sendBeacon('/api/tavus/end', JSON.stringify({ id }))
+    navigator.sendBeacon(api('/api/tavus/end'), JSON.stringify({ id }))
   } catch {
-    void fetch('/api/tavus/end', { method: 'POST', body: JSON.stringify({ id }), keepalive: true }).catch(() => {})
+    void fetch(api('/api/tavus/end'), { method: 'POST', body: JSON.stringify({ id }), keepalive: true }).catch(() => {})
   }
   void call?.leave().catch(() => {})
 }

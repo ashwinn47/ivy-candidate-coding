@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Storybook uses the new link's server for the voice and the avatar (v269)
+
+Prompt: "in storybook its not working same as localhost".
+
+The published Storybook has no server, so Ivy had the browser voice and the avatar versions no video. Now:
+- `src/api.ts`: one place for where Ivy's server is (`__API_BASE__`): empty on localhost and the deployed app links (they serve `/api` themselves); in the published Storybook (`.storybook/main.ts`, production builds only) it is https://ivy-candidate-latest.vercel.app, which has the ElevenLabs and Tavus keys. `speech.ts` and `tavus.ts` call through it.
+- `api/_cors.js`: that server answers the Storybook site (https://ivy-candidate-stage-storybook.vercel.app and its deployment addresses) and local Storybook (localhost:6212), with a preflight for the JSON posts; any other site gets no CORS headers. `api/tts.js` and the `api/tavus` routes go through it.
+
+Avatar sessions opened from Storybook use Tavus minutes like any other.
+
+Published on Aswin's "go ahead": the new link's server, then the Storybook link. The host refuses the browser's preflight for a JSON post (405), so the app now sends its posts as plain text (the server reads the body the same way), which needs no preflight; the voice check is never cached. Checked in the published Storybook (prototype story, Coding with avatar): the voice check, a Tavus call and its end all go to the new link's server and pass, and her live video shows. The orb version's voice lines failed there for another reason: the ElevenLabs plan has run out of credits (0 of 30,436 left), so Ivy falls back to the browser voice everywhere until it is topped up.
+
 ## Tavus routes for a deployed link (v268)
 
 Prompt: "create a normal vercel link for the localhost".
