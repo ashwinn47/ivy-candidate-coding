@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The prototype stories get the whole height in Storybook (v271)
+
+Prompt: a screenshot of the small avatar, "the avatar is so small in storybook link".
+
+Cause: under Storybook's bottom panel the story had 560 px of a 900 px window, and below 800 Ivy (orb, avatar or video) takes her small size, 100, where localhost shows her at 380. `.storybook/manager.ts` now hides the panel whenever a "Candidate app/Prototype" story is open and brings it back on leaving for another story (only if it was the one to hide it; the A key still toggles it).
+
+Checked on the built Storybook served locally at 1440 by 900: the prototype story's canvas 860 px (was 560), Ivy at her large size (418 box, the 380 orb); the Landing story keeps its panel (560). On a window shorter than about 840 px Ivy is still the small size, as on localhost.
+
 ## Ivy's sound on from the start (v270)
 
 Prompt: "keep the ivy audio on until muted on v toggle".
