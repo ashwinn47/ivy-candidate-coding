@@ -18,7 +18,8 @@ import { spoken } from '../natural'
 // - From a question to the end of her answer nothing more can be asked (v202).
 // Her lines go one after another through one queue, so an answer to a question and the next line of the script
 // never talk over each other.
-export type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn' }
+// `voice`: the candidate said it aloud (v273): the thread shows that they did, not the words as heard.
+export type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; voice?: boolean }
 const clock = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 // `remark`: what a version does with something said that is neither an answer she waits for nor a question (on
@@ -47,7 +48,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const remarkRef = useRef(remark)
   remarkRef.current = remark
 
-  const add = useCallback((who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone }]), [])
+  const add = useCallback((who: Line['who'], text: string, tone?: Line['tone'], voice?: boolean) => setLines((l) => [...l, { who, text, t: clock(), tone, ...(voice ? { voice } : {}) }]), [])
 
   // What the candidate has said (or typed) so far, counted; and their words as they come, for the waits below.
   const sent = useRef(0)
@@ -120,7 +121,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
     const t = text.trim()
     if (!t || !alive.current) return
     sent.current++
-    add('you', t)
+    add('you', t, undefined, how === 'voice')
     if (awaiting.current && !asksIvy(t)) {
       // An answer that stops mid-sentence (v248: "incomplete responses"): she asks them to go on, once, and takes
       // the two parts as one answer.

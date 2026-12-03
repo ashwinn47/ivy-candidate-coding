@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No transcript of the candidate; a listening status with an audio signal (v273)
+
+Prompt: "do 1 to 3" (Mani's 3 Dec review, UX-1347: no candidate transcript, show listening with an audio signal, Ivy's text not in the same style as the candidate's). The candidate's words, as speech to text hears them, are no longer on screen anywhere: not under the orb on the opening call, not as a live line in the Ivy panel, not on Coding 2's voice panel or the subtitle, not in the conversation and whiteboard versions. A word heard wrong made the candidate think that was what went wrong. What they said aloud reaches the thread as a quiet "Answered by voice" (or "Asked by voice") note in their bubble, with a microphone icon; what they type still shows as typed. While they answer, Ivy's question stays on screen. The turn status (Ivy is speaking, Waiting for your answer, Listening to you) now has four bars beside it: orange with the rhythm of her voice, blue with the candidate's microphone, so they see she hears them. On the opening call in the orb and avatar looks the status sits under her line. With the candidate's words gone, the only large text is Ivy's. The conversation version no longer lights up the words she caught (it lit the transcript).
+
+Checked headless with sound muted (Chrome audio off, browser voice stubbed): orb and video looks, coding and coding 2. Interim words never on screen; the status reads Waiting, then Listening to you while words come in, then Ivy is speaking; four bars; the thread shows Answered by voice and Asked by voice notes and a typed line as typed. Not checked: the bars against a real microphone.
+
+## ivy-candidate-latest republished at v272 (Dec 2 2026)
+
+Prompt: "push to the latest link too". https://ivy-candidate-latest.vercel.app now shows v272 (was v269): her sound on from the start, the prototype stories' height (Storybook only), her face on the landing page in the avatar versions. Checked live: page and face image 200, voice and Tavus routes ready, both avatar versions show the face with no Tavus call, the coding version speaks from the start and the strip's Mute silences her.
+
 ## Storybook link republished at v272 (Dec 2 2026)
 
 Prompt: "push to storybook link". https://ivy-candidate-stage-storybook.vercel.app now shows v272 (was v271): her face beside "With Ivy, an AI agent" in the avatar versions. Key scan of the build empty. Checked on the live link: the prototype story with `&kind=coding&look=video` shows the face (24 px, loaded).

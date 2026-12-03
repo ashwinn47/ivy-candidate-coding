@@ -10,7 +10,7 @@ import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
 import { IvyOrb, ORB_TWO_LINES } from './alt/IvyOrb'
 import { TimeLeft } from './TimeLeft'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, isQuestion, ivyAnswer } from './Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
@@ -35,7 +35,8 @@ type Phase = 'hello' | 'coding' | 'wrap' | 'done'
 type IvyState = 'speaking' | 'listening' | 'quiet'
 // The thread in the Ivy pane: what Ivy said, what the candidate said, and what happened in the workspace.
 // `turn`: which of Ivy's turns a line of hers belongs to. A turn ends when she stops to wait for the candidate.
-type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; turn?: number }
+// `voice`: the candidate said it aloud (v273): the thread shows that they did, not the words as heard.
+type Line = { who: 'ivy' | 'you' | 'event'; text: string; t: string; tone?: 'ok' | 'warn'; turn?: number; voice?: boolean }
 // What the ring sits on: a part of the workspace, or one row of the file tree ('file:README.md', 'dir:src').
 type Spot = 'self' | 'call' | 'chat' | 'controls' | 'files' | 'tasks' | 'run' | 'console' | 'preview' | 'editor' | `file:${string}` | `dir:${string}` | null
 
@@ -298,7 +299,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // How many times the candidate's words have been taken, and an answer begun but not finished (v248).
   const heardCount = useRef(0)
   const partial = useRef('')
+  // The next line of the candidate's comes from their voice (v273).
+  const spokenNext = useRef(false)
   const sendVoice = (text: string) => {
+    spokenNext.current = true
     window.clearTimeout(voiceTimer.current)
     setVoice('')
     talkRef.current = false
@@ -322,7 +326,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Said with Ivy not waiting for anything: it is a question to her.
     if (!listenResolve.current) {
       if (text && text !== 'Answered by voice.') askRef.current(text, 'voice')
-      else nudgeRef.current()
+      else ((spokenNext.current = false), nudgeRef.current())
       return
     }
     // Said while Ivy waits for an answer. If it asks something instead, she answers it (and points, if it asks
@@ -496,7 +500,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   useEffect(() => {
     if (owed && answering.current && caption) setOwed(false)
   }, [owed, caption])
-  const add = (who: Line['who'], text: string, tone?: Line['tone']) => setLines((l) => [...l, { who, text, t: clock(), tone, turn: turnNo.current }])
+  // A line of the candidate's that came from their voice is marked so (`spokenNext`, set as their words are taken).
+  const add = (who: Line['who'], text: string, tone?: Line['tone']) => {
+    const voice = who === 'you' && spokenNext.current
+    if (who === 'you') spokenNext.current = false
+    setLines((l) => [...l, { who, text, t: clock(), tone, turn: turnNo.current, ...(voice ? { voice } : {}) }])
+  }
 
   // Ivy says a line: each word is typed as she says it, and the line stays in the thread when done.
   // A line can be cut short by another one starting (the candidate moves on in the walkthrough): the line that
@@ -1549,6 +1558,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // answers and goes back to waiting. Any other time she answers when she is free: now, or after the line she
   // is on. A how-to question opens its help page as well.
   const sendTyped = (text: string) => {
+    spokenNext.current = false
     lastActivity.current = Date.now()
     if (listenResolve.current && !isQuestion(text)) return (track('Answered By Typing', { phase: where.current.phase, words: text.split(/\s+/).length }), listenResolve.current(text))
     ask(text, 'typed')
@@ -1927,11 +1937,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The thread as turns: a run of lines from one side is one turn, with the time of its last line. A note of
   // the workspace stands by itself and ends a run. `openTurn` is Ivy's turn the line she is saying goes into
   // (the last thing in the thread, if it is hers).
-  const turns: { who: Line['who']; texts: string[]; t: string; tone?: Line['tone']; turn?: number }[] = []
+  const turns: { who: Line['who']; texts: string[]; voiced: boolean[]; t: string; tone?: Line['tone']; turn?: number }[] = []
   for (const l of lines) {
     const last = turns[turns.length - 1]
-    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), (last.t = l.t))
-    else turns.push({ who: l.who, texts: [l.text], t: l.t, tone: l.tone, turn: l.turn })
+    if (l.who !== 'event' && last && last.who === l.who && last.turn === l.turn) (last.texts.push(l.text), last.voiced.push(!!l.voice), (last.t = l.t))
+    else turns.push({ who: l.who, texts: [l.text], voiced: [!!l.voice], t: l.t, tone: l.tone, turn: l.turn })
   }
   const openTurn = caption && turns[turns.length - 1]?.who === 'ivy' && turns[turns.length - 1].turn === turnNo.current ? turns.length - 1 : -1
   // The strip is in the top bar, before Leave, for the whole session (it was in the chat in v162 to v164).
@@ -1976,9 +1986,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           // thing in the thread; it is there whole from her first word and fills with her voice.
           // The time is under the last turn of a run from one side.
           <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
-            {turn.texts.map((text, k) => (
-              <p key={k}>{text}</p>
-            ))}
+            {/* Said aloud: one note for a run of spoken lines, not the words as they were heard (v273). */}
+            {turn.texts.map((text, k) => (turn.voiced[k] ? turn.voiced[k - 1] ? null : <SpokenNote key={k} text={text} /> : <p key={k}>{text}</p>))}
             {i === openTurn && (
               <p data-saying>
                 <Spoken text={saying || caption} upto={caption.length} />
@@ -1998,12 +2007,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       )}
       {/* She has been asked something and has not begun to answer. */}
       {owed && !caption && !voice && <ChatTyping />}
-      {/* The candidate's words as they are heard. */}
-      {voice && (
-        <ChatLine who="you">
-          <span className="caret">{voice}</span>
-        </ChatLine>
-      )}
       <div ref={threadEnd} />
     </div>
   )
@@ -2104,7 +2107,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   // microphone (v243: "the orb is not pulsating or turning blue for candidate to respond").
                   turn={(saying && !paused) || replying || owed ? 'ivy' : 'you'}
                   speaking={!!saying && !paused}
-                  line={voice ? <span className="caret">{voice}</span> : saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
+                  line={saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
                   onSend={sendTyped}
                   placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
                   waiting={replying}
@@ -2171,7 +2174,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   <p data-subtitle-line className="setup-line text-[var(--tsr-text-primary)]">
                     {saying ? <Spoken text={saying} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text}
                   </p>
-                  {/* What the candidate can answer: the part of the brief is read. Or their words, as she hears them. */}
+                  {/* What the candidate can answer: the part of the brief is read. Their words are not shown (v273). */}
                   {brief?.ask && (
                     <span className="pointer-events-auto flex">
                       <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={() => briefGo.current?.()}>
@@ -2179,7 +2182,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                       </TsrButton>
                     </span>
                   )}
-                  {voice && <p className="t-p1 text-[var(--tsr-text-body)]">{voice}</p>}
                 </div>
               </div>
             </div>

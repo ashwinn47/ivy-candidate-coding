@@ -60,6 +60,18 @@ export function ChatLine({ who, t, speaking = false, follows = false, children }
   )
 }
 
+// What the candidate said aloud, in their bubble (v273, Mani on 3 Dec: "you don't need to put my text on the
+// screen"): that they answered, or asked, by voice, and not the words as speech to text heard them, which can be
+// wrong and make them think that is why something went wrong. What they type shows as typed.
+export function SpokenNote({ text }: { text: string }) {
+  return (
+    <p data-voice-note className="flex items-center gap-1.5 text-[var(--tsr-text-tertiary)]">
+      <Fa name="o-microphone" size={14} className="shrink-0" />
+      {isQuestion(text) ? 'Asked by voice' : 'Answered by voice'}
+    </p>
+  )
+}
+
 // A note in the thread that is neither side speaking: something the workspace did. After the collapsed Reasoning
 // line of the file: a 16 icon, the words in P2 in the tertiary text colour, and what is secondary to them (here
 // the time) after a dot in the subtle colour. `after`: it follows another note, 8 under it.

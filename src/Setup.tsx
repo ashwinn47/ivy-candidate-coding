@@ -13,6 +13,7 @@ import { secondsSince, track } from './analytics'
 import { CHAT_MAX } from './Chat'
 import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
+import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { dictationSupported, useDictation } from './dictation'
 import { nameIn, named, sameName, setHeardName } from './names'
 import { natural } from './natural'
@@ -77,7 +78,8 @@ const written = (at: SetupAt): string => {
 const refused = (e: unknown): 'blocked' | 'none' => ((e as DOMException)?.name === 'NotFoundError' || (e as DOMException)?.name === 'OverconstrainedError' ? 'none' : 'blocked')
 
 // What was said in the set-up, in order, with the time of each line.
-export type SetupTalk = { who: 'ivy' | 'you'; text: string; t: string }[]
+// `voice`: the candidate said it (v273): the thread shows that they answered, not the words as they were heard.
+export type SetupTalk = { who: 'ivy' | 'you'; text: string; t: string; voice?: boolean }[]
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 // `auto` plays the candidate's part (the recorded demo); `start` opens the set-up at a given point (for the stories);
 // `onDone` hands over the camera the candidate chose and the conversation they had with Ivy, for the session's chat.
@@ -207,7 +209,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   // The conversation so far: Ivy's lines as she starts them, and what the candidate answered. It is not shown
   // here; it goes on into the session's chat when the set-up is done.
   const [log, setLog] = useState<SetupTalk>([])
-  const reply = (text: string) => setLog((l) => [...l, { who: 'you', text, t: now() }])
+  const reply = (text: string, voice?: boolean) => setLog((l) => [...l, { who: 'you', text, t: now(), ...(voice ? { voice } : {}) }])
   // On the call the session speaks, not the set-up.
   const calling = !!call
   const callRef = useRef(calling)
@@ -272,7 +274,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     window.clearTimeout(nameTimer.current)
     if (!words) return
     nameTimer.current = window.setTimeout(() => {
-      reply(words)
+      reply(words, true)
       const n = nameIn(words)
       if (n) {
         if (!sameName(n, CANDIDATE.first)) track('Name Mismatch', { kind: 'setup' })
@@ -361,7 +363,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (at.step === 'sound') return (reply('Yes, I can hear you'), go({ step: 'mic' }))
     if (at.step === 'mic' && at.mic === 'idle') return void askMic()
     if (at.step === 'mic' && at.mic === 'heard') return go({ step: 'camera' })
-    if (at.step === 'mic' && at.mic !== 'asking') return (reply(`I am ${CANDIDATE.first}.`), go({ mic: 'heard', name: CANDIDATE.first }))
+    if (at.step === 'mic' && at.mic !== 'asking') return (reply(`I am ${CANDIDATE.first}.`, true), go({ mic: 'heard', name: CANDIDATE.first }))
     if (at.step === 'camera' && at.cam === 'idle') return void askCam()
     if (at.step === 'camera' && at.cam === 'on' && at.look !== 'seen') return go({ look: 'seen' })
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
@@ -665,23 +667,18 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     </>
   )
 
-  // On the call: what Ivy is waiting for, while she listens; and the candidate's words as she hears them.
-  // What she is waiting on. When it is the candidate's turn to speak: their orb, blue, where a microphone icon
-  // was, still while she waits and moving while they speak, with "Ivy is listening" beside it and, once they
-  // speak, their words as she hears them in its place. The orb stays for both, so it is there to move.
+  // On the call: what Ivy is waiting for, while she listens. When it is the candidate's turn to speak: their orb,
+  // blue, where a microphone icon was, still while she waits and moving while they speak, with "Ivy is listening"
+  // beside it. Their words are not shown (v273, Mani on 3 Dec: a word heard wrong on screen makes the candidate
+  // think that is what went wrong, and they repeat themselves): the moving orb is the sign she hears them.
+  const callTurn: Turn = !call ? null : call.ivy === 'speaking' ? 'ivy' : call.state === 'listening' || call.ivy === 'listening' ? (call.voice || call.you ? 'hearing' : 'you') : null
   const waiting =
     call &&
     (call.voice || call.state) &&
     (call.voice || call.state === 'listening' ? (
       <div data-listening="listening" className="flex items-start gap-2">
-        <YouOrb size={16} speaking={!!call.you} className="mt-px" />
-        {call.voice ? (
-          <p data-call-voice className="t-p1 -mt-1 text-[var(--tsr-text-body)]">
-            <span className="caret">{call.voice}</span>
-          </p>
-        ) : (
-          <p className="t-p3 text-[var(--tsr-text-body)]">Ivy is listening</p>
-        )}
+        <YouOrb size={16} speaking={!!call.you || !!call.voice} className="mt-px" />
+        <p className="t-p3 text-[var(--tsr-text-body)]">{call.voice || call.you ? 'Ivy is listening to you' : 'Ivy is listening'}</p>
       </div>
     ) : (
       <p data-listening={call.state} className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">
@@ -793,10 +790,10 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
               </div>
               <div ref={lineEl} className={`min-w-0 ${busy ? 'flex h-[110px] flex-1 items-center' : 'w-full max-w-[900px]'}`}>
                 <TwoLines data-setup-line lh={busy ? 36 : 45} className={`${busy ? 't-n2 w-full' : 't-n1'} text-[var(--tsr-text-tertiary)] ${turn}`}>
+                  {/* Her line only, never the candidate's words (v273): while they answer, her question stays and the
+                      status under it shows she is listening. */}
                   {call ? (
-                    call.voice ? (
-                      <span className="caret">{call.voice}</span>
-                    ) : call.ivy === 'speaking' && call.full ? (
+                    call.ivy === 'speaking' && call.full ? (
                       <Spoken text={call.full} upto={call.line.length} />
                     ) : (
                       call.line
@@ -843,6 +840,8 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
             {/* Two lines of room, always: a long answer shows its newest words. */}
             {/* In the orb look her line and the candidate's words are under the orb, so only a held call's notice
                 (muted, camera off) shows here. */}
+            {/* In the orb look, whose turn it is under her line, with the audio signal (v273). */}
+            {orb && !call.show && <TurnStatus turn={callTurn} />}
             {call.show}
             {(!orb || (call.state && call.state !== 'listening' && !call.voice)) && <div className="flex h-12 items-start overflow-hidden">{waiting}</div>}
             {/* While she waits, the answer can be typed as well, for whoever asks to: a quiet link, and a line to

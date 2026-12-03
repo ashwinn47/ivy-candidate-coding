@@ -4,7 +4,7 @@ import { Setup, type SetupControl } from '../Setup'
 import { SessionBar, SelfView, SelfCard, VideoTile, LeaveButton, useSelfPinned } from '../RealTime'
 import { SelfVideo } from '../SelfVideo'
 import { TimeLeft } from '../TimeLeft'
-import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping } from '../Chat'
+import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote } from '../Chat'
 import { Spoken } from '../Ivy'
 import { Fa, TsrButton, TsrModal } from '../tessera'
 import { Feedback } from '../Feedback'
@@ -282,8 +282,8 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
   )
 }
 
-// The thread: her lines and the candidate's, the line she is saying as it fills, the candidate's words as she
-// hears them, and her typing dots while an answer is on its way.
+// The thread: her lines and the candidate's (said aloud, a note that they answered by voice; v273), the line she is
+// saying as it fills, and her typing dots while an answer is on its way.
 function ChatThread({ ivy, turns }: { ivy: IvyVoice; turns: IvyVoice['lines'] }) {
   const end = useRef<HTMLDivElement>(null)
   // In braces: Chrome's scrollIntoView now returns a promise, and an effect must not return one.
@@ -299,7 +299,7 @@ function ChatThread({ ivy, turns }: { ivy: IvyVoice; turns: IvyVoice['lines'] })
           </ChatNote>
         ) : (
           <ChatLine key={i} who={l.who} follows={turns[i - 1]?.who === l.who} t={turns[i + 1]?.who === l.who ? undefined : l.t}>
-            {l.who === 'ivy' ? <p>{l.text}</p> : l.text}
+            {l.who === 'ivy' ? <p>{l.text}</p> : l.voice ? <SpokenNote text={l.text} /> : l.text}
           </ChatLine>
         ),
       )}
@@ -311,11 +311,6 @@ function ChatThread({ ivy, turns }: { ivy: IvyVoice; turns: IvyVoice['lines'] })
         </ChatLine>
       )}
       {ivy.replying && !ivy.saying && <ChatTyping />}
-      {ivy.voice && (
-        <ChatLine who="you">
-          <span className="caret">{ivy.voice}</span>
-        </ChatLine>
-      )}
       <div ref={end} />
     </div>
   )

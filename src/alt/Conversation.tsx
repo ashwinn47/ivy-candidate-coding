@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { AltShell, type Ctl } from './AltShell'
 import { answerFrom, wordsIn } from './answers'
 import { Spoken } from '../Ivy'
@@ -81,8 +81,6 @@ const QUESTIONS: Question[] = [
     ],
   },
 ]
-// The words in an answer she reacts to, for the question in hand: lit up as the candidate says them.
-const caughtIn = (q: Question | undefined) => (q ? new RegExp(q.reacts.map((r) => r.match.source).join('|'), 'gi') : null)
 // Her follow-up to an answer: built on the first thing found in it, or on a phrase of theirs, or the question's own.
 function reactTo(q: Question, said: string): { follow: string; ack: string | null } {
   // Matched without regard to case, echoed in the candidate's own ("a Zustand store").
@@ -195,9 +193,10 @@ export function ConversationSession() {
         // Whose turn it is: the orb's colour.
         // Blue exactly while she waits for the candidate's answer, orange while she speaks (v228).
         const orb = over && !ivy.saying ? 'done' : ivy.saying ? 'ivy' : ivy.waitingFor || ivy.held ? 'you' : 'ivy'
-        // While the candidate answers, the words she picks up are lit (text primary), and the orb nods as each new
-        // word comes in (v225: "live answer feedback").
-        const line = ivy.voice ? <span className="caret">{lit(ivy.voice, caughtIn(QUESTIONS[at]))}</span> : ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
+        // While the candidate answers, her question stays and the orb nods as each new word comes in (v225: "live
+        // answer feedback"). Their words are not shown (v273, Mani on 3 Dec: a word heard wrong on screen confuses
+        // them); the status over the line, with its audio signal, says she hears them.
+        const line = ivy.saying ? <Spoken text={ivy.saying} upto={ivy.caption.length} /> : ivy.waitingFor && asked ? asked : lastIvy
         return (
           <div ref={roomRef} data-conv data-orb={orb} className="relative flex h-full flex-col items-center overflow-hidden bg-[var(--tsr-bg-surface)] px-5 pb-[clamp(0.5rem,2vh,1rem)] pt-[clamp(0.5rem,3vh,2rem)]">
             <div className="relative flex w-full max-w-[960px] flex-col items-center text-center">
@@ -229,21 +228,4 @@ export function ConversationSession() {
   )
 }
 
-// The candidate's words with the ones Ivy picks up in the primary text colour.
-function lit(text: string, re: RegExp | null) {
-  if (!re) return text
-  const out: ReactNode[] = []
-  let last = 0
-  for (const m of text.matchAll(re)) {
-    if (m.index! > last) out.push(text.slice(last, m.index))
-    out.push(
-      <span key={m.index} data-caught className="text-[var(--tsr-text-primary)]">
-        {m[0]}
-      </span>,
-    )
-    last = m.index! + m[0].length
-  }
-  out.push(text.slice(last))
-  return out
-}
 
