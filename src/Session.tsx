@@ -14,7 +14,7 @@ import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
-import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
+import { DeviceSettings, chime, useMicLevel, useVoiced } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
@@ -26,7 +26,7 @@ import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, stylise, trackFrom } from './Intro'
-import { AVATARS, avatarFrom, type AvatarId, type AvatarOption } from './YouAvatars'
+import { AVATARS, AvatarArt, avatarFrom, type AvatarId, type AvatarOption } from './YouAvatars'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -82,6 +82,17 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
   { sections: ['task-4', 'tests'], say: 'If there is time left, task four and a test of your own. Then you hand in.', group: 'finish' },
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
+// Making the session warm (v298, Aswin: "build 1 to 7"; the seven ideas for a fun, engaging and delightful
+// assessment). 5: lower the stress. Said once the assessment starts, and when the candidate has been quiet a while.
+const CALM = 'One more thing: asking me for help is fine, and it does not count against you. Go at your own pace.'
+const IDLE = 'Take your time. If you are stuck, ask me, or open the help pages. No rush.'
+// 4: what the candidate said at the start, back to them, from their first icebreaker answer.
+function callbackLine(answers: string[]): string {
+  const a = (answers[0] ?? '').toLowerCase()
+  const tech = ['react', 'typescript', 'javascript', 'vue', 'angular', 'svelte', 'next'].find((t) => a.includes(t))
+  if (tech) return `You said you work with ${tech === 'next' ? 'Next' : tech[0].toUpperCase() + tech.slice(1)} day to day, so this project should feel familiar.`
+  return answers.length ? 'You told me what you work with day to day. A lot of it shows up in this project.' : 'This is a small React app; take a look around before you start.'
+}
 // Coding 3 has the map under the chat (v289).
 const BRIEF_MAP = `That part is on your map now, under the ${KIND === 'coding3' ? 'chat' : 'files'}. The map fills as we read, and ticks off as you work.`
 // Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
@@ -440,6 +451,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // went in v260, the company's in v266; all are said, not shown.)
   const [intro, setIntro] = useState<'you' | null>(null)
   const [picture, setPicture] = useState<string | null>(null)
+  // 4 (v298): the icebreaker answers, kept for Ivy to bring back once the work starts.
+  const icebreak = useRef<string[]>([])
   // The avatars on offer while the pane is open (null when it is not), and the one chosen (v267).
   const [choices, setChoices] = useState<AvatarOption[] | null>(null)
   const [chosen, setChosen] = useState<AvatarId | null>(null)
@@ -905,7 +918,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         add('event', r.error ? `Ran the tests · ${r.error}` : `Ran the tests · ${passed} of ${c.length} pass`, r.error || passed < c.length ? 'warn' : 'ok')
         track('Tests Run', { task: at + 1, passed, total: c.length, compiled: !r.error, tasks_done: TASKS.filter((_t, i) => taskPass(r, i)).length })
         // The first run in which a task passes.
-        TASKS.forEach((_t, i) => i <= at && taskPass(r, i) && !passedSeen.current.has(i) && (passedSeen.current.add(i), track('Task Passed', { task: i + 1, seconds_in_workspace: secondsSince(workT0.current) })))
+        TASKS.forEach((_t, i) => i <= at && taskPass(r, i) && !passedSeen.current.has(i) && (passedSeen.current.add(i), track('Task Passed', { task: i + 1, seconds_in_workspace: secondsSince(workT0.current) }), celebrateRef.current(`Task ${i + 1} done · ${TASKS[i].title}`)))
       }
       return r
     })()
@@ -1009,6 +1022,81 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installed, devRunning, run, committed, phase, started])
 
+  // --- v298: the seven ideas for a warm session (each can be shown from the presenter's Delight menu) ---
+  // Ivy says a line after anything she is saying or about to say (her check-in queue), then goes quiet.
+  const cheer = (line: string) => {
+    queue.current = queue.current.then(async () => {
+      if (!alive.current) return
+      await say(line)
+      setIvy('quiet')
+    })
+  }
+  // 2: a quiet toast at the top and a soft chime (none when muted).
+  const [toast, setToast] = useState<{ n: number; text: string } | null>(null)
+  const celebrate = (text: string) => {
+    const n = Date.now()
+    setToast({ n, text })
+    if (!isMuted()) void chime('default').catch(() => {})
+    window.setTimeout(() => alive.current && setToast((t) => (t?.n === n ? null : t)), 3600)
+  }
+  const celebrateRef = useRef(celebrate)
+  celebrateRef.current = celebrate
+  // 1: Ivy reacts to the work itself: when a test goes green that was red, she names it. Not when a whole task
+  // passes on that run (her check-in for the task says it), and once per run.
+  const greenBefore = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!last || last.result.error) return
+    const green = new Set(last.result.tests.filter((t) => t.pass).map((t) => t.name))
+    const fresh = [...green].filter((n) => !greenBefore.current.has(n))
+    const firstRun = greenBefore.current.size === 0
+    greenBefore.current = green
+    if (firstRun || !fresh.length || phase !== 'coding' || !started || demo) return
+    const taskDone = TASKS.some((_t, i) => taskPass(last.result, i) && !spoken.current.has(`t${i + 1}` as StepId))
+    if (taskDone) return
+    cheer(fresh.length === 1 ? `Nice, "${fresh[0]}" just went green.` : `Nice, ${fresh.length} more tests went green, "${fresh[0]}" among them.`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [last])
+  // 4 and 5: once the assessment starts, Ivy brings back what the candidate said and tells them help is fine.
+  const warmed = useRef(false)
+  useEffect(() => {
+    if (!started || warmed.current || demo || phase !== 'coding') return
+    warmed.current = true
+    cheer(callbackLine(icebreak.current))
+    cheer(CALM)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, phase])
+  // 5: a gentle nudge after three quiet minutes, at most once every six.
+  const lastIdle = useRef(0)
+  useEffect(() => {
+    if (phase !== 'coding' || !started || submitted || demo) return
+    const poke = () => (lastActivity.current = Date.now())
+    window.addEventListener('keydown', poke)
+    window.addEventListener('pointerdown', poke)
+    const t = window.setInterval(() => {
+      const now = Date.now()
+      if (now - lastActivity.current < 180000 || now - lastIdle.current < 360000 || lineOn.current) return
+      lastIdle.current = now
+      track('Idle Nudge')
+      cheer(IDLE)
+    }, 15000)
+    return () => (window.clearInterval(t), window.removeEventListener('keydown', poke), window.removeEventListener('pointerdown', poke))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, started, submitted, demo])
+  // 3: the chosen avatar, drawn small wherever the candidate is (Progress, their messages, the end screen).
+  const myAvatar = chosen ? <AvatarArt id={chosen} photo={picture} /> : undefined
+  const myAvatarName = chosen ? AVATARS.find((a) => a.id === chosen)?.name : undefined
+  // The presenter's Delight menu: each of the seven, on demand.
+  const [delightOpen, setDelightOpen] = useState(false)
+  const DELIGHT: [string, () => void][] = [
+    ['1 · Ivy reacts to your work', () => cheer(`Nice, "${last?.result.tests.find((t) => t.pass)?.name ?? 'search ignores case'}" just went green.`)],
+    ['2 · Celebrate a task', () => celebrate(`Task 1 done · ${TASKS[0].title}`)],
+    ['3 · Your avatar everywhere', () => (setChosen((c) => c ?? (AVATARS.find((a) => a.id !== 'photo')?.id ?? null)), celebrate('Your avatar is on Progress, your messages and the end screen'))],
+    ['4 · Ivy remembers your answers', () => cheer(callbackLine(icebreak.current.length ? icebreak.current : [ICEBREAKERS[0].demo]))],
+    ['5 · A calm nudge', () => cheer(IDLE)],
+    ['6 · A kind ending', () => (stopSpeaking(), setFed(true), setPhase('done'))],
+    ['7 · Your choices', () => setSettings(true)],
+  ]
+
   // The script. Each phase is one async run; it stops if the component goes away.
   useEffect(() => {
     if (phase !== 'hello' || !joined) return
@@ -1077,6 +1165,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           }
           setHelloAt('greet')
         }
+        icebreak.current = answers
         const tr = trackFrom(answers)
         // Said, not shown (v260: "remove this similarly"): no card for the track.
         track('Track Set', { track: tr, answers: answers.length })
@@ -1373,6 +1462,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     track('Work Submitted', { timed_out: timeUp, tests_passed: r && !r.error ? r.tests.filter((t) => t.pass).length : 0, tests_total: r?.tests.length ?? 0, tasks_done: r ? TASKS.filter((_t, i) => taskPass(r, i)).length : 0, seconds_in_workspace: secondsSince(workT0.current) })
     setConfirm(false)
     setSubmitted(true)
+    celebrate(timeUp ? 'Handed in' : 'Submitted. Well done!')
     add('event', timeUp ? 'Time is up · your work is handed in as it stands, and the code is read only now' : 'Submitted your work · the code is read only now', timeUp ? 'warn' : 'ok')
     setPhase('wrap')
   }
@@ -1876,6 +1966,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <Fa name="o-arrows-right-left" size={16} />
           </button>
           <span className="glass-rule" />
+          {/* v298: the seven ways the session is made warm, each shown on demand. */}
+          <span className="relative flex">
+            <button type="button" data-act="delight" onClick={() => setDelightOpen((v) => !v)} title="Delight: show each of the seven" aria-label="Delight" aria-expanded={delightOpen} className={`glass-btn ${delightOpen ? 'is-on' : ''}`}>
+              <Fa name="o-sparkles" size={16} />
+            </button>
+            {delightOpen && (
+              <span data-delight-menu role="menu" className="absolute bottom-full left-1/2 mb-2 flex w-64 -translate-x-1/2 flex-col rounded-lg border border-white/10 bg-[#18181b] p-1 shadow-xl">
+                {DELIGHT.map(([label, go]) => (
+                  <button key={label} type="button" role="menuitem" data-delight={label[0]} onClick={() => (setDelightOpen(false), track('Delight Shown', { which: label[0] }), go())} className="t-p3 rounded-md px-3 py-2 text-left text-white/90 hover:bg-white/10">
+                    {label}
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
           {/* v279 (Aswin: "add a button in the toggle to skip to the editor"): straight to the workspace after the
               walkthrough, at its first step (Install), with the set-up and the tour behind. */}
           <button type="button" data-act="skip-to-editor" onClick={() => onBack?.(FLOW.indexOf('Install'), startedAt.current)} disabled={phase === 'coding' && started} title="Skip to the editor" aria-label="Skip to the editor" className="glass-btn">
@@ -1902,7 +2007,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <div className="flex h-full flex-col">
         {/* The assessment's top bar stays to the end; the time is over, so it has the logo alone. */}
         <SessionBar className="bg-[var(--tsr-bg-surface)]" />
-        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} /> : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
+        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} avatar={myAvatar} avatarName={myAvatarName} /> : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
         {barEl}
       </div>
     )
@@ -1912,7 +2017,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // it starts empty and fills a group at a time.
   const progress = (
     <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
-      <ProjectMap map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
+      <ProjectMap badge={myAvatar} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
     </div>
   )
   const locked = phase !== 'coding' || submitted || !started
@@ -2117,7 +2222,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           // A turn: all its lines together. The line Ivy is on goes into her turn if it is the last
           // thing in the thread; it is there whole from her first word and fills with her voice.
           // The time is under the last turn of a run from one side.
-          <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn}>
+          <ChatLine key={i} who={turn.who} follows={turns[i - 1]?.who === turn.who} t={turns[i + 1]?.who === turn.who ? undefined : turn.t} speaking={i === openTurn} avatar={turn.who === 'you' ? myAvatar : undefined}>
             {/* Said aloud: one note for a run of spoken lines, not the words as they were heard (v273). */}
             {turn.texts.map((text, k) => (turn.voiced[k] ? turn.voiced[k - 1] ? null : <SpokenNote key={k} text={text} /> : <p key={k}>{text}</p>))}
             {i === openTurn && (
@@ -2424,10 +2529,39 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </div>
       )}
 
+      {/* 2 (v298): the toast of a milestone, at the top, for a few seconds. */}
+      {toast && (
+        <div key={toast.n} data-toast role="status" aria-live="polite" className="intro-in pointer-events-none fixed left-1/2 top-4 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-4 py-2 shadow-lg">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
+            <Fa name="o-check" size={14} />
+          </span>
+          <span className="t-l1 text-[var(--tsr-text-primary)]">{toast.text}</span>
+        </div>
+      )}
+
       {settings && (
         <TsrModal title="Settings" onClose={() => setSettings(false)} width={340}>
           <div className="flex flex-col gap-6 pb-1">
             <DeviceSettings stream={selfStream} micOn={micOn} camId={camId} onCamId={setCamId} />
+            {/* 7 (v298): the candidate's own choices. Ivy's voice on or off (her words still show), and the theme. */}
+            <div data-choices className="flex flex-col gap-3 border-t border-[var(--tsr-border-subtle)] pt-4">
+              <label className="flex cursor-pointer items-center justify-between gap-3 t-p2 text-[var(--tsr-text-primary)]">
+                Ivy's voice
+                <button type="button" role="switch" aria-checked={!muted} data-act="choice-voice" onClick={() => (setMuted(!muted), setMutedState(!muted), track(muted ? 'Voice On' : 'Voice Off'))} className={`t-focus relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${!muted ? 'bg-[var(--tsr-interactive-primary)]' : 'bg-[var(--tsr-border-primary)]'}`}>
+                  <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[var(--tsr-bg-surface)] shadow-sm transition-transform duration-150 ${!muted ? 'translate-x-5' : ''}`} />
+                </button>
+              </label>
+              <div className="flex items-center justify-between gap-3 t-p2 text-[var(--tsr-text-primary)]">
+                Theme
+                <span role="radiogroup" className="flex rounded-lg bg-[var(--tsr-bg-muted)] p-0.5">
+                  {(['Light', 'Dark'] as const).map((m) => (
+                    <button key={m} type="button" role="radio" aria-checked={(m === 'Dark') === dark} data-act={`choice-${m.toLowerCase()}`} onClick={() => setTheme(m === 'Dark')} className={`t-l2 h-7 rounded-md px-3 transition-colors duration-150 ${(m === 'Dark') === dark ? 'bg-[var(--tsr-bg-surface)] text-[var(--tsr-text-primary)] shadow-sm' : 'text-[var(--tsr-text-body)]'}`}>
+                      {m}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            </div>
           </div>
         </TsrModal>
       )}
@@ -2587,29 +2721,52 @@ export function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
   )
 }
 
-export function Done({ run, used }: { run: RunResult | null; used: number }) {
+// 6 (v298): a kind ending. What went well, from what the candidate did; what happens next; and Ivy says it, once.
+export function Done({ run, used, avatar, avatarName }: { run: RunResult | null; used: number; avatar?: ReactNode; avatarName?: string }) {
   const pass = run && !run.error ? run.tests.filter((t) => t.pass).length : 0
+  const solved = run && !run.error ? TASKS.filter((_t, i) => taskPass(run, i)) : []
+  const mins = Math.max(1, Math.round(used / 60))
+  const well = [
+    ...solved.map((t) => `Solved ${t.title.toLowerCase()}`),
+    run ? (run.error ? 'You ran the tests and read what they said' : `${pass} of ${run.tests.length} tests pass`) : 'You set the project up and found your way around it',
+    `You kept at it for ${mins} minute${mins === 1 ? '' : 's'}`,
+  ]
+  useEffect(() => {
+    const line = `Well done, ${CANDIDATE.first}. ${solved.length ? `You solved ${solved.length} of ${TASKS.length} tasks. ` : ''}The ${COMPANY} team will be in touch within three working days. Thank you for your time.`
+    void speak(line)
+    return () => stopSpeaking()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <div className="flex min-h-full items-center justify-center bg-[var(--tsr-bg-muted)] p-8">
-      <div className="w-full max-w-[520px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-10 text-center">
-        <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
-          <Fa name="o-check" size={26} />
-        </span>
-        <h1 className="mb-1 t-h2">Session complete</h1>
-        <p className="mb-6 t-p2 text-[var(--tsr-text-body)]">Thanks, {CANDIDATE.first}. Everything is saved for the {COMPANY} team.</p>
-        <dl className="mb-6 grid grid-cols-3 gap-3">
-          {[
-            ['Project', 'Submitted'],
-            ['Tests', run ? `${pass} of ${run.tests.length}` : 'Not run'],
-            ['Time used', `${Math.max(1, Math.round(used / 60))} min`],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-lg bg-[var(--tsr-bg-muted)] p-3">
-              <dt className="t-p3 text-[var(--tsr-text-body)]">{k}</dt>
-              <dd className="t-p2 font-medium">{v}</dd>
-            </div>
+      <div data-done className="w-full max-w-[520px] rounded-2xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-10">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <span className="relative mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
+            {avatar ? <span className="h-14 w-14 overflow-hidden rounded-full">{avatar}</span> : <Fa name="o-check" size={26} />}
+            {avatar && (
+              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--tsr-bg-surface)] bg-[var(--tsr-success-strong)] text-[var(--tsr-text-on-primary)]">
+                <Fa name="o-check" size={12} />
+              </span>
+            )}
+          </span>
+          <h1 className="mb-1 t-h2">Well done, {CANDIDATE.first}</h1>
+          <p className="t-p2 text-[var(--tsr-text-body)]">{avatarName ? `${avatarName} and you finished the session. ` : ''}Everything is saved for the {COMPANY} team.</p>
+        </div>
+        <h2 className="mb-2 t-l1 text-[var(--tsr-text-primary)]">What went well</h2>
+        <ul data-done-well className="mb-6 flex flex-col gap-2">
+          {well.map((w) => (
+            <li key={w} className="flex items-start gap-2 t-p2 text-[var(--tsr-text-secondary)]">
+              <Fa name="o-check" size={14} className="mt-[3px] shrink-0 text-[var(--tsr-success-strong)]" />
+              {w}
+            </li>
           ))}
-        </dl>
-        <p className="t-p2 text-[var(--tsr-text-body)]">A member of the {COMPANY} team will be in touch within three working days. You can close this window.</p>
+        </ul>
+        <h2 className="mb-2 t-l1 text-[var(--tsr-text-primary)]">What happens next</h2>
+        <ol data-done-next className="flex flex-col gap-2 t-p2 text-[var(--tsr-text-secondary)]">
+          <li>1. The {COMPANY} team reviews your work and Ivy's notes.</li>
+          <li>2. You hear back within three working days.</li>
+          <li>3. You can close this window now.</li>
+        </ol>
       </div>
     </div>
   )

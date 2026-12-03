@@ -149,6 +149,19 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Seven ways to a warm session, and a Delight menu to show each (v298)
+
+Prompt: "build 1 to 7 and give buttons in v toggle to see each working" (the seven ideas for making the assessment fun, engaging and delightful). In every coding version:
+1. Ivy reacts to the work: when a test that was red goes green she names it ("Nice, "search ignores case" just went green."), once a run, not when a whole task passes (her check-in says that).
+2. Milestones: a quiet toast at the top and a soft two-note chime (none when muted) when a task passes for the first time, and at Submit.
+3. The chosen avatar goes with the candidate: at the head of Progress, beside their messages in the chat, and on the end screen.
+4. Ivy remembers: once the assessment starts she brings back the first icebreaker answer ("You said you work with React day to day, so this project should feel familiar.").
+5. Less stress: at the start, "asking me for help is fine, and it does not count against you"; after three quiet minutes (no key or click), a gentle nudge, at most once every six.
+6. A kind ending: the end screen says what went well (tasks solved, tests passing, time put in) and what happens next, and Ivy says it once.
+7. Choices: Ivy's voice on or off and Light or Dark, in Settings.
+The presenter strip (v) has a Delight button (sparkles) with a menu of the seven; each shows its own on demand (6 goes to the end screen).
+Checked headless, muted, Coding: after Skip to the editor Ivy says the callback and the help line; the menu lists 1 to 7; 1 puts the green line in the chat; 2 shows "Task 1 done · Search is too strict"; 3 puts the avatar on Progress; 4 and 5 say their lines; 7 opens Settings with the voice switch and the theme, Dark turns the page dark; 6 shows "Well done" with What went well and What happens next. Not checked: the chime's sound (muted), the idle timer's three minutes.
+
 ## Anime version removed (v297)
 
 Prompt: "delete anime version". v296 (Coding 3 with anime: Ivy drawn as Keiko, eight original anime-style candidate avatars with their own voices) is reverted whole: the presenter entry, the `anime` look, `IvyAnime.tsx`, `public/anime/`, the characters and `speakAs`, and Ivy's anime voice. The app is as at v295. Checked: types, build, and the presenter list has no anime entry.

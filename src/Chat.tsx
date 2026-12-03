@@ -43,13 +43,18 @@ export function ChatHeader({ title, icon, actions, height = 52, quiet = false, c
 // `speaking`: the one Ivy is on (the word she is on is marked inside it); it has no row. `follows`: the turn
 // before it is the same side's (Ivy stopped to wait and nobody spoke), so it sits 16 under it, not 32; the time
 // then goes under the last turn of the run.
-export function ChatLine({ who, t, speaking = false, follows = false, children }: { who: 'ivy' | 'you'; t?: string; speaking?: boolean; follows?: boolean; children: ReactNode }) {
+// `avatar` (v298): the candidate's chosen avatar, small, beside their bubble, so the choice they made stays with them.
+export function ChatLine({ who, t, speaking = false, follows = false, avatar, children }: { who: 'ivy' | 'you'; t?: string; speaking?: boolean; follows?: boolean; avatar?: ReactNode; children: ReactNode }) {
   const mine = who === 'you'
   return (
     <div data-msg={who} {...(speaking ? { 'data-speaking': '' } : {})} className={`group/turn relative flex flex-col first:mt-0 ${follows ? 'mt-4' : 'mt-8'} ${mine ? 'items-end' : 'items-start'}`}>
       {mine ? (
+        <div className="flex items-end gap-1.5">
         <div className="max-w-[min(298px,92%)] rounded-xl bg-[var(--tsr-bg-accent-elevated)] p-2.5 text-[var(--tsr-text-primary)]">
           <div className="t-p2 flex min-w-14 flex-col gap-2 [overflow-wrap:anywhere]">{children}</div>
+        </div>
+          {avatar && !follows && <span data-msg-avatar className="h-5 w-5 shrink-0 overflow-hidden rounded-full">{avatar}</span>}
+          {avatar && follows && <span aria-hidden className="w-5 shrink-0" />}
         </div>
       ) : (
         <div className="t-p2 flex w-full flex-col gap-2 text-[var(--tsr-text-primary)] [overflow-wrap:anywhere]">{children}</div>
