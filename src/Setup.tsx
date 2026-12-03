@@ -126,7 +126,9 @@ export type SetupCall = {
 // `dock` is what the session hands over for that before the call starts; on the call `call` carries the same.
 // `leave`: the call's Leave, whose room is kept at the end of the bar before the call, so the picture does not
 // shift when the call starts and Leave comes.
-export type SetupDock = { controls: ReactNode; barControls?: ReactNode; camOn: boolean; micOn: boolean }
+// `shell` (Coding 3, v294): the session's side nav is beside the set-up and carries the logo, the camera and settings,
+// so the set-up has no top bar of its own.
+export type SetupDock = { controls: ReactNode; barControls?: ReactNode; camOn: boolean; micOn: boolean; shell?: boolean }
 // Typing an answer on the call, kept out of the way: Aswin did not like the outlined box with its send button
 // under Ivy's question, where the candidate is meant to talk. It is a link, "Type instead". Pressed, the link's
 // place holds one line to write on (a hairline under it, no box) and a plain send mark; Enter sends. The slot
@@ -508,7 +510,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   const docked = wide && camUp && at.step === 'ready'
   // The top bar is there on every step, as on every page of the flow: the logo alone at first; the picture goes
   // into it when the camera check is done; the timer comes later, when the walkthrough of the workspace is over.
-  const bar = true
+  const bar = !dock?.shell
   // Where the picture is: large in the column; small in the top bar; or, pressed out of the bar, a tile in the
   // corner of the window.
   const pinned = useSelfPinned()

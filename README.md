@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the side nav on the call; camera and Settings in it (v294)
+
+Prompt: "maintain this side nave in the conversation flow as well. video and setting are in top right corner just move it to side nave" (a picture of Coding 3's folded strip). In Coding 3 the folded side nav is there from the first hello: on the set-up and the opening call it has the company mark, the theme switch, Settings and, once the candidate has joined the call, their camera (the set-up's own camera check shows the picture before that); the panel toggle, Files and Help come with the workspace. The set-up has no top bar of its own in Coding 3 (`SetupDock.shell`), so the camera and Settings are no longer in its top right corner. Settings is in the folded strip in the workspace too. Checked headless, muted: set-up and call both show the folded nav with Settings and no top bar; on the call the camera is in the nav and not in a top bar; Settings opens its dialog.
+
 ## Ivy's caption never cut off (v293)
 
 Prompt: "ivy's caption is getting cut off" (a picture of her caption under the chat input's top line in Coding 3). The voice panel sizes Ivy to the room it has, up to her size (140 in Coding 3, 100 in Coding 2): what is left after her status, the two lines of her caption and the gaps, her glow included, never under 48. Coding 3's chat card is shorter since Progress sat under it (v289), so on a short window she was pushing her caption under the input. Checked headless, muted, Coding 3: 900 high, panel 360, Ivy at 140 (189 with her glow), caption inside; 760 high, panel 225, Ivy smaller (88 with glow), caption inside.

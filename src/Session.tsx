@@ -2055,18 +2055,30 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // and Submit stay; Files opens the column; help and the camera keep their place at the foot.
   const sideStrip = (
     <aside data-side-column="collapsed" className="flex w-11 shrink-0 flex-col items-center gap-2 py-2">
-      <span data-act="side-toggle" className="flex">
-        <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
-      </span>
+      {phase !== 'hello' && (
+        <span data-act="side-toggle" className="flex">
+          <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
+        </span>
+      )}
       <CompanyMark size={24} />
-      <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
-      <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
+      {phase !== 'hello' && (
+        <>
+          <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
+          <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
+        </>
+      )}
       <span className="flex-1" />
-      <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />
+      {phase !== 'hello' && <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />}
       <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
+      {/* Settings, out of the call's top right corner (v294, Aswin: "video and setting are in top right corner just
+          move it to side nav"). */}
+      <span data-act="strip-settings" className="flex">
+        <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
+      </span>
       {/* The candidate's own picture at the foot, square here and wide in the open column (v281); pointed at, it opens
-          larger above (v280). */}
-      <SelfView
+          larger above (v280). On the call it comes once the candidate has joined (v294); the set-up's own camera check
+          shows the picture before that. */}
+      {joined && <SelfView
         up
         pinnable={false}
         recording={started}
@@ -2080,7 +2092,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <SelfVideo stream={selfView} />
           </VideoTile>
         }
-      />
+      />}
     </aside>
   )
   // The thread: Coding's chat, and Coding 2's history when its clock is pressed (v246), one and the same.
@@ -2133,8 +2145,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
   return (
     <div className="flex h-full flex-col">
-    <div className={`flex min-h-0 flex-1 text-[var(--tsr-text-primary)] ${side && phase !== 'hello' ? 'shell-bg' : 'bg-[var(--tsr-bg-surface)]'}`}>
-      {side && phase !== 'hello' && (sideOpen ? sideColumn : sideStrip)}
+    <div className={`flex min-h-0 flex-1 text-[var(--tsr-text-primary)] ${side ? 'shell-bg' : 'bg-[var(--tsr-bg-surface)]'}`}>
+      {/* The side nav is there from the first hello (v294, Aswin: "maintain this side nav in the conversation flow as
+          well"): folded on the call, open or folded in the workspace. */}
+      {side && (phase === 'hello' ? sideStrip : sideOpen ? sideColumn : sideStrip)}
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
@@ -2339,7 +2353,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // jumps ahead (`?at=`) still starts with the set-up itself.
             start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
-            dock={{ controls: callControls, barControls, camOn, micOn }}
+            dock={{ controls: callControls, barControls, camOn, micOn, shell: side }}
             call={
               onCall
                 ? {
