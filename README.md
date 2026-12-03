@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the camera square when folded, wide when open (v281)
+
+Prompt: "make my video feed square when collapsed and rectangle when expanded". In the folded strip the candidate's picture is a 32 square with rounded corners (it was a circle); in the open column's camera row it is 48 by 28 (it was a 28 circle). Checked headless, muted: 32x32 folded, 48x28 open.
+
 ## Coding 3 folded: the camera and the time stay (v280)
 
 Prompt: "when collapse, show my video as well as timer". The folded strip shows the time as a clock over minutes and seconds (--:-- before the tour ends; it was a bare number before, and only once started), and the candidate's own picture at its foot, a round 32 tile with the recording mark; pointed at, it opens larger above, as in the open column. Checked headless, muted: strip time 00:06, the video in the strip, the larger picture 300 wide in view on hover.

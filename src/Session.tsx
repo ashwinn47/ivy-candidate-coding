@@ -2028,7 +2028,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               </>
             }
             thumb={
-              <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-7 w-7 rounded-full!">
+              <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-7 w-12 rounded-md!">
                 <SelfVideo stream={selfView} />
               </VideoTile>
             }
@@ -2065,13 +2065,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <span className="flex-1" />
       <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />
       <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
-      {/* The candidate's own picture at the foot, as in the open column; pointed at, it opens larger above (v280). */}
+      {/* The candidate's own picture at the foot, square here and wide in the open column (v281); pointed at, it opens
+          larger above (v280). */}
       <SelfView
         up
         pinnable={false}
         recording={started}
         thumb={
-          <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-8 w-8 rounded-full!">
+          <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-8 w-8 rounded-md!">
             <SelfVideo stream={selfView} />
           </VideoTile>
         }
