@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3 folded: the camera and the time stay (v280)
+
+Prompt: "when collapse, show my video as well as timer". The folded strip shows the time as a clock over minutes and seconds (--:-- before the tour ends; it was a bare number before, and only once started), and the candidate's own picture at its foot, a round 32 tile with the recording mark; pointed at, it opens larger above, as in the open column. Checked headless, muted: strip time 00:06, the video in the strip, the larger picture 300 wide in view on hover.
+
 ## Coding 3: Coding 2's chat, a folding column, a theme switch; Skip to the editor (v279)
 
 Four prompts in one version, given while the first was being built: "remove ivy from left side and make the chat section as it is conding 2 with avatar", "add a button in the toggle to skip to the editor", "add theme toggle right of settings button and make the left side pane collapsible".

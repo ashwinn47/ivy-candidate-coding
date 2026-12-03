@@ -2050,7 +2050,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
       </span>
       <CompanyMark size={24} />
-      {started && <span data-timer-time className="t-p4 tabular text-[var(--tsr-text-body)]">{hhmmss(Math.min(elapsed, sessionSeconds)).slice(3)}</span>}
+      {/* The time, a clock over minutes and seconds (v280, Aswin: "when collapse, show my video as well as timer"). */}
+      <span data-strip-timer title={started ? 'Time used' : 'The time starts after the tour'} className="flex flex-col items-center gap-0.5 text-[var(--tsr-text-body)]">
+        <Fa name="o-clock" size={15} />
+        <span data-timer-time className="t-l2 tabular text-[var(--tsr-text-primary)]">{started ? hhmmss(Math.min(elapsed, sessionSeconds)).slice(3) : '--:--'}</span>
+      </span>
       {started && (
         <span data-spot="submit" className="flex">
           <TsrIconButton icon="o-check" title={submitted ? 'Submitted' : 'Submit'} disabled={submitted || !!running} onClick={askSubmit} />
@@ -2061,6 +2065,22 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <span className="flex-1" />
       <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />
       <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
+      {/* The candidate's own picture at the foot, as in the open column; pointed at, it opens larger above (v280). */}
+      <SelfView
+        up
+        pinnable={false}
+        recording={started}
+        thumb={
+          <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-8 w-8 rounded-full!">
+            <SelfVideo stream={selfView} />
+          </VideoTile>
+        }
+        preview={
+          <VideoTile on={!!selfView} name={CANDIDATE.name} mic={micOn ? 'on' : 'off'} initials={CANDIDATE.initials} avatarPx={64} className="aspect-[284/172] w-full">
+            <SelfVideo stream={selfView} />
+          </VideoTile>
+        }
+      />
     </aside>
   )
   // The thread: Coding's chat, and Coding 2's history when its clock is pressed (v246), one and the same.
