@@ -5,18 +5,29 @@ import type { ReactNode } from 'react'
 // push pane"; Mani on 1 Dec: "they can even select avatar"). Six drawn characters, flat and friendly, each in a soft
 // disc; with the camera on, a seventh, first: their own picture, stylised (Intro.tsx `stylise`). Drawn here, in
 // code: nothing downloaded. `words` are what the candidate may say to pick one.
-export type AvatarId = 'photo' | 'fox' | 'panda' | 'owl' | 'cat' | 'robot' | 'astronaut'
+// v300 (Aswin: "add closeup of these characters in candidate avatar list"): nine 3D figures Aswin supplied, as face
+// close-ups (`public/avatars/<id>.png`, cropped from his pictures), each with a name to say. They take the place of
+// the drawn animals in the list; the animals' art stays below, unused.
+export type FigureId = 'theo' | 'zuri' | 'lila' | 'nori' | 'blaze' | 'luna' | 'daisy' | 'finn' | 'kai'
+export type AvatarId = 'photo' | 'fox' | 'panda' | 'owl' | 'cat' | 'robot' | 'astronaut' | FigureId
 export type AvatarOption = { id: AvatarId; name: string; words: RegExp }
+const FIGURES: { id: FigureId; name: string }[] = [
+  { id: 'theo', name: 'Theo' },
+  { id: 'zuri', name: 'Zuri' },
+  { id: 'lila', name: 'Lila' },
+  { id: 'nori', name: 'Nori' },
+  { id: 'blaze', name: 'Blaze' },
+  { id: 'luna', name: 'Luna' },
+  { id: 'daisy', name: 'Daisy' },
+  { id: 'finn', name: 'Finn' },
+  { id: 'kai', name: 'Kai' },
+]
+const isFigure = (id: AvatarId): id is FigureId => FIGURES.some((f) => f.id === id)
 export const AVATARS: AvatarOption[] = [
   { id: 'photo', name: 'You, drawn', words: /\b(me|myself|my (photo|picture|face)|photo|picture|drawn|my own)\b/ },
-  { id: 'fox', name: 'Fox', words: /\bfox\b/ },
-  { id: 'panda', name: 'Panda', words: /\bpanda\b/ },
-  { id: 'owl', name: 'Owl', words: /\bowl\b/ },
-  { id: 'cat', name: 'Cat', words: /\b(cat|kitty|kitten)\b/ },
-  { id: 'robot', name: 'Robot', words: /\brobot\b/ },
-  { id: 'astronaut', name: 'Astronaut', words: /\b(astronaut|space)\b/ },
+  ...FIGURES.map((f) => ({ id: f.id, name: f.name, words: new RegExp(`\\b${f.id}\\b`) })),
 ]
-const ORDINALS = ['first|one|1', 'second|two|2', 'third|three|3', 'fourth|four|4', 'fifth|five|5', 'sixth|six|6', 'seventh|seven|7']
+const ORDINALS = ['first|one|1', 'second|two|2', 'third|three|3', 'fourth|four|4', 'fifth|five|5', 'sixth|six|6', 'seventh|seven|7', 'eighth|eight|8', 'ninth|nine|9', 'tenth|ten|10']
 // Which of the shown options a spoken or typed answer names: by its name, or by its place ("the second one").
 export function avatarFrom(said: string, shown: AvatarOption[]): AvatarOption | null {
   const t = said.toLowerCase()
@@ -44,6 +55,7 @@ const Smile = ({ y = 62, w = 6, stroke = '#1f2937' }: { y?: number; w?: number; 
 
 // One avatar's art, for the cards and beside Ivy. `photo` is the stylised picture's address.
 export function AvatarArt({ id, photo }: { id: AvatarId; photo?: string | null }) {
+  if (isFigure(id)) return <img src={`/avatars/${id}.png`} alt="" draggable={false} className="h-full w-full rounded-full object-cover" />
   if (id === 'photo') return photo ? <img src={photo} alt="" className="h-full w-full rounded-full object-cover" /> : <Disc bg="#e5e9ff"><Eyes /><Smile /></Disc>
   if (id === 'fox')
     return (

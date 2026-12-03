@@ -53,7 +53,7 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
-const PICK_AGAIN = 'I did not catch which one. Say its name, like the fox, or pick it on the right.'
+const PICK_AGAIN = 'I did not catch which one. Say a name, like Theo, or pick one on the right.'
 const PIC_DONE = '[laughs softly] There you are! That is you for today.'
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
@@ -1122,7 +1122,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         let pick: AvatarOption | null = null
         for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
           setHelloAt('ask')
-          const said = await listen(`The ${shown[1].name.toLowerCase()}, please.`, 3400)
+          const said = await listen(`${shown[1].name}, please.`, 3400)
           if (!on) return
           pick = said ? avatarFrom(said, shown) : null
           setHelloAt('greet')
