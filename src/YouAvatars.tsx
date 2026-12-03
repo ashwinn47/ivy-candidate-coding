@@ -23,10 +23,8 @@ const FIGURES: { id: FigureId; name: string }[] = [
   { id: 'kai', name: 'Kai' },
 ]
 const isFigure = (id: AvatarId): id is FigureId => FIGURES.some((f) => f.id === id)
-export const AVATARS: AvatarOption[] = [
-  { id: 'photo', name: 'You, drawn', words: /\b(me|myself|my (photo|picture|face)|photo|picture|drawn|my own)\b/ },
-  ...FIGURES.map((f) => ({ id: f.id, name: f.name, words: new RegExp(`\\b${f.id}\\b`) })),
-]
+// v301 (Aswin: "you drawn not required"): only the nine; the candidate's own picture, drawn, is no longer offered.
+export const AVATARS: AvatarOption[] = FIGURES.map((f) => ({ id: f.id, name: f.name, words: new RegExp(`\\b${f.id}\\b`) }))
 const ORDINALS = ['first|one|1', 'second|two|2', 'third|three|3', 'fourth|four|4', 'fifth|five|5', 'sixth|six|6', 'seventh|seven|7', 'eighth|eight|8', 'ninth|nine|9', 'tenth|ten|10']
 // Which of the shown options a spoken or typed answer names: by its name, or by its place ("the second one").
 export function avatarFrom(said: string, shown: AvatarOption[]): AvatarOption | null {

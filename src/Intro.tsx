@@ -79,7 +79,7 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
 // The push pane of avatars (v267): Ivy asks the candidate to choose one for themselves; the pane comes in from the
 // right and pushes the call over (it does not cover it), a card per avatar, two to a row. A card is pressed, or its
 // name (or place) said. The chosen one is marked.
-export function AvatarPane({ options, picture, chosen, onPick }: { options: AvatarOption[]; picture: string | null; chosen: AvatarId | null; onPick: (a: AvatarOption) => void }) {
+export function AvatarPane({ options, chosen, onPick }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void }) {
   return (
     <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-3 pt-5">
@@ -96,12 +96,14 @@ export function AvatarPane({ options, picture, chosen, onPick }: { options: Avat
                 data-act={`avatar-${a.id}`}
                 aria-pressed={on}
                 onClick={() => onPick(a)}
-                className={`t-focus flex w-full flex-col items-center gap-2 rounded-xl border p-3 transition-colors duration-150 ${on ? 'border-[var(--tsr-interactive-primary)] bg-[var(--tsr-bg-accent)]' : 'border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] hover:border-[var(--tsr-border-primary)] hover:bg-[var(--tsr-bg-muted)]'}`}
+                className={`t-focus group relative block aspect-[5/4] w-full overflow-hidden rounded-xl transition-shadow duration-150 ${on ? 'ring-2 ring-[var(--tsr-interactive-primary)] ring-offset-2 ring-offset-[var(--tsr-bg-surface)]' : 'ring-1 ring-[var(--tsr-border-subtle)] hover:ring-[var(--tsr-border-primary)]'}`}
               >
-                <span className="h-[72px] w-[72px] overflow-hidden rounded-full">
-                  <AvatarArt id={a.id} photo={picture} />
+                {/* v301 (Aswin: "fill the character image in the card but hide the gemini icon"): the picture fills
+                    the card, cut short of the corner mark; the name sits on its foot. */}
+                <img src={`/avatars/card/${a.id}.jpg`} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6 text-left">
+                  <span className="t-l2 text-white">{a.name}</span>
                 </span>
-                <span className="t-l2 text-[var(--tsr-text-primary)]">{a.name}</span>
               </button>
             </li>
           )

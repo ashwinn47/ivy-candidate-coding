@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The nine only, each card a full picture (v301)
+
+Prompts (two in one version): "you drawn not required", and "fill the character image in the card but hide the gemini icon". "You, drawn" is gone from the list, and the candidate's camera is no longer turned into a picture for it: the list is the nine characters. Each card is now the character's picture edge to edge (5:4, `public/avatars/card/<id>.jpg`, 480 px, cut from Aswin's pictures short of the corner sparkle mark), with the name on a soft shade at its foot; the chosen card has a blue ring. The round face close-ups stay for the avatar elsewhere (chat, Progress, Done). Pressing a card passes its name. Checked headless, muted, Coding 3: nine cards, all pictures load, no corner mark in any; "Zuri, please" picks Zuri, and pressing Luna picks Luna.
+
 ## Nine characters to choose as your avatar (v300)
 
 Prompts (two in one version): "add closeup of these characters in candidate avatar list for the candidate to select" (nine pictures of 3D figures), and "luna blaze and kai are too close". Each figure is a round face close-up in `public/avatars/` (256 px, cropped from Aswin's pictures; Luna, Blaze and Kai cropped wider so all nine sit at one scale), named Theo, Zuri, Lila, Nori, Blaze, Luna, Daisy, Finn and Kai. The list is "You, drawn" (when the camera gives a picture) and then the nine; the drawn animals left the list (their art stays in YouAvatars.tsx, unused). The candidate says a name ("Zuri, please") or a place ("the third one", up to tenth), or presses a card; Ivy's second ask says "like Theo". The chosen face is used everywhere the avatar shows (the intro pair, chat, Progress, Done). Checked headless, muted, Coding 3: ten cards, every picture loads, "Zuri, please" picks Zuri and shows her beside Ivy.

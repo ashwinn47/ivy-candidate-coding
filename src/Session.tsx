@@ -25,7 +25,7 @@ import { trailsOff } from './names'
 import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, stylise, trackFrom } from './Intro'
+import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, trackFrom } from './Intro'
 import { AVATARS, AvatarArt, avatarFrom, type AvatarId, type AvatarOption } from './YouAvatars'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
@@ -451,7 +451,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The intro's card on the call (v254): the picture made of the candidate. (The questions' and the track's cards
   // went in v260, the company's in v266; all are said, not shown.)
   const [intro, setIntro] = useState<'you' | null>(null)
-  const [picture, setPicture] = useState<string | null>(null)
+  const [picture] = useState<string | null>(null)
   // 4 (v298): the icebreaker answers, kept for Ivy to bring back once the work starts.
   const icebreak = useRef<string[]>([])
   // The avatars on offer while the pane is open (null when it is not), and the one chosen (v267).
@@ -1110,12 +1110,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       const skipped = () => (skip.current === 'greet' ? ((skip.current = null), true) : false)
       if (start <= 2 && !skipped() && on) {
         // The candidate chooses an avatar for themselves (v267, Mani on 1 Dec: "they can even select avatar"):
-        // a push pane of cards, their own picture stylised first when the camera gives one; a card is pressed, or
+        // a push pane of cards (since v301 the nine characters only, no drawn picture of them); a card is pressed, or
         // its name or place said. Asked twice at most; then the first is taken.
-        const pic = await stylise(selfStreamRef.current)
-        if (!on) return
-        setPicture(pic)
-        const shown = AVATARS.filter((a) => a.id !== 'photo' || pic)
+        const shown = AVATARS
         setChoices(shown)
         setChosen(null)
         await say(PICK_ASK)
@@ -1130,7 +1127,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         }
         pick ??= shown[0]
         setChosen(pick.id)
-        track('Avatar Chosen', { avatar: pick.id, photo: !!pic })
+        track('Avatar Chosen', { avatar: pick.id })
         await wait(400)
         setChoices(null)
         setIntro('you')
@@ -2200,7 +2197,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 // The intro's card on the call, under Ivy's line (v254).
   const introEl =
     intro === 'you' ? (
-      <IntroCard key="you" id="you"><IntroYou you={chosen ?? 'photo'} picture={picture} /></IntroCard>
+      <IntroCard key="you" id="you"><IntroYou you={chosen ?? AVATARS[0].id} picture={picture} /></IntroCard>
     ) : undefined
     const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
@@ -2462,7 +2459,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     show: introEl,
-                    pane: choices ? <AvatarPane options={choices} picture={picture} chosen={chosen} onPick={(a) => listenResolve.current?.(`The ${a.name.toLowerCase()}`)} /> : undefined,
+                    pane: choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
