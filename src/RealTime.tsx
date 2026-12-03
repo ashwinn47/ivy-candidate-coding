@@ -107,10 +107,12 @@ export function LiveTimer({ time, label }: { time: string; label: string }) {
 // Page Header: bg-surface with a hairline under it, 16 left, 12 right, 12 top and bottom (60 high with a 36 row).
 // The live timer comes first, then the session title in H4, 24 apart; the title cuts off with an ellipsis.
 // Actions sit at the right end (four at most).
-// The Page Header's height, and the height of the workspace's top strip (45: a 36 button with 4 above and below, and the hairline);
+// The Page Header's height, and the height of the workspace's top strip (53: a 36 button with 8 above and below, and the hairline);
 // the chat's header matches whichever is beside it.
 export const PAGE_HEADER = 60
-export const WORKSPACE_STRIP = 45
+// 53 since v285 (Aswin: "increase the height of these headers in a way that it adds 8px padding to the run test and
+// submit button"): a 36 button, 8 above and under, and the strip's 1 hairline.
+export const WORKSPACE_STRIP = 53
 
 export function PageHeader({ timer, title, actions, className = '', style }: { timer?: ReactNode; title: string; actions?: ReactNode; className?: string; style?: CSSProperties }) {
   return (

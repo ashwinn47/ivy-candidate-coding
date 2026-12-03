@@ -356,7 +356,7 @@ export function SpreadsheetSession() {
           data-sheet-task
           className="flex min-h-0 flex-1 flex-col overflow-auto"
         >
-          <div className="flex h-[45px] shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-4">
+          <div className="flex h-[53px] shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-4">
             <h2 className="t-h5 text-[var(--tsr-text-primary)]">Tasks</h2>
             <span className="t-p3 tabular ml-auto text-[var(--tsr-text-subtle)]">
               {doneTasks} of {TASKS.length} done
@@ -429,7 +429,7 @@ export function SpreadsheetSession() {
           {/* The formula bar: the cell's name and what was typed in it. */}
           <div
             data-sheet-bar
-            className="flex h-[45px] shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3"
+            className="flex h-[53px] shrink-0 items-center gap-2 border-b border-[var(--tsr-border-subtle)] px-3"
           >
             <span
               data-sheet-name

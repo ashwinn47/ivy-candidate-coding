@@ -1114,7 +1114,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             here (the file finder is right under it); it opens from the new tab page and with Shift Command F. */}
         {showFiles && sidebar && placeFiles(
           <aside data-spot="files" data-files-host={filesHost ? '' : undefined} className={`flex flex-col t-p2 ${filesHost ? 'min-h-0 flex-1' : 'w-[264px] shrink-0 border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]'} ${fr('files')}`}>
-            <div className="part-frame flex h-[45px] shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
+            <div className="part-frame flex h-[53px] shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
               {(
                 [
                   ['files', 'o-document-duplicate', 'Files'],
@@ -1280,7 +1280,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
         <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="@container flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
 
           {/* Tab strip */}
-          <div className={`flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
+          <div className={`flex h-[53px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
             {/* The tabs scroll sideways when they do not fit. An arrow shows at each end that has more: it fades the
                 tabs under it and scrolls that way. New tab stays put after the tabs. */}
             <div className="relative flex min-w-0 flex-1 items-stretch">

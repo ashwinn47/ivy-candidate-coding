@@ -1996,7 +1996,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // (v284; Mani on 3 Dec: Submit "right next to Ivy ... timer").
   const sideColumn = (
     <aside data-side-column="open" className="flex w-[300px] shrink-0 flex-col gap-1 p-2 max-[1200px]:w-[272px]">
-      <div className="flex h-11 shrink-0 items-center gap-2 px-1">
+      {/* As tall as the work's tab strip and the chat's header beside it (53, v285), and 1 lower for their border, so
+          the three line up. */}
+      <div className="mt-px flex h-[53px] shrink-0 items-center gap-2 px-1">
         <CompanyMark size={28} />
         <span className="flex min-w-0 flex-col">
           <span className="t-l1 truncate text-[var(--tsr-text-primary)]">{COMPANY}</span>

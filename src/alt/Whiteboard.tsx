@@ -210,7 +210,7 @@ export function WhiteboardSession() {
         ivyRef.current = ctl.ivy
         return (
         <div data-wb-task className="flex min-h-0 flex-1 flex-col overflow-auto">
-          <div className="flex h-[45px] shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-4">
+          <div className="flex h-[53px] shrink-0 items-center border-b border-[var(--tsr-border-subtle)] px-4">
             <h2 className="t-h5 text-[var(--tsr-text-primary)]">Task</h2>
             <span className="t-p3 tabular ml-auto text-[var(--tsr-text-subtle)]">
               {doneParts} of {PARTS.length} done

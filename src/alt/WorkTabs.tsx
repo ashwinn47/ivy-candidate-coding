@@ -10,7 +10,7 @@ import { Markdown, OpenFile } from '../Markdown'
 export type WorkTab = { id: string; label: string; icon?: FaName; tag?: string }
 export function WorkTabs({ tabs, active, onPick }: { tabs: WorkTab[]; active: string; onPick: (id: string) => void }) {
   return (
-    <div data-work-tabs role="tablist" className="flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
+    <div data-work-tabs role="tablist" className="flex h-[53px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
       {tabs.map((t) => {
         const on = t.id === active
         return (
