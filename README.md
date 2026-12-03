@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: camera row with Settings only, at its right end (v278)
+
+Prompt: "remove the camera control and move setting button to the right" (a picture of the camera row at the foot of Coding 3's column). The row is the picture, "Your camera is on", and Settings at the right end; the camera button is gone from it. SelfView takes a `className` so the row spans the column. Checked headless, muted: one button, Settings, 12 from the column's edge. Not on the live link (that is v277).
+
+## ivy-candidate-latest republished at v277 (Dec 3 2026)
+
+Prompt: "push to vercel link". https://ivy-candidate-latest.vercel.app now shows v277 (was v272), with Coding 3 with orb and Coding 3 with avatar in the presenter's list. Checked live, muted: page 200, voice and Tavus routes ready, Coding 3 has no top bar, Files and Progress in the left column, the time, Submit and Ivy's status there, Chat with Ivy on the right, Help centre opens help/index.md. The Storybook link is still v272.
+
 ## Coding 3: the Secure Browser's shell (v277)
 
 Prompt: "yes build it in new version and add the version in presenter toggle dropdown", after mockup E (Aswin: "i want files, chat and progress always visible n not collapsible"), from the V8 Secure Browser design (Figma zOQjDgo87xMNwstN1s7Lv3, 04 Browser shell: the column and the page card). A new kind, `coding3`, in the presenter's list as Coding 3 with orb and Coding 3 with avatar. The coding session itself is unchanged; only its frame:

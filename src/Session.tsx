@@ -2004,13 +2004,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           <Fa name="o-chevron-right" size={12} className="ml-auto" />
         </button>
         <div className="flex h-10 items-center px-1">
+          {/* Settings only, at the right end of the row (v278, Aswin: "remove the camera control and move setting
+              button to the right"); the camera has no button here. */}
           <SelfView
             up
+            className="w-full"
             pinnable={false}
             recording={started}
             notice={callNotice}
             label={<span className="t-p2 ml-1 mr-auto truncate text-[var(--tsr-text-body)]">{camOn ? 'Your camera is on' : 'Your camera is off'}</span>}
-            controls={callControls}
+            controls={barControls}
             thumb={
               <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-7 w-7 rounded-full!">
                 <SelfVideo stream={selfView} />

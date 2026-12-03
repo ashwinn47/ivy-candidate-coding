@@ -181,7 +181,7 @@ export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), 
 // `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
 // `pinnable` false: a room with no column to keep the picture in (the conversation version): it stays in the bar.
 // `up` (Coding 3, v277): the strip is at the foot of a column, so the larger picture opens above it, to the right.
-export function SelfView({ thumb, preview, controls, notice, recording, pinnable = true, up = false, label }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean; pinnable?: boolean; up?: boolean; label?: ReactNode }) {
+export function SelfView({ thumb, preview, controls, notice, recording, pinnable = true, up = false, label, className = '' }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean; pinnable?: boolean; up?: boolean; label?: ReactNode; className?: string }) {
   const pinned = useSelfPinned() && pinnable
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -193,7 +193,7 @@ export function SelfView({ thumb, preview, controls, notice, recording, pinnable
   // In the corner, it is all on the tile there: the bar keeps nothing of it.
   if (pinned) return null
   return (
-    <div data-self-view={notice ? notice.tone : 'calm'} data-spot="call" className="relative flex min-w-0 items-center gap-1">
+    <div data-self-view={notice ? notice.tone : 'calm'} data-spot="call" className={`relative flex min-w-0 items-center gap-1 ${className}`}>
       <button
         type="button"
         data-act="self-view"
