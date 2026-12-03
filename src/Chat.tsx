@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
+import { KIND } from './kind'
+// Where Progress is: under the files, or under the chat in Coding 3 (v289).
+const MAP_UNDER = KIND === 'coding3' ? 'chat' : 'files'
 import { HELP_TOPICS, INVITE, STARTER } from './task'
 import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 
@@ -212,7 +215,7 @@ const PLACES: { match: RegExp; say: string; at: string[] }[] = [
   { match: /readme|brief|instructions?|task (description|list|details)|the tasks?|requirements?|what to do/, say: 'The brief is the README, here. Every task is written out in it.', at: ['[data-act="tab:README.md"]', '[data-spot="file:README.md"]'] },
   { match: /help( pages?)?|guide|how-?to/, say: 'The help pages are in this folder: installing, running, the Preview, the tests and submitting.', at: ['[data-spot="dir:help"]', '[data-spot="files"]'] },
   { match: /files?|folders?|project tree|explorer/, say: 'The project files are here, on the left.', at: ['[data-spot="files"]'] },
-  { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: 'Progress is here, under the files. It ticks off as you work.', at: ['[data-spot="tasks"]'] },
+  { match: /progress|checklist|steps?|map|how far|what is left|what's left/, say: `Progress is here, under the ${MAP_UNDER}. It ticks off as you work.`, at: ['[data-spot="tasks"]'] },
   { match: /microphone|\bmic\b|mute/, say: 'Your microphone is always on. Just speak, and I hear you whenever I am not speaking myself.', at: ['[data-listening]', '[data-chat-input]'] },
   { match: /camera|my (video|picture)|settings|speaker|sound/, say: 'Your camera and its settings are here.', at: ['[data-self-card]', '[data-self-view]'] },
   { match: /timer|clock|time( left)?/, say: 'The timer is here, in the middle of the top bar. It counts up from the start. The switch beside it hides it.', at: ['[data-timer]'] },
@@ -319,7 +322,7 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
   // Turning the microphone off: it cannot be, and she says so (it stays on for the whole assessment).
   if (/\b(un)?mute\b|(turn|switch|shut) (off|on) (my |the )?(mic|microphone)|(mic|microphone) (off|on)|(turn|switch|shut) (my |the )?(mic|microphone) (off|on)/.test(q)) return { say: 'Your microphone stays on for the whole assessment, and it cannot be turned off. I hear you whenever I am not speaking myself.' }
   if (/record|camera|microphone|\bmic\b|who (sees|watches)|privacy/.test(q)) return { say: 'From the end of the walkthrough the session is recorded: your screen here, your camera and your voice. It goes to the hiring team and nobody else.' }
-  if (/which task|what (do i|should i) do|what now|what next|where do i start|next step/.test(q)) return { say: 'Progress, under the files, shows the step you are on. The tasks go in order, and each one is in the README.' }
+  if (/which task|what (do i|should i) do|what now|what next|where do i start|next step/.test(q)) return { say: `Progress, under the ${MAP_UNDER}, shows the step you are on. The tasks go in order, and each one is in the README.` }
   // Asked where something is: whatever on the screen has that name is pointed at, before a help page is opened.
   const seen = where ? findOnScreen(q) : null
   if (seen) return seen

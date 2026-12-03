@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -82,7 +82,8 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
   { sections: ['task-4', 'tests'], say: 'If there is time left, task four and a test of your own. Then you hand in.', group: 'finish' },
 ]
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
-const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
+// Coding 3 has the map under the chat (v289).
+const BRIEF_MAP = `That part is on your map now, under the ${KIND === 'coding3' ? 'chat' : 'files'}. The map fills as we read, and ticks off as you work.`
 // Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
 // Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line. Coding 3 has the same chat (v279,
 // Aswin: "make the chat section as it is coding 2 with avatar").
@@ -1983,6 +1984,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
+  // Coding 3's chat as a card of its own (v289), with Progress in another under it; elsewhere the chat is the
+  // column itself. A call, not a component, so the chat is not mounted again on every render.
+  const chatCard = (node: ReactNode) => (side ? <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">{node}</div> : node)
   // Coding 2's chat history, the clock: in its chat's header, or (Coding 3) in the chat's input, at the left end of
   // its row across from Send (v286; it was right of Send in v284).
   const historyButton = (
@@ -2178,7 +2182,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             reveal={reveal}
             // While Ivy's words are a subtitle, "Got it" is under her line there, not under the part of the README.
             brief={brief && { sections: brief.sections, onConfirm: brief.ask && chatIn ? () => briefGo.current?.() : undefined }}
-            progress={progress}
+            progress={side ? undefined : progress}
             progressFolded={mapFolded}
             onFilesPane={setFilesOpen}
             onOffPath={(slip) => offPath(slip.kind)}
@@ -2192,7 +2196,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               column is also there, without the chat, while the candidate keeps their picture in the corner:
               the picture is a tile at its foot, and the workspace gives it the room, so it covers nothing. */}
           {(chatUp || pinned) && phase !== 'hello' && (
-            <aside data-chat={chatUp ? 'in' : 'out'} data-shell-chat={side ? '' : undefined} className={side ? `m-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1200px]:w-[280px] ${chatUp ? 'chat-pane-in' : ''}` : `flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
+            <aside data-chat={chatUp ? 'in' : 'out'} data-shell-chat={side ? '' : undefined} className={side ? `m-2 flex w-[320px] shrink-0 flex-col gap-2 max-[1200px]:w-[280px] ${chatUp ? 'chat-pane-in' : ''}` : `flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
+              {/* Coding 3 (v289, Aswin: "move the progress to below chat component"): the chat is a card, and Progress a
+                  card of its own under it, open or folded, the files having the left column to themselves. */}
+              {chatCard(
+                <>
               {chatUp ? (
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
@@ -2277,6 +2285,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   </SelfCard>
                 </div>
               )}
+                </>,
+              )}
+              {side && progress && <div data-side-progress className="flex max-h-[45%] min-h-0 shrink-0 flex-col overflow-hidden rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">{progress}</div>}
             </aside>
           )}
           {/* Before the chat is in, Ivy's words are a subtitle across the foot of the workspace, in the same large

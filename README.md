@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: Progress under the chat (v289)
+
+Prompt: "move the progress to below chat component". In Coding 3 the right column is two cards: the chat on top, Progress under it (up to 45% of the height), there whether the left column is open or folded. The left column's files pane no longer carries Progress, so the file tree has the column's height. Ivy's lines that say where the map is now say "under the chat" in Coding 3 (the walkthrough's map line, and her answers to "where is progress" and "what next"). Checked headless, muted: Progress in the right column under the chat card, not in the left; still there folded.
+
+## ivy-candidate-latest republished at v288 (Dec 3 2026)
+
+Prompt: "push to vercel link". https://ivy-candidate-latest.vercel.app now shows v288 (was v287). Checked live, muted: page 200, voice and Tavus ready; Coding 3 folded keeps Progress out of the chat, the camera in the strip; header and input as in v287. Storybook still v272.
+
 ## Coding 3 folded: Progress stays out of the chat (v288)
 
 Prompt: "don't move the progress in chat when left side panel is collapsed". Folding Coding 3's column folds Progress away with the files; it no longer comes to the top of the chat (it did from v279). Coding's own behaviour (Progress over the chat when its files pane is hidden) is unchanged. Checked headless, muted: folded, no Progress in the chat; the camera still in the strip. Not on the live link (that is v287).
