@@ -7,7 +7,8 @@ import { setTavusVolume, startTavus, tavusInterrupt, tavusSay } from './tavus'
 // they are worked out from the words and stretched over the clip, or over the text's reading time.
 // v250: "Jessica", a warm, bright, conversational voice, in place of "Sarah" (EXAVITQu4vr4xnSDxMaL), whose calm
 // read-aloud manner sounded like an agent.
-const VOICE = 'cgSgspJ2msm6clMCkdW9' // ElevenLabs "Jessica"
+// v296: in the anime version she speaks in "Laura", a brighter, younger stock voice, to suit her drawn face.
+const VOICE = LOOK === 'anime' ? 'FGY2WhTYpPnrIDTdsKH5' : 'cgSgspJ2msm6clMCkdW9' // ElevenLabs "Laura" or "Jessica"
 let audio: HTMLAudioElement | null = null
 let turn = 0
 let elevenOff = false
@@ -95,13 +96,13 @@ const slot = (text: string, urgent: boolean) =>
     else queue.push(job)
     pump()
   })
-async function fetchClip(text: string, urgent: boolean): Promise<Clip | null> {
+async function fetchClip(text: string, urgent: boolean, voice = VOICE): Promise<Clip | null> {
   for (let tryNo = 0; tryNo < 5 && !elevenOff; tryNo++) {
     const done = await slot(text, urgent || tryNo > 0)
     let r: Response
     try {
       // Sent as plain text (v269): from the Storybook site a JSON post would need a preflight the server's host refuses.
-      r = await fetch(api('/api/tts'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text, voiceId: VOICE }) })
+      r = await fetch(api('/api/tts'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text, voiceId: voice }) })
     } catch {
       done()
       return null
@@ -149,6 +150,22 @@ function clip(text: string, urgent = false): Promise<Clip | null> {
   return p
 }
 export const prefetch = (text: string) => void clip(text)
+
+// One line in another voice (v296, the anime version's avatars: each says one line in its own stock voice when it
+// is picked). Not Ivy's turn: no captions, nothing to cut short. Muted, or with no engine, it is skipped quietly,
+// so the session goes on as it would.
+export async function speakAs(voiced: string, voiceId: string): Promise<void> {
+  if (muted || elevenOff) return
+  const c = await fetchClip(voiced, true, voiceId)
+  if (!c || muted) return
+  await new Promise<void>((resolve) => {
+    const a = new Audio(c.url)
+    const end = () => resolve()
+    a.onended = end
+    a.onerror = end
+    a.play().catch(end)
+  })
+}
 // Fetch the first line alone; only if the engine answers, fetch the rest. A refused engine is asked once.
 export async function prefetchAll(lines: string[]) {
   // With Ivy on video (v255) Tavus speaks her lines; no ElevenLabs clips are made ahead.

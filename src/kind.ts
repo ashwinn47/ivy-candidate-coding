@@ -93,18 +93,20 @@ export const META = KINDS[KIND]
 // animated avatar of her. One look for the whole session, wherever she shows. The application has the orb.
 // v255: 'video', Ivy as a live Tavus video (the realistic level of the three Mani named).
 // (v262's 'vrm' and v263's 'portrait' looks were deleted in v265; an old link with either opens the orb.)
-export type Look = 'orb' | 'avatar' | 'video'
+// v296: 'anime', Ivy drawn in anime style (Keiko by Potat0Master, a free royalty-free sprite, cropped to her face),
+// with original anime-style avatars for the candidate, each with a voice of its own.
+export type Look = 'orb' | 'avatar' | 'video' | 'anime'
 const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
   const asked = new URLSearchParams(window.location.search).get('look')
   // An old link or kept choice of the drawn avatar now opens the Tavus one (v256).
   if (asked === 'avatar') return 'video'
-  if (asked === 'orb' || asked === 'video') return asked
+  if (asked === 'orb' || asked === 'video' || asked === 'anime') return asked
   try {
     const kept = window.localStorage.getItem(LOOK_KEY)
     if (kept === 'avatar') return 'video'
-    if (kept === 'orb' || kept === 'video') return kept
+    if (kept === 'orb' || kept === 'video' || kept === 'anime') return kept
   } catch {
     // A private window may refuse storage.
   }
@@ -127,6 +129,8 @@ export const VERSIONS: Version[] = [
   // v277 ("build it in new version and add the version in presenter toggle dropdown"): the Secure Browser shell.
   { kind: 'coding3', look: 'orb', label: 'Coding 3 with orb' },
   { kind: 'coding3', look: 'video', label: 'Coding 3 with avatar' },
+  // v296 ("build anime version and add in v toggle dropdown"): Ivy and the candidate's avatars in anime style.
+  { kind: 'coding3', look: 'anime', label: 'Coding 3 with anime' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

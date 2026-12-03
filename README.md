@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3 with anime (v296)
+
+Prompts: "use keiko for ivy and leafletgames for avatars" (LeafletGames was dropped: both its characters are in underwear in every image), then "go with 2 and build it" (original anime-style avatars of our own) and "add in v toggle dropdown". A new look, `anime`, and a presenter entry, Coding 3 with anime:
+- Ivy is Keiko by Potat0Master (itch.io, free, royalty-free licence: use and edit in commercial work, credit optional, no resale or redistribution of the files), her casual outfit cropped to her head (`public/anime/ivy-normal.png`, `ivy-happy.png`), in the disc and aura of the video look (`src/alt/IvyAnime.tsx`): her normal face while she listens or waits, her happy face when her voice is up while she speaks. The landing page shows her face too.
+- She speaks in ElevenLabs "Laura" (brighter and younger than "Jessica").
+- The candidate's avatars are eight original anime-style characters drawn in code (`AnimeFace` in `YouAvatars.tsx`): Kaito, Ren, Sora, Daichi, Aiko, Mei, Yuna, Hana, after "You, drawn". Each has its own stock voice and says one line when it is picked (`speakAs` in `speech.ts`; skipped when muted or with no engine). Ivy's "say its name" hint names Mei.
+- Not franchise characters: the well-known ones asked for (Goku, Naruto and others) are copyrighted and were not used.
+Checked headless, muted, Coding 3 with anime: the side nav on the call; nine cards (You, drawn and the eight); Ivy's anime face; saying "I'll go with Mei" picks Mei. Not heard: the voices (ElevenLabs was out of credits on 2 Dec). Not on the live link.
+
 ## Coding 3: the avatar pane from the top (v295)
 
 Prompt: "the top is cut" (a picture of the Choose your avatar pane with its hairline starting 64 down). The push pane kept 64 at its top for the top bar the call had; Coding 3's call has none since v294, so the pane now runs from the top of the window. Other versions keep the 64 under their bar. Checked headless, muted, Coding 3 call: the pane at y 0.

@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { KindSwitch } from './KindSwitch'
-import { KIND, META, PRESENTER_OPEN } from './kind'
+import { KIND, LOOK, META, PRESENTER_OPEN } from './kind'
 import { CompanyMark } from './Brand'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
@@ -19,7 +19,7 @@ import { Setup, type SetupControl } from './Setup'
 import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
-import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
+import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, speakAs, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { endTavus } from './tavus'
@@ -53,7 +53,8 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
-const PICK_AGAIN = 'I did not catch which one. Say its name, like the fox, or pick it on the right.'
+// The example is a name the candidate can see (v296: the anime version has no fox).
+const PICK_AGAIN = `I did not catch which one. Say its name, like ${LOOK === 'anime' ? 'Mei' : 'the fox'}, or pick it on the right.`
 const PIC_DONE = '[laughs softly] There you are! That is you for today.'
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
@@ -1050,6 +1051,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         pick ??= shown[0]
         setChosen(pick.id)
         track('Avatar Chosen', { avatar: pick.id, photo: !!pic })
+        // In the anime version the character says hello in its own voice before Ivy goes on (v296).
+        if (pick.hello && pick.voice && !demo) await speakAs(pick.hello, pick.voice)
         await wait(400)
         setChoices(null)
         setIntro('you')
