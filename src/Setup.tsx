@@ -864,8 +864,9 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         <div className={call ? 'mt-4' : orb ? 'shrink-0 pt-6' : 'mt-auto pt-8'}>{call ? !docked && !orb && <div className="max-w-[min(360px,38vh)] min-w-[220px]">{controls}</div> : checks}</div>
       </div>
       {call?.pane && (
-        // Under the top bar (64), so the bar's picture and settings stay in view.
-        <aside data-push-pane className="intro-in relative z-10 mt-16 flex w-[400px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[900px]:w-[320px]">
+        // Under the top bar (64), so the bar's picture and settings stay in view; from the top where there is no bar
+        // (Coding 3, v295: "the top is cut").
+        <aside data-push-pane className={`intro-in relative z-10 ${bar ? 'mt-16' : ''} flex w-[400px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[900px]:w-[320px]`}>
           {call.pane}
         </aside>
       )}
