@@ -1323,13 +1323,6 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <Fa name="o-plus" size={14} />
             </button>
             <div className={`relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)] ${rv('tabs')}`}>
-              {/* Run tests, at the end of the tabs, as an editor's run button (v274: it was in the middle of a bar
-                  along the bottom, "middle of nowhere"). */}
-              <span data-spot="run" className={`mr-1 flex rounded-md ${rv('actions')}`}>
-                <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
-                  Run tests
-                </TsrButton>
-              </span>
               <button type="button" title={sideVisible ? 'Close the side editor' : 'Split: open a second file to the side'} onClick={() => setSide(sideVisible ? null : (files.find((f) => f.name !== active && f.name.endsWith('.test.js'))?.name ?? files.find((f) => f.name !== active)?.name ?? null))} className={`flex h-9 w-9 items-center justify-center rounded-lg ${sideVisible ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-rectangle-group" size={14} /></button>
               <button type="button" title="More" onClick={(e) => (e.stopPropagation(), setMore((v) => !v))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-ellipsis-horizontal" size={14} /></button>
               {more && (
@@ -1341,6 +1334,13 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
               )}
+              {/* Run tests, at the right end of the strip, after split and More (v291, Aswin: "move run test button to
+                  extreme right"; v274 brought it from the middle of a bar along the bottom, "middle of nowhere"). */}
+              <span data-spot="run" className={`ml-1 flex rounded-md ${rv('actions')}`}>
+                <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
+                  Run tests
+                </TsrButton>
+              </span>
             </div>
           </div>
 

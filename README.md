@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Run tests at the right end of the tab strip (v291)
+
+Prompt: "move run test button to extreme right". Run tests is the last thing in the tab strip, after split and More, 8 from the strip's right edge (it was before split and More since v274). Every coding version. Checked headless, muted, Coding 3: 8 from the right, right of More, still 8 above and under. Help pages and Ivy's line ("at the end of the tabs") still hold.
+
 ## Tabs 40 high on the strip's foot (v290)
 
 Prompt: "the tab height to too much" (a picture of the tabs filling the 53 high strip). The tabs are 40 high and sit on the strip's bottom line, so the open one still joins the editor under it; the strip keeps 53 so Run tests keeps 8 above and under. The README | Whiteboard and README | Sheet tabs the same. Checked headless, muted, Coding 3: tab 40 high, 0 from the strip's foot, strip 53, Run tests 8 and 8. Not on the live link (that is v289).
