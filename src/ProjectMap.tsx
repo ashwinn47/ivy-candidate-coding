@@ -15,7 +15,7 @@ import type { MapGroup } from './task'
 // `folded` leaves only the grey line at the top (the whole task in one line); a click on that line folds the map
 // down to it or opens it again (`onFold`). Without `onFold` the line is not a control.
 export type MapMark = 'skipped' | 'na'
-// `badge` (v298): the candidate's avatar at the head of the Progress line.
+// `badge` (v298): the candidate's avatar at the head of the Progress line, in place of the word (v299).
 export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', badge, ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string; badge?: ReactNode } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
@@ -36,8 +36,9 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
       {/* The whole task in one line: a piece per group, filled as far as that group has got. The line is also the
           handle: a click folds the map down to it, another opens the map again. */}
       <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
-        {badge && <span data-map-badge className="h-5 w-5 shrink-0 overflow-hidden rounded-full">{badge}</span>}
-        <span className="font-medium">Progress</span>
+        {/* The candidate's avatar in place of the word (v299, Aswin: "replace progress text with candidate avatar");
+            the word when no avatar was chosen. The line's label still says Progress for screen readers. */}
+        {badge ? <span data-map-badge className="h-6 w-6 shrink-0 overflow-hidden rounded-full">{badge}</span> : <span className="font-medium">Progress</span>}
         <span className="flex min-w-0 flex-1 items-center gap-0.5" aria-hidden>
           {map.map((g) => {
             const part = g.items.filter((it) => done[it.id]).length / g.items.length

@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy celebrates out loud; the avatar in place of the word Progress (v299)
+
+Prompts (two in one version): "don't need this. let ivy celebrate verbally" (a picture of the toast "Task 1 done · Search is too strict"), and "replace progress text with candidate avatar". The toast and the chime of v298 are gone: Ivy celebrates in her voice. Her check-in for each task opens with it ("Nice work, task one is done!", "Task two done, great job!", "All three tasks pass. That is brilliant!") and so does her first line after Submit ("Well done, your work is in!"). The Delight menu's item 2 is "Ivy celebrates a task" and says the task one line. On the Progress line the candidate's avatar stands in place of the word Progress (24, round); with no avatar chosen the word stays. Checked headless, muted, Coding: no toast; item 2 puts "task one is done" in the chat; before an avatar the line reads Progress, after item 3 it shows the avatar and no word.
+
 ## Seven ways to a warm session, and a Delight menu to show each (v298)
 
 Prompt: "build 1 to 7 and give buttons in v toggle to see each working" (the seven ideas for making the assessment fun, engaging and delightful). In every coding version:

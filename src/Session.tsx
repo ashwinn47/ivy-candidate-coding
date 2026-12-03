@@ -14,7 +14,7 @@ import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
-import { DeviceSettings, chime, useMicLevel, useVoiced } from './Devices'
+import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
 import { Setup, type SetupControl } from './Setup'
 import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
@@ -67,7 +67,8 @@ const TEN_LEFT = `Ten minutes left, ${CANDIDATE.first}.`
 const FIVE_LEFT = 'Five minutes left. Submit when you are ready. When the time is up, your work is handed in as it stands.'
 // Said in place of the five minute line when the candidate only starts working with less than that left.
 const NEARLY_UP = 'The time is nearly up. When it is, your work is handed in as it stands.'
-const WRAP_OPEN = 'Thanks, your work is in. Four short questions, then we are done. First: summarise the changes you made and the problem they address.'
+// v299 (Aswin: "let ivy celebrate verbally"): Submit is celebrated in her voice, not with a toast.
+const WRAP_OPEN = '[excited] Well done, your work is in! Four short questions, then we are done. First: summarise the changes you made and the problem they address.'
 const WRAP_OPEN_TIMED = `That is time, ${CANDIDATE.first}. Your work is handed in as it stands. Four short questions, then we are done. First: summarise the changes you made and the problem they address.`
 // The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
 // candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
@@ -918,7 +919,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         add('event', r.error ? `Ran the tests · ${r.error}` : `Ran the tests · ${passed} of ${c.length} pass`, r.error || passed < c.length ? 'warn' : 'ok')
         track('Tests Run', { task: at + 1, passed, total: c.length, compiled: !r.error, tasks_done: TASKS.filter((_t, i) => taskPass(r, i)).length })
         // The first run in which a task passes.
-        TASKS.forEach((_t, i) => i <= at && taskPass(r, i) && !passedSeen.current.has(i) && (passedSeen.current.add(i), track('Task Passed', { task: i + 1, seconds_in_workspace: secondsSince(workT0.current) }), celebrateRef.current(`Task ${i + 1} done · ${TASKS[i].title}`)))
+        TASKS.forEach((_t, i) => i <= at && taskPass(r, i) && !passedSeen.current.has(i) && (passedSeen.current.add(i), track('Task Passed', { task: i + 1, seconds_in_workspace: secondsSince(workT0.current) })))
       }
       return r
     })()
@@ -994,9 +995,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     install: 'Dependencies are in. Now start the app: npm run dev, then look at the Preview tab.',
     dev: 'The app is up. Try searching for dune in lower case: nothing shows, and that is task one. Run the tests next and see what fails.',
     test: 'Some tests fail on purpose; they describe the tasks. Start with task one, the search, in src, App dot jsx.',
-    t1: 'Search works; task one passes. Next is task two: the star does nothing and the favorites count never changes.',
-    t2: 'Favorites work. Task three is a feature: add a Sort dropdown above the list.',
-    t3: 'All three tasks pass. If you have time, task four is in the README, and add a test of your own. Submit, at the top right, when you are ready.',
+    t1: '[excited] Nice work, task one is done! Search works now. Next is task two: the star does nothing and the favorites count never changes.',
+    t2: '[excited] Task two done, great job! Favorites work. Task three is a feature: add a Sort dropdown above the list.',
+    t3: '[excited] All three tasks pass. That is brilliant! If you have time, task four is in the README, and add a test of your own. Submit, at the top right, when you are ready.',
   }
   const spoken = useRef<Set<StepId>>(new Set())
   const checkin = useRef(0)
@@ -1031,16 +1032,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setIvy('quiet')
     })
   }
-  // 2: a quiet toast at the top and a soft chime (none when muted).
-  const [toast, setToast] = useState<{ n: number; text: string } | null>(null)
-  const celebrate = (text: string) => {
-    const n = Date.now()
-    setToast({ n, text })
-    if (!isMuted()) void chime('default').catch(() => {})
-    window.setTimeout(() => alive.current && setToast((t) => (t?.n === n ? null : t)), 3600)
-  }
-  const celebrateRef = useRef(celebrate)
-  celebrateRef.current = celebrate
+  // 2: milestones are celebrated in Ivy's voice (v299, Aswin: "don't need this. let ivy celebrate verbally"): her
+  // check-in for a task and her first line after Submit open with it. There is no toast and no chime.
   // 1: Ivy reacts to the work itself: when a test goes green that was red, she names it. Not when a whole task
   // passes on that run (her check-in for the task says it), and once per run.
   const greenBefore = useRef<Set<string>>(new Set())
@@ -1089,8 +1082,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [delightOpen, setDelightOpen] = useState(false)
   const DELIGHT: [string, () => void][] = [
     ['1 · Ivy reacts to your work', () => cheer(`Nice, "${last?.result.tests.find((t) => t.pass)?.name ?? 'search ignores case'}" just went green.`)],
-    ['2 · Celebrate a task', () => celebrate(`Task 1 done · ${TASKS[0].title}`)],
-    ['3 · Your avatar everywhere', () => (setChosen((c) => c ?? (AVATARS.find((a) => a.id !== 'photo')?.id ?? null)), celebrate('Your avatar is on Progress, your messages and the end screen'))],
+    ['2 · Ivy celebrates a task', () => cheer('[excited] Nice work, task one is done! Search works now.')],
+    ['3 · Your avatar everywhere', () => setChosen((c) => c ?? (AVATARS.find((a) => a.id !== 'photo')?.id ?? null))],
     ['4 · Ivy remembers your answers', () => cheer(callbackLine(icebreak.current.length ? icebreak.current : [ICEBREAKERS[0].demo]))],
     ['5 · A calm nudge', () => cheer(IDLE)],
     ['6 · A kind ending', () => (stopSpeaking(), setFed(true), setPhase('done'))],
@@ -1462,7 +1455,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     track('Work Submitted', { timed_out: timeUp, tests_passed: r && !r.error ? r.tests.filter((t) => t.pass).length : 0, tests_total: r?.tests.length ?? 0, tasks_done: r ? TASKS.filter((_t, i) => taskPass(r, i)).length : 0, seconds_in_workspace: secondsSince(workT0.current) })
     setConfirm(false)
     setSubmitted(true)
-    celebrate(timeUp ? 'Handed in' : 'Submitted. Well done!')
     add('event', timeUp ? 'Time is up · your work is handed in as it stands, and the code is read only now' : 'Submitted your work · the code is read only now', timeUp ? 'warn' : 'ok')
     setPhase('wrap')
   }
@@ -2526,16 +2518,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-interactive-primary)" stroke="var(--tsr-bg-surface)" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
           <span className="absolute left-4 top-5 whitespace-nowrap rounded bg-[var(--tsr-interactive-primary)] px-1.5 t-p4 font-medium text-[var(--tsr-text-on-primary)]">{CANDIDATE.first}</span>
-        </div>
-      )}
-
-      {/* 2 (v298): the toast of a milestone, at the top, for a few seconds. */}
-      {toast && (
-        <div key={toast.n} data-toast role="status" aria-live="polite" className="intro-in pointer-events-none fixed left-1/2 top-4 z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] px-4 py-2 shadow-lg">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]">
-            <Fa name="o-check" size={14} />
-          </span>
-          <span className="t-l1 text-[var(--tsr-text-primary)]">{toast.text}</span>
         </div>
       )}
 
