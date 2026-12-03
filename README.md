@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: no hide button by the time (v283)
+
+Prompt: "remove hide button from near the timer". The eye that hid the time is gone from Coding 3's column; the row is the clock, the time and Submit. (The Hide Timer switch of the other versions' top bar is unchanged.) Checked headless, muted: the row reads the time and Submit, one button.
+
 ## The status line stays on one line (v282)
 
 Prompt: "this is not looking good when i click on run test" (a picture of the editor's status line wrapped onto two lines in Coding 3, with the bell of an off-path notice in it). The line never wraps now: the left part (Read-only, the file, the line and column) shrinks and is cut off, the right part (bell, autosave, problems, branch, wrap) keeps its size, and what matters least goes first as the editor narrows, by the editor's own width (a container query, so Coding 3's narrower card counts): indent and language under 1000, /workspace under 860, the commit count under 720. Checked headless, muted, Coding 3 after Run tests at 1440 and 1280 wide: one line, 32 high, at both.
