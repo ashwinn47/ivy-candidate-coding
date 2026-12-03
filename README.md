@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the input's buttons 8 from the sides (v287)
+
+Prompt: "reduce padding on left n right to 8px" (a picture of the history clock and Send at the foot of Coding 3's chat). The row of buttons in the chat input sits 8 from the left and right edges (was 16); the text field above keeps its 16. Only Coding 3 (`tight` on ChatInput, through VoicePanel). Checked headless, muted: the clock 8 from the left edge, Send 8 from the right.
+
 ## Coding 3: the history clock at the left of the input (v286)
 
 Prompt: "move chat history to extreme left of send button in chat input". The clock is at the left end of the chat input's row, across from Send (it was right of Send in v284; `ChatInput` and `VoicePanel` take `before` in place of `after`). Checked headless, muted: the clock 16 from the row's left edge, left of Send, still opening the history.

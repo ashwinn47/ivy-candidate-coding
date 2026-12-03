@@ -11,7 +11,7 @@ import { TwoLines } from './alt/TwoLines'
 // `history`: the live thread, shown in place of the orb and the caption while the header's clock is pressed (v246).
 // `status`: whose turn it is in words, under the orb (v248).
 // `before`: at the left end of the input's row, across from Send (Coding 3 puts the history clock there, v286).
-export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status, before }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode; before?: ReactNode }) {
+export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status, before, tight }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode; before?: ReactNode; tight?: boolean }) {
   return (
     <>
       {history ?? (
@@ -24,7 +24,7 @@ export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting,
       </div>
       )}
       <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-        <ChatInput orb={false} onSend={onSend} placeholder={placeholder} waiting={waiting} speaking={speaking} hearing={hearing} before={before} />
+        <ChatInput orb={false} onSend={onSend} placeholder={placeholder} waiting={waiting} speaking={speaking} hearing={hearing} before={before} tight={tight} />
       </div>
     </>
   )

@@ -2236,6 +2236,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   hearing={hearing}
                   status={<TurnStatus turn={turnNow} />}
                   before={side ? historyButton : undefined}
+                  tight={side}
                 />
               ) : (
                 <>
