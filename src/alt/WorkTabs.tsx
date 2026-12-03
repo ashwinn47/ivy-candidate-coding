@@ -10,7 +10,7 @@ import { Markdown, OpenFile } from '../Markdown'
 export type WorkTab = { id: string; label: string; icon?: FaName; tag?: string }
 export function WorkTabs({ tabs, active, onPick }: { tabs: WorkTab[]; active: string; onPick: (id: string) => void }) {
   return (
-    <div data-work-tabs role="tablist" className="flex h-[53px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
+    <div data-work-tabs role="tablist" className="flex h-[53px] shrink-0 items-end border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
       {tabs.map((t) => {
         const on = t.id === active
         return (
@@ -21,7 +21,7 @@ export function WorkTabs({ tabs, active, onPick }: { tabs: WorkTab[]; active: st
             aria-selected={on}
             data-act={'tab:' + t.id}
             onClick={() => onPick(t.id)}
-            className={`relative flex shrink-0 items-center gap-1.5 border-r border-[var(--tsr-border-subtle)] px-3 t-p2 transition-colors duration-150 ${on ? 'bg-[var(--tsr-bg-elevated)] font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)] hover:text-[var(--tsr-text-primary)]'}`}
+            className={`relative flex h-10 shrink-0 items-center gap-1.5 border-r border-[var(--tsr-border-subtle)] px-3 t-p2 transition-colors duration-150 ${on ? 'bg-[var(--tsr-bg-elevated)] font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)] hover:text-[var(--tsr-text-primary)]'}`}
           >
             {/* The open tab is a filled box with a bar along its top (v276, as the workspace's tabs). */}
             {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}

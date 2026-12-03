@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Tabs 40 high on the strip's foot (v290)
+
+Prompt: "the tab height to too much" (a picture of the tabs filling the 53 high strip). The tabs are 40 high and sit on the strip's bottom line, so the open one still joins the editor under it; the strip keeps 53 so Run tests keeps 8 above and under. The README | Whiteboard and README | Sheet tabs the same. Checked headless, muted, Coding 3: tab 40 high, 0 from the strip's foot, strip 53, Run tests 8 and 8. Not on the live link (that is v289).
+
+## ivy-candidate-latest republished at v289 (Dec 3 2026)
+
+Prompt: "push to vercel link". https://ivy-candidate-latest.vercel.app now shows v289 (was v288). Checked live, muted: page 200, voice and Tavus ready; Coding 3 Progress under the chat card, not in the left column, still there folded. Storybook still v272.
+
 ## Coding 3: Progress under the chat (v289)
 
 Prompt: "move the progress to below chat component". In Coding 3 the right column is two cards: the chat on top, Progress under it (up to 45% of the height), there whether the left column is open or folded. The left column's files pane no longer carries Progress, so the file tree has the column's height. Ivy's lines that say where the map is now say "under the chat" in Coding 3 (the walkthrough's map line, and her answers to "where is progress" and "what next"). Checked headless, muted: Progress in the right column under the chat card, not in the left; still there folded.
