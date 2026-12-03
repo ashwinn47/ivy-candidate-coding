@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The status line stays on one line (v282)
+
+Prompt: "this is not looking good when i click on run test" (a picture of the editor's status line wrapped onto two lines in Coding 3, with the bell of an off-path notice in it). The line never wraps now: the left part (Read-only, the file, the line and column) shrinks and is cut off, the right part (bell, autosave, problems, branch, wrap) keeps its size, and what matters least goes first as the editor narrows, by the editor's own width (a container query, so Coding 3's narrower card counts): indent and language under 1000, /workspace under 860, the commit count under 720. Checked headless, muted, Coding 3 after Run tests at 1440 and 1280 wide: one line, 32 high, at both.
+
 ## Coding 3: the camera square when folded, wide when open (v281)
 
 Prompt: "make my video feed square when collapsed and rectangle when expanded". In the folded strip the candidate's picture is a 32 square with rounded corners (it was a circle); in the open column's camera row it is 48 by 28 (it was a 28 circle). Checked headless, muted: 32x32 folded, 48x28 open.

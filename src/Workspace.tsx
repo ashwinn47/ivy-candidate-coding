@@ -1277,7 +1277,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
           <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
         )}
         {/* Editor group */}
-        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="@container flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
 
           {/* Tab strip */}
           <div className={`flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
@@ -1359,8 +1359,11 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             )}
           </div>
 
-          {/* Status row, 32 high. */}
-          <div className={`flex h-8 shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+          {/* Status row, 32 high, always one line (v282, Aswin on the row wrapping in Coding 3's narrower card: "this is not
+              looking good"). The left part shrinks and is cut off; the right part keeps its size. What matters least goes
+              first as the editor narrows: the indent and language, then the folder, then the commit count. */}
+          <div data-status-row className={`flex h-8 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+            <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             {isTerminal(active) ? (
               <span className="mono t-p3">bash · {PROMPT.path}</span>
             ) : kindOf(active) === PREVIEW ? (
@@ -1376,12 +1379,13 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <span>{base(activeFile.name)}</span>
                 <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />
                 <span className="tabular">Ln {pos.line}, Col {pos.col}</span>
-                <span className="hidden min-[1300px]:inline">· Spaces: 2 · {activeFile.name.endsWith('.jsx') ? 'JavaScript JSX' : { javascript: 'JavaScript', markdown: 'Markdown', json: 'JSON', css: 'CSS', html: 'HTML', plaintext: 'Plain text' }[activeFile.language]}</span>
+                <span className="hidden @min-[1000px]:inline">· Spaces: 2 · {activeFile.name.endsWith('.jsx') ? 'JavaScript JSX' : { javascript: 'JavaScript', markdown: 'Markdown', json: 'JSON', css: 'CSS', html: 'HTML', plaintext: 'Plain text' }[activeFile.language]}</span>
               </>
             ) : (
               <span>{label(active, files)}</span>
             )}
-            <span className="ml-auto flex items-center gap-3">
+            </span>
+            <span className="ml-auto flex shrink-0 items-center gap-3">
               {/* A notice that was closed while its step is still missing waits here, as in an editor's status bar. */}
               {guardBell}
               <span className={flash ? 'text-[var(--tsr-success-strong)]' : ''}>{flash ? 'Saved' : savedAt ? `Autosaved ${ago(savedAt)}` : 'Autosave on'}</span>
@@ -1389,11 +1393,11 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <Fa name="o-x-circle" size={12} /> {problems.length}
               </button>
               {/* Where the work is and its branch (v274: from the bar along the bottom, now gone). */}
-              <span className={`mono hidden items-center gap-1 min-[1200px]:flex ${rv('actions')}`}>
+              <span className={`mono hidden items-center gap-1 @min-[860px]:flex ${rv('actions')}`}>
                 <Fa name="o-folder" size={12} /> {PROMPT.path}
               </span>
               <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} title="Changes" className={`mono flex items-center gap-1 hover:text-[var(--tsr-text-primary)] ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''} ${rv('actions')}`}>
-                <Fa name="o-source-control" size={12} /> {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}
+                <Fa name="o-source-control" size={12} /> {PROMPT.branch}<span className="hidden @min-[720px]:inline"> · {commits.length} commit{commits.length === 1 ? '' : 's'}</span>{changes.length ? ` · ${changes.length} changed` : ''}
               </button>
               <button type="button" onClick={() => setWrap((v) => !v)} title={wrap ? 'Word wrap on' : 'Word wrap off'} className={`flex h-6 w-6 items-center justify-center rounded ${wrap ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-bars-3-bottom-left" size={13} /></button>
             </span>
