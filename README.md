@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No bars beside Ivy's status (v275)
+
+Prompt: "no need for this for ivy" (a screenshot of the four blue bars). The audio signal bars of v273 are removed from the turn status everywhere; it is words only again (Ivy is speaking, Waiting for your answer, Listening to you), without the dot it had before v273. The orb or avatar beside it, moving with the voice, stays the audio signal. Checked headless, muted, on the opening call: no bars, the status reads Waiting for your answer, Listening to you, Ivy is speaking.
+
 ## Submit in Leave's place, Run tests at the end of the tabs, no bottom bar (v274)
 
 Prompt: "Replace leave with submit and do 6 and 7" (Mani's 3 Dec review, UX-1347). Leave is gone: Submit takes its place at the right of the top bar, once the assessment has started (Mani: "there's no need to have a leave button ... submit is when they leave"). It is the one way out, so it no longer stops when the tests have not run: it runs them (when there is no run, or the code changed) and its dialog lists the tasks still open, with Keep working as the main action and Submit anyway beside it. The Leave dialog is removed. Run tests moved from the middle of the bar along the bottom to the right end of the editor's tab strip, as an editor's run button. /workspace and the branch with its commits moved into the editor's status line (the branch replaces the Changes count there and opens Changes), and the bar along the bottom is removed. Ivy's lines, the help pages (Run the tests, Submit your work), the progress hint and the help diagram (now a top bar with Submit, Run tests on the tabs, the branch in the status line) say where things are now; asking Ivy how to leave points at Submit.
