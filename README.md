@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the history clock at the left of the input (v286)
+
+Prompt: "move chat history to extreme left of send button in chat input". The clock is at the left end of the chat input's row, across from Send (it was right of Send in v284; `ChatInput` and `VoicePanel` take `before` in place of `after`). Checked headless, muted: the clock 16 from the row's left edge, left of Send, still opening the history.
+
 ## Headers 53 high: 8 round Run tests and Submit (v285)
 
 Prompt: "increase the height of these headers in a way that it adds 8px padding to the run test and submit button" (a picture of Coding 3's three headers: the column's, the tab strip, the chat's). The workspace's tab strip, the files pane's header and the chat's header (`WORKSPACE_STRIP`) are 53 high (were 45): a 36 button with 8 above and under, and the hairline. The whiteboard's and spreadsheet's strips and their README tabs follow, so every version stays aligned. In Coding 3 the column's header is 53 too, 1 lower for the cards' border, so the three line up. Checked headless, muted, Coding 3 at 1440: tab strip, chat header and column header all 53 high and at y 9; Run tests and Submit 8 from top and bottom.

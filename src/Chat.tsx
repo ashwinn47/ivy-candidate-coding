@@ -121,8 +121,9 @@ function SendGlyph() {
 export const CHAT_MAX = 500
 // `orb` false: no orb on the left (Coding 2's panel has its own); `autoFocus`: the cursor in the box at once;
 // `onLeaveEmpty`: the box was left (or Escape pressed) with nothing in it (v240).
-// `after`: something at the right end of the row, after Send (Coding 3's chat history, v284).
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty, after }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void; after?: ReactNode }) {
+// `before`: something at the left end of the row, across from Send (Coding 3's chat history, v286; it was after
+// Send, `after`, in v284).
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty, before, after }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void; before?: ReactNode; after?: ReactNode }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -172,6 +173,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
             listens; Send on the right as before, on once something is typed. The row sits 8 from the foot, so it
             is level with Submit in the workspace's bar beside it (52 high, its button in the middle). */}
         <span className="flex min-w-0 flex-1 items-center gap-3">
+          {before}
           {orb && (
             <span data-chat-orb={speaking || waiting ? 'ivy' : hearing ? 'you' : 'ivy'} className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center">
               <IvyOrb turn={speaking || waiting || !hearing ? 'ivy' : 'you'} speaking={speaking} size={ORB_MARK} />

@@ -1983,8 +1983,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
-  // Coding 2's chat history, the clock: in its chat's header, or (Coding 3, v284) at the right end of the input, after
-  // Send.
+  // Coding 2's chat history, the clock: in its chat's header, or (Coding 3) in the chat's input, at the left end of
+  // its row across from Send (v286; it was right of Send in v284).
   const historyButton = (
     <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
       <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
@@ -2235,7 +2235,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   waiting={replying}
                   hearing={hearing}
                   status={<TurnStatus turn={turnNow} />}
-                  after={side ? historyButton : undefined}
+                  before={side ? historyButton : undefined}
                 />
               ) : (
                 <>
