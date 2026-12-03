@@ -10,7 +10,7 @@ import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
 import { IvyOrb, ORB_TWO_LINES } from './alt/IvyOrb'
-import { TimeLeft } from './TimeLeft'
+import { TimeLeft, hhmmss } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
@@ -84,9 +84,11 @@ const BRIEF: { sections: string[]; say: string; group?: string }[] = [
 const BRIEF_OPEN = 'This is your workspace. The README is open in the editor. It is the brief, and we will go through it together.'
 const BRIEF_MAP = 'That part is on your map now, under the files. The map fills as we read, and ticks off as you work.'
 // Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
-// Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line.
+// Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line. Coding 3 has the same chat (v279,
+// Aswin: "make the chat section as it is coding 2 with avatar").
+const VOICE_CHAT = KIND === 'coding2' || KIND === 'coding3'
 const CHAT_INTRO =
-  KIND === 'coding2'
+  VOICE_CHAT
     ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
     : 'From here we talk in the chat, on the right. Everything said so far is there, and I check in after each step.'
 // Two ways through the walkthrough, to compare: the chat opens when Ivy introduces it, after the brief; or her
@@ -423,6 +425,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // right. Nothing in it collapses. `filesHost` is where the workspace draws its files pane.
   const side = KIND === 'coding3'
   const [filesHost, setFilesHost] = useState<HTMLElement | null>(null)
+  // v279 (Aswin: "make the left side pane collapsible"): the column folds to a strip of icons and opens again.
+  const [sideOpen, setSideOpen] = useState(true)
+  // v279 (Aswin: "add theme toggle right of settings button"): light or dark, for the whole page.
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const setTheme = (d: boolean) => (document.documentElement.classList.toggle('dark', d), setDark(d), track('Theme Changed', { dark: d }))
   const [paused, setPausedState] = useState(isPaused())
   const pause = (v: boolean) => (setPaused(v), setPausedState(v))
   const skip = useRef<null | 'greet' | 'intro' | 'tour'>(null)
@@ -1868,6 +1875,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             <Fa name="o-arrows-right-left" size={16} />
           </button>
           <span className="glass-rule" />
+          {/* v279 (Aswin: "add a button in the toggle to skip to the editor"): straight to the workspace after the
+              walkthrough, at its first step (Install), with the set-up and the tour behind. */}
+          <button type="button" data-act="skip-to-editor" onClick={() => onBack?.(FLOW.indexOf('Install'), startedAt.current)} disabled={phase === 'coding' && started} title="Skip to the editor" aria-label="Skip to the editor" className="glass-btn">
+            <Fa name="o-code-bracket" size={16} />
+          </button>
           <button type="button" onClick={back} disabled={!canBack} title={!canBack ? 'First step' : inSetup ? `Previous: ${setupStep.prev} (p)` : backTo === at ? `Start ${FLOW[at]} again (p)` : `Previous: ${FLOW[backTo]} (p)`} aria-label="Previous step" className="glass-btn">
             <Fa name="o-arrow-right" size={16} className="-scale-x-100" />
           </button>
@@ -1971,27 +1983,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
-  // Coding 3's column (v277), top to bottom: who the assessment is from; Ivy, whose turn it is, and her sound; the
-  // time and Submit side by side (Mani on 3 Dec: Submit "right next to Ivy ... timer"); Files with Progress under
+  // Coding 3's column (v277), top to bottom: who the assessment is from; the time and Submit side by side (Ivy left
+  // the column in v279: she is in the chat on the right, as in Coding 2) (Mani on 3 Dec: Submit "right next to Ivy ... timer"); Files with Progress under
   // it (the workspace's own pane, drawn here); help and the candidate's camera at the foot, as in the Secure
   // Browser's column.
-  const sideTurn: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const sideColumn = (
-    <aside data-side-column className="flex w-[300px] shrink-0 flex-col gap-1 p-2 max-[1200px]:w-[272px]">
+    <aside data-side-column="open" className="flex w-[300px] shrink-0 flex-col gap-1 p-2 max-[1200px]:w-[272px]">
       <div className="flex h-11 shrink-0 items-center gap-2 px-1">
         <CompanyMark size={28} />
         <span className="flex min-w-0 flex-col">
           <span className="t-l1 truncate text-[var(--tsr-text-primary)]">{COMPANY}</span>
           <span className="t-p3 truncate text-[var(--tsr-text-tertiary)]">{META.title}</span>
         </span>
-      </div>
-      <div data-side-ivy className="flex shrink-0 items-center gap-2.5 rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2">
-        <IvyOrb turn={(saying && !paused) || replying || owed ? 'ivy' : 'you'} speaking={!!saying && !paused} size={36} />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="t-l1 text-[var(--tsr-text-primary)]">Ivy</span>
-          <TurnStatus turn={sideTurn ?? 'you'} />
+        <span data-act="side-toggle" className="ml-auto flex">
+          <TsrIconButton icon="o-sidebar" title="Collapse the panel" onClick={() => (track('Side Panel Collapsed'), setSideOpen(false))} />
         </span>
-        <TsrIconButton icon={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} selected={muted} onClick={() => (setMuted(!muted), setMutedState(!muted))} />
       </div>
       <div data-side-go className="flex h-12 shrink-0 items-center justify-between gap-2 pl-2">
         {started ? <TimeLeft used={elapsed} total={sessionSeconds} compact /> : <span className="t-p3 text-[var(--tsr-text-subtle)]">Time starts after the tour</span>}
@@ -2013,7 +2019,14 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             recording={started}
             notice={callNotice}
             label={<span className="t-p2 ml-1 mr-auto truncate text-[var(--tsr-text-body)]">{camOn ? 'Your camera is on' : 'Your camera is off'}</span>}
-            controls={barControls}
+            controls={
+              <>
+                {barControls}
+                <span data-act="theme" className="flex">
+                  <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
+                </span>
+              </>
+            }
             thumb={
               <VideoTile on={!!selfView} avatar={<Fa name="o-video-camera-slash" size={14} className="text-[var(--tsr-text-body)]" />} data-spot="self" className="h-7 w-7 rounded-full!">
                 <SelfVideo stream={selfView} />
@@ -2027,6 +2040,27 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           />
         </div>
       </div>
+    </aside>
+  )
+  // Folded (v279): a strip of icons, as the Secure Browser's collapsed column. The toggle opens it again; the time
+  // and Submit stay; Files opens the column; help and the camera keep their place at the foot.
+  const sideStrip = (
+    <aside data-side-column="collapsed" className="flex w-11 shrink-0 flex-col items-center gap-2 py-2">
+      <span data-act="side-toggle" className="flex">
+        <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
+      </span>
+      <CompanyMark size={24} />
+      {started && <span data-timer-time className="t-p4 tabular text-[var(--tsr-text-body)]">{hhmmss(Math.min(elapsed, sessionSeconds)).slice(3)}</span>}
+      {started && (
+        <span data-spot="submit" className="flex">
+          <TsrIconButton icon="o-check" title={submitted ? 'Submitted' : 'Submit'} disabled={submitted || !!running} onClick={askSubmit} />
+        </span>
+      )}
+      <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
+      <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
+      <span className="flex-1" />
+      <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />
+      <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
     </aside>
   )
   // The thread: Coding's chat, and Coding 2's history when its clock is pressed (v246), one and the same.
@@ -2080,7 +2114,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   return (
     <div className="flex h-full flex-col">
     <div className={`flex min-h-0 flex-1 text-[var(--tsr-text-primary)] ${side && phase !== 'hello' ? 'shell-bg' : 'bg-[var(--tsr-bg-surface)]'}`}>
-      {side && phase !== 'hello' && sideColumn}
+      {side && phase !== 'hello' && (sideOpen ? sideColumn : sideStrip)}
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
@@ -2118,7 +2152,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             running={!!running}
             locked={locked}
             canRun={canRun}
-            showFiles={side || !narrow}
+            showFiles={side ? sideOpen : !narrow}
             filesHost={side ? filesHost : undefined}
             installed={installed}
             devRunning={devRunning}
@@ -2142,17 +2176,17 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               column is also there, without the chat, while the candidate keeps their picture in the corner:
               the picture is a tile at its foot, and the workspace gives it the room, so it covers nothing. */}
           {(chatUp || pinned) && phase !== 'hello' && (
-            <aside data-chat={chatUp ? 'in' : 'out'} data-shell-chat={side ? '' : undefined} className={side ? `flex w-[320px] shrink-0 flex-col max-[1200px]:w-[280px] ${chatUp ? 'chat-pane-in' : ''}` : `flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
+            <aside data-chat={chatUp ? 'in' : 'out'} data-shell-chat={side ? '' : undefined} className={side ? `m-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1200px]:w-[280px] ${chatUp ? 'chat-pane-in' : ''}` : `flex w-[328px] shrink-0 flex-col border-l max-[1000px]:w-[300px] ${chatUp ? 'chat-pane-in border-[var(--tsr-border-subtle)]' : 'border-transparent'}`}>
               {chatUp ? (
                 <>
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
               <ChatHeader
-                title={side ? 'Chat with Ivy' : 'Ivy'}
+                title="Ivy"
                 height={WORKSPACE_STRIP}
                 className={fr('call')}
                 actions={
-                  KIND === 'coding2' && (
+                  VOICE_CHAT && (
                     <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
                       <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
                     </span>
@@ -2165,7 +2199,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {!filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
               {/* Coding 2 (v240): the conversation version's voice panel in place of the thread and the composer. */}
-              {KIND === 'coding2' ? (
+              {VOICE_CHAT ? (
                 <VoicePanel
                   history={historyOpen ? threadEl : undefined}
                   // Orange while she speaks or is about to answer; blue the moment she is done, as the candidate's

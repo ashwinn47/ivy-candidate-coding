@@ -232,8 +232,7 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
   }
 }
 
-/* Coding 3 (v277): the Secure Browser's shell. Grey behind the work's card and under the columns; in dark a shade
-   below the card's surface. The chat column sits on that grey, so its own surfaces are clear. */
+/* Coding 3 (v277): the Secure Browser's shell. Grey behind the work's card, the chat's card and under the column;
+   in dark a shade below the cards' surface. */
 .shell-bg { background: #f4f4f5; }
 :root.dark .shell-bg, [data-theme='dark'] .shell-bg { background: #0e0e10; }
-[data-shell-chat] [data-thread], [data-shell-chat] [data-chat-foot], [data-shell-chat] [data-chat-header] { background: transparent; }

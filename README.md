@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: Coding 2's chat, a folding column, a theme switch; Skip to the editor (v279)
+
+Four prompts in one version, given while the first was being built: "remove ivy from left side and make the chat section as it is conding 2 with avatar", "add a button in the toggle to skip to the editor", "add theme toggle right of settings button and make the left side pane collapsible".
+- Ivy's card is gone from Coding 3's left column; the column starts with the company, then the time and Submit.
+- The chat on the right is Coding 2's (`VOICE_CHAT` = coding2 or coding3): Ivy (orb or, in the avatar version, her video) with her line, the history behind the clock, the input at the foot. It is a white card with rounded corners on the grey, as the work is.
+- The presenter's strip (v) has a Skip to the editor button (code brackets) before Previous: the session opens again at Install, the first step after the walkthrough, with the set-up and the tour behind. It works in every coding version.
+- A theme switch (moon, sun) right of Settings in the camera row: light or dark for the whole page.
+- The left column folds (this reverses "not collapsible" of v277): the sidebar button at the right of its header folds it to a 44 wide strip with the company mark, the time, Submit, Files (opens it again), help and the theme switch; the same button opens it. Folded, Progress shows at the top of the chat, as it does when the files pane is closed in Coding.
+Checked headless, muted, orb and avatar: from the setup, v then Skip to the editor lands in the workspace at Install with no set-up; no Ivy card; chat titled Ivy with the history button; camera row buttons Settings then Dark theme, which turns the page dark; folding gives a 44 wide strip, Progress in the chat, the files pane gone; opening brings the files pane back.
+
 ## Coding 3: camera row with Settings only, at its right end (v278)
 
 Prompt: "remove the camera control and move setting button to the right" (a picture of the camera row at the foot of Coding 3's column). The row is the picture, "Your camera is on", and Settings at the right end; the camera button is gone from it. SelfView takes a `className` so the row spans the column. Checked headless, muted: one button, Settings, 12 from the column's edge. Not on the live link (that is v277).
