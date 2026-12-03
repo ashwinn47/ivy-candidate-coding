@@ -35,6 +35,11 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 /* A group arriving on the project map from the README, and the card that carries it across. */
 @keyframes map-land { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .map-land { animation: map-land 300ms ease-out both; }
+/* The avatar walking the Progress line (v302): it slides to where the work is, and hops when a group is passed. */
+.map-walk { transition: left 300ms ease-in-out; }
+@keyframes map-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } 70% { transform: translateY(1px); } }
+.map-hop { animation: map-hop 300ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .map-walk { transition: none; } .map-hop { animation: none; } }
 .map-fly { transition: transform 300ms ease-in-out, width 300ms ease-in-out, opacity 150ms ease-out; }
 @keyframes layout-in { from { opacity: 0; } to { opacity: 1; } }
 .layout-in { animation: layout-in 300ms ease-out both; }

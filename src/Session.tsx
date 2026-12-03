@@ -26,7 +26,7 @@ import { endTavus } from './tavus'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, trackFrom } from './Intro'
-import { AVATARS, AvatarArt, avatarFrom, type AvatarId, type AvatarOption } from './YouAvatars'
+import { AVATARS, AvatarArt, PICKED_LINES, avatarFrom, pickedLine, type AvatarId, type AvatarOption } from './YouAvatars'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
 import { usePasteGuard } from './pasteGuard'
@@ -54,7 +54,6 @@ const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
 const PICK_AGAIN = 'I did not catch which one. Say a name, like Theo, or pick one on the right.'
-const PIC_DONE = '[laughs softly] There you are! That is you for today.'
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
@@ -143,7 +142,7 @@ const LINES = [
   AI_NOTE,
   PICK_ASK,
   PICK_AGAIN,
-  PIC_DONE,
+  ...PICKED_LINES,
   TRACK_FULL,
   TRACK_FOCUS,
   ...ICEBREAKERS.map((q) => q.ask),
@@ -1131,7 +1130,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         await wait(400)
         setChoices(null)
         setIntro('you')
-        await say(pick.id === 'photo' ? PIC_DONE : `[laughs softly] ${pick.name} it is! That is you for today.`)
+        await say(pickedLine(pick.id))
       }
       skipped()
       if (start <= 2 && on) {

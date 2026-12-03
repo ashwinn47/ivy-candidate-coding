@@ -11,17 +11,25 @@ import type { ReactNode } from 'react'
 export type FigureId = 'theo' | 'zuri' | 'lila' | 'nori' | 'blaze' | 'luna' | 'daisy' | 'finn' | 'kai'
 export type AvatarId = 'photo' | 'fox' | 'panda' | 'owl' | 'cat' | 'robot' | 'astronaut' | FigureId
 export type AvatarOption = { id: AvatarId; name: string; words: RegExp }
-const FIGURES: { id: FigureId; name: string }[] = [
-  { id: 'theo', name: 'Theo' },
-  { id: 'zuri', name: 'Zuri' },
-  { id: 'lila', name: 'Lila' },
-  { id: 'nori', name: 'Nori' },
-  { id: 'blaze', name: 'Blaze' },
-  { id: 'luna', name: 'Luna' },
-  { id: 'daisy', name: 'Daisy' },
-  { id: 'finn', name: 'Finn' },
-  { id: 'kai', name: 'Kai' },
+// `said` (v302, Aswin: "build 2", Ivy reacts to the pick in one line): what Ivy says to the choice, about the
+// figure's look, so the pick feels heard.
+const FIGURES: { id: FigureId; name: string; said: string }[] = [
+  { id: 'theo', name: 'Theo', said: 'Those glasses mean business.' },
+  { id: 'zuri', name: 'Zuri', said: 'Headphones on, focus mode.' },
+  { id: 'lila', name: 'Lila', said: 'Love the beret.' },
+  { id: 'nori', name: 'Nori', said: 'Fresh and ready to go.' },
+  { id: 'blaze', name: 'Blaze', said: 'Star glasses, bold choice.' },
+  { id: 'luna', name: 'Luna', said: 'Calm and steady. I like it.' },
+  { id: 'daisy', name: 'Daisy', said: 'That flower crown is a lovely touch.' },
+  { id: 'finn', name: 'Finn', said: "Goggles on, let's build." },
+  { id: 'kai', name: 'Kai', said: 'Cool and collected.' },
 ]
+// Ivy's line when the candidate has chosen: the name, then her word on it.
+export const pickedLine = (id: AvatarId) => {
+  const f = FIGURES.find((x) => x.id === id)
+  return f ? `[laughs softly] ${f.name} it is! ${f.said}` : '[laughs softly] There you are! That is you for today.'
+}
+export const PICKED_LINES = FIGURES.map((f) => pickedLine(f.id))
 const isFigure = (id: AvatarId): id is FigureId => FIGURES.some((f) => f.id === id)
 // v301 (Aswin: "you drawn not required"): only the nine; the candidate's own picture, drawn, is no longer offered.
 export const AVATARS: AvatarOption[] = FIGURES.map((f) => ({ id: f.id, name: f.name, words: new RegExp(`\\b${f.id}\\b`) }))

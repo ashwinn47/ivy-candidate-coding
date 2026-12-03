@@ -30,6 +30,11 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
   const [picked, setPicked] = useState<Record<string, boolean>>({})
   useEffect(() => setPicked({}), [current?.id])
   const isOpen = (g: MapGroup) => picked[g.id] ?? (fresh ? g.id === fresh : g.id === current?.id || g.id === wantedGroup?.id)
+  // Where the avatar stands on the line (v302, Aswin: "build 4", the avatar walks the task track): on the piece of
+  // the group in hand, as far into it as that group has got; at the end when all is settled. It moves on as work
+  // is done, and hops when a whole group is passed.
+  const at = map.length ? (current ? map.indexOf(current) + current.items.filter((it) => settled(it.id)).length / current.items.length : map.length) / map.length : 0
+  const passed = current ? map.indexOf(current) : map.length
 
   return (
     <div data-map {...(folded ? { 'data-folded': '' } : {})} className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
@@ -38,8 +43,8 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
       <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
         {/* The candidate's avatar in place of the word (v299, Aswin: "replace progress text with candidate avatar");
             the word when no avatar was chosen. The line's label still says Progress for screen readers. */}
-        {badge ? <span data-map-badge className="h-6 w-6 shrink-0 overflow-hidden rounded-full">{badge}</span> : <span className="font-medium">Progress</span>}
-        <span className="flex min-w-0 flex-1 items-center gap-0.5" aria-hidden>
+        {!badge && <span className="font-medium">Progress</span>}
+        <span className={`relative flex min-w-0 flex-1 items-center gap-0.5 ${badge ? 'mx-3' : ''}`} aria-hidden>
           {map.map((g) => {
             const part = g.items.filter((it) => done[it.id]).length / g.items.length
             return (
@@ -48,6 +53,12 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
               </span>
             )
           })}
+          {/* The avatar on the line (v302), in place of the word at its head (v299): it stands where the work is. */}
+          {badge && (
+            <span data-map-badge data-at={Math.round(at * 100)} className="map-walk absolute top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2" style={{ left: `${at * 100}%` }}>
+              <span key={passed} className={`block h-6 w-6 overflow-hidden rounded-full ring-2 ring-[var(--tsr-bg-elevated)] ${passed > 0 ? 'map-hop' : ''}`}>{badge}</span>
+            </span>
+          )}
         </span>
       </Bar>
       {!folded && (
