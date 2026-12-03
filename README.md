@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: Ivy bigger in the chat (v292)
+
+Prompt: "make ivy a little more bigger" (a picture of her Tavus face in Coding 3's chat). In Coding 3's chat Ivy is 140 (was 100), orb or avatar; `VoicePanel` takes `orbSize`. Coding 2 keeps 100. Checked headless, muted: the orb at 140 in the chat card.
+
 ## Run tests at the right end of the tab strip (v291)
 
 Prompt: "move run test button to extreme right". Run tests is the last thing in the tab strip, after split and More, 8 from the strip's right edge (it was before split and More since v274). Every coding version. Checked headless, muted, Coding 3: 8 from the right, right of More, still 8 above and under. Help pages and Ivy's line ("at the end of the tabs") still hold.

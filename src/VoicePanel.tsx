@@ -11,12 +11,13 @@ import { TwoLines } from './alt/TwoLines'
 // `history`: the live thread, shown in place of the orb and the caption while the header's clock is pressed (v246).
 // `status`: whose turn it is in words, under the orb (v248).
 // `before`: at the left end of the input's row, across from Send (Coding 3 puts the history clock there, v286).
-export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status, before, tight }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode; before?: ReactNode; tight?: boolean }) {
+// `orbSize`: Ivy's size, 100 by default; Coding 3 has her at 140 (v292, Aswin: "make ivy a little more bigger").
+export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status, before, tight, orbSize = ORB_SMALL }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode; before?: ReactNode; tight?: boolean; orbSize?: number }) {
   return (
     <>
       {history ?? (
       <div data-thread data-spot="chat" data-voice-panel={turn} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)] px-6 text-center">
-        <IvyOrb turn={turn} speaking={speaking} size={ORB_SMALL} pulse />
+        <IvyOrb turn={turn} speaking={speaking} size={orbSize} pulse />
         {status}
         <TwoLines data-voice-line lh={30} className="t-n3 w-full text-[var(--tsr-text-tertiary)]">
           {line}

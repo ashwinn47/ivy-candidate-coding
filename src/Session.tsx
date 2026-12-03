@@ -2247,6 +2247,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   status={<TurnStatus turn={turnNow} />}
                   before={side ? historyButton : undefined}
                   tight={side}
+                  orbSize={side ? 140 : undefined}
                 />
               ) : (
                 <>
