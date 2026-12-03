@@ -180,7 +180,8 @@ export const useSelfPinned = () => useSyncExternalStore((f) => (pinSubs.add(f), 
 
 // `recording`: the session is being recorded, said by a red mark on the picture that is being recorded.
 // `pinnable` false: a room with no column to keep the picture in (the conversation version): it stays in the bar.
-export function SelfView({ thumb, preview, controls, notice, recording, pinnable = true }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean; pinnable?: boolean }) {
+// `up` (Coding 3, v277): the strip is at the foot of a column, so the larger picture opens above it, to the right.
+export function SelfView({ thumb, preview, controls, notice, recording, pinnable = true, up = false, label }: { thumb: ReactNode; preview: ReactNode; controls?: ReactNode; notice?: CallNotice | null; recording?: boolean; pinnable?: boolean; up?: boolean; label?: ReactNode }) {
   const pinned = useSelfPinned() && pinnable
   const [peek, setPeek] = useState(false)
   useEffect(() => {
@@ -207,6 +208,7 @@ export function SelfView({ thumb, preview, controls, notice, recording, pinnable
         {recording && <span data-recording role="img" aria-label="Recording" title="Recording" className="pointer-events-none absolute left-1 top-1 z-10 h-2 w-2 rounded-full bg-[var(--tsr-destructive-primary)] ring-2 ring-[var(--tsr-bg-surface)]" />}
         {thumb}
       </button>
+      {label}
       {controls && (
         <div data-call-controls data-spot="controls" className="flex shrink-0 items-center gap-1">
           {controls}
@@ -219,7 +221,7 @@ export function SelfView({ thumb, preview, controls, notice, recording, pinnable
         </p>
       )}
       {peek && (
-        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg right-0 top-[calc(100%+8px)]`}>
+        <div data-self-preview role="tooltip" className={`tsr-tip pointer-events-none absolute z-50 w-[300px] rounded-xl border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-2 shadow-lg ${up ? 'left-0 bottom-[calc(100%+8px)]' : 'right-0 top-[calc(100%+8px)]'}`}>
           {preview}
         </div>
       )}

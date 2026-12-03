@@ -6,7 +6,7 @@ import { LIVE } from './mode'
 // The presenter picks one from the dropdown in the strip that opens on v; the choice is kept in this browser and
 // in the address (`?kind=`), and the page opens again from the start of that version. The application link has
 // no presenter and is always the coding session.
-export type Kind = 'coding' | 'coding2' | 'conversation' | 'whiteboard' | 'spreadsheet'
+export type Kind = 'coding' | 'coding2' | 'coding3' | 'conversation' | 'whiteboard' | 'spreadsheet'
 
 export type KindMeta = {
   // In the presenter's dropdown.
@@ -36,6 +36,16 @@ export const KINDS: Record<Kind, KindMeta> = {
     minutes: 60,
     ready: (first) => `You are all set, ${first}. Recording starts after I have shown you the workspace.`,
   },
+  // The coding session in the Secure Browser's shell (v277, from the V8 Secure Browser design, Browser shell): no
+  // top bar; a column on the left with Ivy, the time, Submit, Files and Progress, help and the camera; the work in a
+  // card in the middle; the chat with Ivy in a column on the right. Nothing collapses.
+  coding3: {
+    label: 'Coding 3',
+    role: 'Front-end developer',
+    title: 'Front-end developer coding assessment',
+    minutes: 60,
+    ready: (first) => `You are all set, ${first}. Recording starts after I have shown you the workspace.`,
+  },
   conversation: {
     label: 'Conversation only',
     role: 'Front-end developer',
@@ -59,7 +69,7 @@ export const KINDS: Record<Kind, KindMeta> = {
   },
 }
 
-export const KIND_ORDER: Kind[] = ['coding', 'coding2', 'conversation', 'whiteboard', 'spreadsheet']
+export const KIND_ORDER: Kind[] = ['coding', 'coding2', 'coding3', 'conversation', 'whiteboard', 'spreadsheet']
 const KEY = 'ivy-kind'
 const isKind = (v: string | null): v is Kind => !!v && v in KINDS
 
@@ -114,6 +124,9 @@ export const VERSIONS: Version[] = [
   { kind: 'coding', look: 'video', label: 'Coding with avatar' },
   { kind: 'coding2', look: 'orb', label: 'Coding 2 with orb' },
   { kind: 'coding2', look: 'video', label: 'Coding 2 with avatar' },
+  // v277 ("build it in new version and add the version in presenter toggle dropdown"): the Secure Browser shell.
+  { kind: 'coding3', look: 'orb', label: 'Coding 3 with orb' },
+  { kind: 'coding3', look: 'video', label: 'Coding 3 with avatar' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

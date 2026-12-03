@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { track } from './analytics'
+import { Fa } from './tessera'
 
 // The timer of the existing candidate experience (Figma: V8 | Test Taker Experience, Top Nav, Timer, Device
 // Web; frame 125:17449): the switch that hides it with its label "Hide Timer", then the time in N2, hours,
@@ -21,9 +22,22 @@ export const hhmmss = (s: number) => [Math.floor(s / 3600), Math.floor((s % 3600
 // time is on one line with the switch and its label.
 // `used`: the seconds gone since the assessment started. The time starts from zero and counts up (Aswin: "timer should
 // start from zero"), where the Test Taker's counts the time left down. It stops at `total`.
-export function TimeLeft({ used, total }: { used: number; total: number }) {
+// `compact` (Coding 3's column, v277): a clock, the time, and an eye that hides it, on one short line beside Submit.
+export function TimeLeft({ used, total, compact = false }: { used: number; total: number; compact?: boolean }) {
   const hidden = useTimerHidden()
   const shown = Math.max(0, Math.min(total, used))
+  if (compact)
+    return (
+      <div data-timer={hidden ? 'hidden' : 'shown'} className="flex min-w-0 items-center gap-1.5 text-[var(--tsr-text-body)]">
+        <Fa name="o-clock" size={15} className="shrink-0" />
+        <span role="timer" aria-label="Time used" aria-hidden={hidden} data-timer-time className={`t-n4 tabular text-[var(--tsr-text-primary)] ${hidden ? 'invisible' : ''}`}>
+          {hhmmss(shown)}
+        </span>
+        <button type="button" data-act="hide-timer" aria-pressed={hidden} title={hidden ? 'Show the time' : 'Hide the time'} onClick={() => (track(hidden ? 'Timer Shown' : 'Timer Hidden'), hideTimer(!hidden))} className="t-focus-gray flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-[var(--tsr-bg-muted)]">
+          <Fa name={hidden ? 'o-eye' : 'o-eye-slash'} size={14} />
+        </button>
+      </div>
+    )
   return (
     <div data-timer={hidden ? 'hidden' : 'shown'} className="flex items-center gap-2">
       <label className="flex h-9 cursor-pointer items-center gap-2">

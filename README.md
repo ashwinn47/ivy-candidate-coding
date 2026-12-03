@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the Secure Browser's shell (v277)
+
+Prompt: "yes build it in new version and add the version in presenter toggle dropdown", after mockup E (Aswin: "i want files, chat and progress always visible n not collapsible"), from the V8 Secure Browser design (Figma zOQjDgo87xMNwstN1s7Lv3, 04 Browser shell: the column and the page card). A new kind, `coding3`, in the presenter's list as Coding 3 with orb and Coding 3 with avatar. The coding session itself is unchanged; only its frame:
+- No top bar. A grey column on the left (300, 272 under 1200 wide): the company and the assessment; Ivy in a card with whose turn it is and her sound (the presenter's mute and this one are the same state); the time (compact: clock, time, an eye that hides it) and Submit side by side; Files with Progress under it in one card (the workspace's own files pane, drawn there through a portal, so its tools, finder, outline, changes and the walkthrough all work; it has no hide button); Help centre (opens help/index.md); the candidate's camera, its picture opening above on hover, with the camera and settings buttons.
+- The work is a white card with rounded corners in the middle.
+- The chat with Ivy is a column on the right (320, 280 under 1200), "Chat with Ivy", on the grey.
+- Nothing collapses. The set-up call before the workspace is as in Coding.
+Checked headless, muted, orb and avatar: no top bar, column 300 wide with Files and Progress in it and no hide button, Submit and the time in the column, chat column 320 on the right titled Chat with Ivy, Ivy's status in her card, Help centre opens help/index.md, light and dark.
+
 ## Tabs told apart: the open one is a filled box (v276)
 
 Prompt: "do 3" (Mani's 3 Dec review, UX-1355: "tabs have to be differentiable ... show the active tab with a slightly darker background, not with underline"). In the workspace's tab strip each tab is a box with a hairline after it, so it is clear where one ends. The open tab is filled (elevated: #f4f4f5 light, #3f3f46 dark) with a 2 px bar along its top instead of the underline at its foot; the others are plain and fill a little on hover. The same in the README | Whiteboard and README | Sheet tabs of the whiteboard and spreadsheet versions. Checked headless, muted: the open tab follows a click (README.md, then App.jsx), filled in light and in dark, the others clear.

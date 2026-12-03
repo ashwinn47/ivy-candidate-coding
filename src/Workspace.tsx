@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
 import type { BoardElements } from './alt/Board'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
@@ -91,6 +92,9 @@ type Props = {
   // Progress folded down to its one grey line: the files then take the rest of the pane.
   progressFolded?: boolean
   onFilesPane?: (open: boolean) => void
+  // Coding 3 (v277): the files pane, with Progress under it, is drawn in this element (the column on the left of
+  // the Secure Browser shell) instead of beside the editor, and it cannot be hidden there.
+  filesHost?: HTMLElement | null
 }
 
 // A step off the path. `unknown` is a command the project does not have (with the closest one that it does, if
@@ -217,7 +221,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, running, locked, canRun, showFiles, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, running, locked, canRun, showFiles, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane, filesHost }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -1100,14 +1104,16 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     return rows
   }
   const outline = activeFile ? symbols(activeFile) : []
+  // The files pane where it goes: beside the editor, or in the host the session gives it (Coding 3).
+  const placeFiles = (node: ReactNode) => (filesHost ? createPortal(node, filesHost) : node)
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onClick={() => (menu && setMenu(null), more && setMore(false), symOpen && setSymOpen(null))}>
       <div className="flex min-h-0 flex-1">
         {/* Files pane on the left, with its tools: files, outline and changes, each a view of this one pane. Search in files has no icon
             here (the file finder is right under it); it opens from the new tab page and with Shift Command F. */}
-        {showFiles && sidebar && (
-          <aside data-spot="files" className={`flex w-[264px] shrink-0 flex-col border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] t-p2 ${fr('files')}`}>
+        {showFiles && sidebar && placeFiles(
+          <aside data-spot="files" data-files-host={filesHost ? '' : undefined} className={`flex flex-col t-p2 ${filesHost ? 'min-h-0 flex-1' : 'w-[264px] shrink-0 border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]'} ${fr('files')}`}>
             <div className="part-frame flex h-[45px] shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
               {(
                 [
@@ -1123,7 +1129,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <Fa name="o-source-control" size={14} />
                 {changes.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--tsr-interactive-primary)] px-0.5 t-p4 text-[var(--tsr-text-on-primary)]">{changes.length}</span>}
               </button>
-              <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>
+              {!filesHost && <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>}
             </div>
             {/* The pane's own view: the whole height, or the top half when Progress is under it. */}
             <div className="flex min-h-0 flex-1 basis-0 flex-col">
@@ -1267,7 +1273,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             {progress && <div data-files-progress className={`part-keep flex min-h-0 flex-col border-t border-[var(--tsr-border-subtle)] ${progressFolded ? 'shrink-0' : 'flex-1 basis-0'}`}>{progress}</div>}
           </aside>
         )}
-        {showFiles && !sidebar && (
+        {showFiles && !sidebar && !filesHost && (
           <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
         )}
         {/* Editor group */}
