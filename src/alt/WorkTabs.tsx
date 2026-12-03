@@ -21,9 +21,10 @@ export function WorkTabs({ tabs, active, onPick }: { tabs: WorkTab[]; active: st
             aria-selected={on}
             data-act={'tab:' + t.id}
             onClick={() => onPick(t.id)}
-            className={`relative flex shrink-0 items-center gap-1.5 px-3 t-p2 ${on ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]'}`}
+            className={`relative flex shrink-0 items-center gap-1.5 border-r border-[var(--tsr-border-subtle)] px-3 t-p2 transition-colors duration-150 ${on ? 'bg-[var(--tsr-bg-elevated)] font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)] hover:text-[var(--tsr-text-primary)]'}`}
           >
-            {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
+            {/* The open tab is a filled box with a bar along its top (v276, as the workspace's tabs). */}
+            {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
             {t.icon ? <Fa name={t.icon} size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium text-[var(--tsr-interactive-link)]">{t.tag}</span>}
             {t.label}
           </button>

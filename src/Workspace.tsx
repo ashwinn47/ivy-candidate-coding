@@ -1294,8 +1294,11 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 const on = t === active
                 const k = KIND(t)
                 return (
-                  <div key={t} className={`group/tab relative flex shrink-0 items-center gap-1.5 pl-3 pr-1.5 t-p2 ${on ? '' : rv('tabs')} ${on ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]'}`}>
-                    {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
+                  // Each tab is a box with a hairline after it, so it is clear where one ends (v276, Mani on 3 Dec: "tabs have
+                  // to be differentiable ... active with a slightly darker background, not with underline"). The open one
+                  // is filled, with a bar along its top; the others are plain and fill a little on hover.
+                  <div key={t} data-tab={on ? 'active' : 'idle'} className={`group/tab relative flex shrink-0 items-center gap-1.5 border-r border-[var(--tsr-border-subtle)] pl-3 pr-1.5 t-p2 transition-colors duration-150 ${on ? '' : rv('tabs')} ${on ? 'bg-[var(--tsr-bg-elevated)] font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)] hover:text-[var(--tsr-text-primary)]'}`}>
+                    {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
                     <button type="button" data-act={'tab:' + t} onClick={() => setActive(t)} onAuxClick={(e) => e.button === 1 && close(t)} className="flex items-center gap-1.5">
                       {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : t === WHITEBOARD ? <Fa name="o-pencil-square" size={13} /> : kindOf(t) === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : kindOf(t) === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
                       {label(t, files)}

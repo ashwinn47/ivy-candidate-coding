@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Tabs told apart: the open one is a filled box (v276)
+
+Prompt: "do 3" (Mani's 3 Dec review, UX-1355: "tabs have to be differentiable ... show the active tab with a slightly darker background, not with underline"). In the workspace's tab strip each tab is a box with a hairline after it, so it is clear where one ends. The open tab is filled (elevated: #f4f4f5 light, #3f3f46 dark) with a 2 px bar along its top instead of the underline at its foot; the others are plain and fill a little on hover. The same in the README | Whiteboard and README | Sheet tabs of the whiteboard and spreadsheet versions. Checked headless, muted: the open tab follows a click (README.md, then App.jsx), filled in light and in dark, the others clear.
+
 ## No bars beside Ivy's status (v275)
 
 Prompt: "no need for this for ivy" (a screenshot of the four blue bars). The audio signal bars of v273 are removed from the turn status everywhere; it is words only again (Ivy is speaking, Waiting for your answer, Listening to you), without the dot it had before v273. The orb or avatar beside it, moving with the voice, stays the audio signal. Checked headless, muted, on the opening call: no bars, the status reads Waiting for your answer, Listening to you, Ivy is speaking.
