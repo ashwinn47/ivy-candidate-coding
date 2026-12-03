@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { Orb, type OrbSignal } from 'orb-ui'
 import { LOOK } from '../kind'
 import { IvyAvatar } from './IvyAvatar'
-import { IvyAnime } from './IvyAnime'
 import { IvyVideo } from './IvyVideo'
 
 // The orb of the conversation room (v217), drawn by orb-ui (github.com/exprmntl/orb-ui, MIT) in its "cloud" theme
@@ -60,7 +59,7 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
 // Ivy wherever she shows: the orb, or her avatar in the avatar versions (v254), in the same box at the same sizes.
 export function IvyOrb(p: IvyProps) {
-  return LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'anime' ? <IvyAnime {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
+  return LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
 }
 export function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
   const own = useMicLevel(turn === 'you' && level === undefined)
