@@ -74,9 +74,6 @@ export function Desk({ open = 'README.md', fixed = 0, broken = false, installed 
         run={result}
         onRun={() => setActive(TESTS)}
         testsPane={<TestsPane running={running ? { at: 0, result: null, taskAt } : null} last={result && !running ? { result, taskAt } : null} taskAt={taskAt} stale={false} installed={inst} onProceed={() => {}} />}
-        onSubmit={() => {}}
-        canSubmit={!locked && !running && ran}
-        submitLabel="Submit"
         running={running}
         locked={locked}
         canRun={!locked}

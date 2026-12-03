@@ -15,7 +15,7 @@ import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
 import { Setup, type SetupControl } from './Setup'
-import { LeaveButton, SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
+import { SelfCard, SelfView, SessionBar, VideoTile, WORKSPACE_STRIP, useSelfPinned, type CallNotice } from './RealTime'
 import { CANDIDATE, COMPANY, DEMO_EDITS, DEMO_FILE, DEMO_PLAY, INVITE, PROJECT_MAP, ROLE, STARTER, STEPS, TASKS, type File, type RunResult, type StepId } from './task'
 import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
@@ -95,7 +95,7 @@ export type Walk = 'chat' | 'big'
 const WALK_FILES = 'On the left are the project files. The README is the brief; everything you need is in it.'
 const WALK_SRC = 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.'
 const WALK_HELP = 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.'
-const WALK_RUN = 'Run tests and Submit are in the bar at the bottom. Start with npm install in the Terminal.'
+const WALK_RUN = 'Run tests is at the end of the tabs, and Submit will be at the top right. Start with npm install in the Terminal.'
 // The walkthrough is over, and Ivy says so: the assessment starts with this line, with nothing to press.
 const WALK_BEGUN = 'That is the workspace. The assessment begins now. The timer and the recording have started. I will check in after each step.'
 const WALKS: { key: Walk; label: string }[] = [
@@ -236,7 +236,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // A private window may refuse storage; the choice then lasts for this visit.
     }
   }
-  const [leaving, setLeaving] = useState(false)
   // `?left=640` (the prototype only) opens the session with that many seconds of the assessment's time left, for
   // looking at what Ivy says near the end of it and at what happens when it is out.
   const leftAsked = LIVE ? 0 : Number(new URLSearchParams(window.location.search).get('left')) || 0
@@ -907,8 +906,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const offPathRef = useRef<(kind: 'needs-run' | 'needs-dev' | 'edit-early') => void>(() => {})
   const sayOpenRef = useRef<() => void>(() => {})
   const askSubmit = useCallback(async () => {
-    // No run yet: Submit is stopped, and the candidate is told to run the tests first.
-    if (!pendingRun.current && !lastRef.current) return offPathRef.current('needs-run')
+    // Submit is the one way out (v274): with no run yet it runs the tests first, and the dialog then lists the
+    // tasks still open, so the candidate can keep working or submit anyway.
     if (pendingRun.current || !lastRef.current || lastRef.current.code !== codeOf(filesRef.current)) await doRun()
     if (!alive.current) return
     setConfirm(true)
@@ -970,7 +969,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     test: 'Some tests fail on purpose; they describe the tasks. Start with task one, the search, in src, App dot jsx.',
     t1: 'Search works; task one passes. Next is task two: the star does nothing and the favorites count never changes.',
     t2: 'Favorites work. Task three is a feature: add a Sort dropdown above the list.',
-    t3: 'All three tasks pass. If you have time, task four is in the README, and add a test of your own. Submit from the bar at the bottom when you are ready.',
+    t3: 'All three tasks pass. If you have time, task four is in the README, and add a test of your own. Submit, at the top right, when you are ready.',
   }
   const spoken = useRef<Set<StepId>>(new Set())
   const checkin = useRef(0)
@@ -1904,13 +1903,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // zero. It is not in the bar until the walkthrough of the workspace is over; it comes and starts then. That the session is recorded is a red mark on the candidate's own picture.
   const sessionSeconds = INVITE.minutes * 60
   const recording = started ? <TimeLeft used={elapsed} total={sessionSeconds} /> : null
-  // Leave, at the right of the top bar. And the call's controls, microphone, camera and settings: they are in
-  // the top bar beside the candidate's own picture, on the opening call and over the workspace.
-  // Leave is in the bar only once the assessment has started (Ivy has announced it, at the end of the walkthrough). Until then the
-  // candidate's picture and its controls are at the right end of the bar; when Leave comes they give it room.
-  const leaveButton = started && (
-    <span className="leave-in flex">
-      <LeaveButton onClick={() => setLeaving(true)} />
+  // Submit, at the right of the top bar, in Leave's place (v274, Mani on 3 Dec: "there's no need to have a leave
+  // button ... submit is when they leave"). It is the one way out: it runs the tests when the code changed, and its
+  // dialog says which tasks are still open, so finishing early is "Submit anyway". The call's controls,
+  // microphone, camera and settings, are beside the candidate's own picture before it.
+  // It is in the bar once the assessment has started (Ivy has announced it, at the end of the walkthrough).
+  const submitButton = started && (
+    <span data-spot="submit" className="leave-in flex rounded-lg">
+      <TsrButton type="primary" data-act="submit" icon="o-check" onClick={askSubmit} disabled={submitted || !!running} title={submitted ? 'Submitted' : 'Asks you to confirm'}>
+        {submitted ? 'Submitted' : last && stale ? 'Run and submit' : 'Submit'}
+      </TsrButton>
     </span>
   )
   // There is no microphone button among them: the microphone is in the chat's input, and it is open only when
@@ -2019,7 +2021,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
             It is the bar the opening call has, in the same place, so it does not change when the workspace
             comes up. During the call it is on the call's own screen, which lies over this one. */}
-        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} actions={leaveButton} />}
+        {phase !== 'hello' && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} actions={submitButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
             <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
@@ -2048,9 +2050,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             run={last ? { ...last.result, tests: counted(last.result, last.taskAt) } : null}
             onRun={doRun}
             testsPane={<TestsPane running={running} last={last} taskAt={taskAt} stale={stale} installed={installed} onProceed={proceed} />}
-            onSubmit={askSubmit}
-            canSubmit={!locked && !running}
-            submitLabel={last && stale ? 'Run and submit' : 'Submit'}
             running={!!running}
             locked={locked}
             canRun={canRun}
@@ -2277,23 +2276,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           <div className="flex flex-col gap-6 pb-1">
             <DeviceSettings stream={selfStream} micOn={micOn} camId={camId} onCamId={setCamId} />
           </div>
-        </TsrModal>
-      )}
-
-      {leaving && (
-        <TsrModal
-          title="Leave the session?"
-          onClose={() => setLeaving(false)}
-          footer={
-            <>
-              <TsrButton onClick={() => setLeaving(false)}>Stay</TsrButton>
-              <TsrButton type="primary-destructive" data-act="leave" onClick={() => (track('Session Left', { phase, submitted, seconds_in_workspace: phase === 'hello' ? 0 : secondsSince(workT0.current) }), setLeaving(false), stopSpeaking(), setPhase('done'))}>
-                Leave
-              </TsrButton>
-            </>
-          }
-        >
-          <p className="t-p2 text-[var(--tsr-text-body)]">{submitted ? 'Your work is submitted. Leaving ends the conversation with Ivy.' : 'Your work is not submitted yet. It is saved, and you can reopen this link to continue, but the session ends here if you leave.'}</p>
         </TsrModal>
       )}
 

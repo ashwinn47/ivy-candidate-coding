@@ -59,11 +59,8 @@ type Props = {
   onRun: () => unknown
   // The Tests tab's content; the workspace only gives it a tab.
   testsPane: ReactNode
-  // The bar along the bottom holds the work's actions: Run tests and Submit. (Leave and the recording timer are
-  // in the session's top bar, over the workspace.)
-  onSubmit: () => void
-  canSubmit: boolean
-  submitLabel: string
+  // Run tests is at the right end of the tab strip; Submit is in the session's top bar, over the workspace, where
+  // Leave was (v274, Mani on 3 Dec: one way out, and no bar along the bottom wasting space).
   running: boolean
   locked: boolean
   canRun: boolean
@@ -220,7 +217,7 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, running, locked, canRun, showFiles, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
@@ -1316,6 +1313,13 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <Fa name="o-plus" size={14} />
             </button>
             <div className={`relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)] ${rv('tabs')}`}>
+              {/* Run tests, at the end of the tabs, as an editor's run button (v274: it was in the middle of a bar
+                  along the bottom, "middle of nowhere"). */}
+              <span data-spot="run" className={`mr-1 flex rounded-md ${rv('actions')}`}>
+                <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
+                  Run tests
+                </TsrButton>
+              </span>
               <button type="button" title={sideVisible ? 'Close the side editor' : 'Split: open a second file to the side'} onClick={() => setSide(sideVisible ? null : (files.find((f) => f.name !== active && f.name.endsWith('.test.js'))?.name ?? files.find((f) => f.name !== active)?.name ?? null))} className={`flex h-9 w-9 items-center justify-center rounded-lg ${sideVisible ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-rectangle-group" size={14} /></button>
               <button type="button" title="More" onClick={(e) => (e.stopPropagation(), setMore((v) => !v))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-ellipsis-horizontal" size={14} /></button>
               {more && (
@@ -1375,36 +1379,18 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
               <button type="button" onClick={() => open(PROBLEMS)} className={`flex items-center gap-1 ${problems.length ? 'text-[var(--tsr-error-strong)]' : ''}`} title="Problems">
                 <Fa name="o-x-circle" size={12} /> {problems.length}
               </button>
-              <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} className={`flex items-center gap-1 ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''}`} title="Changes">
-                <Fa name="o-source-control" size={12} /> {changes.length}
+              {/* Where the work is and its branch (v274: from the bar along the bottom, now gone). */}
+              <span className={`mono hidden items-center gap-1 min-[1200px]:flex ${rv('actions')}`}>
+                <Fa name="o-folder" size={12} /> {PROMPT.path}
+              </span>
+              <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} title="Changes" className={`mono flex items-center gap-1 hover:text-[var(--tsr-text-primary)] ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''} ${rv('actions')}`}>
+                <Fa name="o-source-control" size={12} /> {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}
               </button>
               <button type="button" onClick={() => setWrap((v) => !v)} title={wrap ? 'Word wrap on' : 'Word wrap off'} className={`flex h-6 w-6 items-center justify-center rounded ${wrap ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-bars-3-bottom-left" size={13} /></button>
             </span>
           </div>
         </div>
 
-      </div>
-
-      {/* Machine bar along the bottom. */}
-      {/* The bar of Run tests and Submit: 65 high (it was 52), so the status row's top line over it is level with
-          the top line of the chat's text box beside it (32 + 65 = the chat input's 97; v245, in place of v244's
-          taller status row). The room is added over the buttons (20 on top, 8 under), so they stay level with the
-          chat input's orb and Send. */}
-      <div className="flex h-[65px] shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] px-2 pb-2 pt-5 t-p3 text-[var(--tsr-text-body)]">
-        <span className={`mono flex items-center gap-1.5 text-[var(--tsr-interactive-link)] ${rv('actions')}`}>
-          <Fa name="o-folder" size={13} /> /workspace
-        </span>
-        <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} className={`mono t-p3 hover:text-[var(--tsr-text-primary)] ${rv('actions')}`}>⎇ {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}</button>
-        <span className={`ml-auto flex items-center gap-4 ${rv('actions')}`}>
-          <span data-spot="run" className="flex items-center gap-1.5 rounded-md">
-            <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
-              Run tests
-            </TsrButton>
-            <TsrButton type="primary" data-act="submit" icon="o-check" onClick={onSubmit} disabled={!canSubmit} title={canSubmit ? 'Asks you to confirm' : 'Run the tests first'}>
-              {submitLabel}
-            </TsrButton>
-          </span>
-        </span>
       </div>
 
       {/* Quick open */}

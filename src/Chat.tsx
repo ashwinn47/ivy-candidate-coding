@@ -198,8 +198,8 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
 // point at, as selectors in order of preference: the first one that is on screen is used (a tab may be closed,
 // a pane hidden). The narrower things come first.
 const PLACES: { match: RegExp; say: string; at: string[] }[] = [
-  { match: /run (the )?tests?|test button|run button/, say: 'Run tests is here, in the bar at the bottom.', at: ['[data-act="run"]'] },
-  { match: /submit|hand ?in|finish|done button/, say: 'Submit is here, at the bottom right. It asks you to confirm.', at: ['[data-act="submit"]'] },
+  { match: /run (the )?tests?|test button|run button/, say: 'Run tests is here, at the right end of the editor tabs.', at: ['[data-act="run"]'] },
+  { match: /submit|hand ?in|finish|done button|leave|quit|exit|end (the )?session/, say: 'Submit is here, at the top right. It asks you to confirm.', at: ['[data-act="submit"]'] },
   { match: /terminal|command line|console|shell|npm|install|where do i type/, say: 'The Terminal is this tab. Commands go on its prompt.', at: ['[data-act="tab:terminal:1"]', '[data-spot="editor"]'] },
   { match: /test results?|tests? tab|failing tests?|which tests?|test output/, say: 'The Tests tab is here. It shows every test and why a failing one fails.', at: ['[data-act="tab:tests"]', '[data-act="run"]'] },
   { match: /test file|app\.test|write (a|my) test|add (a|my) test/, say: 'The tests are in App dot test dot jsx, here. Yours go in the same file.', at: ['[data-spot="file:src/App.test.jsx"]', '[data-spot="dir:src"]'] },

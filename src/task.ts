@@ -135,11 +135,11 @@ If the code does not build, the Preview shows the error over the app.
       page(
         'Run the tests',
         `
-1. Press **Run tests** in the bar at the bottom, or type \`npm test\` in the Terminal.
+1. Press **Run tests** at the right end of the editor's tabs, or type \`npm test\` in the Terminal.
 2. The **Tests** tab opens and shows the result of every step. It is read only.
 3. Each step ends with a check or a cross. Open a step to read its output; a failing one stays open.
 
-![Run tests is in the bar at the bottom](illustration:where/run)
+![Run tests is at the right end of the editor's tabs](illustration:where/run)
 
 ![The Tests tab lists every step with pass or fail](illustration:where/tests)
 
@@ -154,15 +154,14 @@ The tests are in \`src/App.test.jsx\`. You can add your own there, and they run 
       page(
         'Submit your work',
         `
-1. Run the tests at least once, see [Run the tests](help/run-the-tests.md).
-2. Press **Submit** in the bar at the bottom. If the code changed since the last run, the tests run again first.
-3. A dialog shows what you are handing in. Confirm, and the code becomes read only.
+1. Press **Submit**, at the top right of the window. The tests run first if the code changed since the last run.
+2. A dialog shows what you are handing in. If a task is still open it says so, and you can keep working or submit anyway. Confirm, and the code becomes read only.
 
-![Submit is in the bar at the bottom, beside Run tests](illustration:where/submit)
+![Submit is at the top right of the window](illustration:where/submit)
 
 After that Ivy asks four short questions about your work, and the session ends.
 
-**Leave**, at the top right of the window, ends the session without submitting. Your work is saved.
+Submit is also how you finish early: there is no separate Leave.
 `,
       ),
     ],
@@ -224,7 +223,7 @@ export const STEPS: Step[] = [
   { id: 't1', title: 'Task 1: Search is too strict', hint: '`src/App.jsx`, then run the tests again', task: TASKS[0] },
   { id: 't2', title: "Task 2: Favorites don't work", hint: '`src/App.jsx`: the star and the count', task: TASKS[1] },
   { id: 't3', title: 'Task 3: Add sorting', hint: 'a labelled `<select>` above the list', task: TASKS[2] },
-  { id: 'submit', title: 'Submit', hint: 'In the bar at the bottom, after a run; Ivy asks four questions after' },
+  { id: 'submit', title: 'Submit', hint: 'At the top right; it runs the tests first, Ivy asks four questions after' },
 ]
 
 // The project map: the whole task as a checklist, in groups. Getting set up is its own block, the way a game keeps
