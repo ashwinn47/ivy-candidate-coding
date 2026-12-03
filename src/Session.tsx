@@ -10,7 +10,7 @@ import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
 import { IvyOrb, ORB_TWO_LINES } from './alt/IvyOrb'
-import { TimeLeft, hhmmss } from './TimeLeft'
+import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
@@ -1983,10 +1983,17 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       }
     />
   )
-  // Coding 3's column (v277), top to bottom: who the assessment is from; the time and Submit side by side (Ivy left
-  // the column in v279: she is in the chat on the right, as in Coding 2) (Mani on 3 Dec: Submit "right next to Ivy ... timer"); Files with Progress under
-  // it (the workspace's own pane, drawn here); help and the candidate's camera at the foot, as in the Secure
-  // Browser's column.
+  // Coding 2's chat history, the clock: in its chat's header, or (Coding 3, v284) at the right end of the input, after
+  // Send.
+  const historyButton = (
+    <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
+      <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
+    </span>
+  )
+  // Coding 3's column (v277), top to bottom: who the assessment is from; Files with Progress under it (the
+  // workspace's own pane, drawn here); help and the candidate's camera at the foot, as in the Secure Browser's
+  // column. Ivy is in the chat on the right (v279), and the time and Submit are at the top of that chat, beside her
+  // (v284; Mani on 3 Dec: Submit "right next to Ivy ... timer").
   const sideColumn = (
     <aside data-side-column="open" className="flex w-[300px] shrink-0 flex-col gap-1 p-2 max-[1200px]:w-[272px]">
       <div className="flex h-11 shrink-0 items-center gap-2 px-1">
@@ -1998,10 +2005,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         <span data-act="side-toggle" className="ml-auto flex">
           <TsrIconButton icon="o-sidebar" title="Collapse the panel" onClick={() => (track('Side Panel Collapsed'), setSideOpen(false))} />
         </span>
-      </div>
-      <div data-side-go className="flex h-12 shrink-0 items-center justify-between gap-2 pl-2">
-        {started ? <TimeLeft used={elapsed} total={sessionSeconds} compact /> : <span className="t-p3 text-[var(--tsr-text-subtle)]">Time starts after the tour</span>}
-        {submitButton}
       </div>
       <div ref={setFilesHost} data-side-files className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]" />
       <div className="shrink-0 border-t border-[var(--tsr-border-subtle)] pt-1">
@@ -2050,16 +2053,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
       </span>
       <CompanyMark size={24} />
-      {/* The time, a clock over minutes and seconds (v280, Aswin: "when collapse, show my video as well as timer"). */}
-      <span data-strip-timer title={started ? 'Time used' : 'The time starts after the tour'} className="flex flex-col items-center gap-0.5 text-[var(--tsr-text-body)]">
-        <Fa name="o-clock" size={15} />
-        <span data-timer-time className="t-l2 tabular text-[var(--tsr-text-primary)]">{started ? hhmmss(Math.min(elapsed, sessionSeconds)).slice(3) : '--:--'}</span>
-      </span>
-      {started && (
-        <span data-spot="submit" className="flex">
-          <TsrIconButton icon="o-check" title={submitted ? 'Submitted' : 'Submit'} disabled={submitted || !!running} onClick={askSubmit} />
-        </span>
-      )}
       <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
       <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
       <span className="flex-1" />
@@ -2207,10 +2200,17 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 height={WORKSPACE_STRIP}
                 className={fr('call')}
                 actions={
-                  VOICE_CHAT && (
-                    <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
-                      <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
-                    </span>
+                  // Coding 3 (v284, Aswin: "replace chat history button with submit button and add timer to its
+                  // left"): the time and Submit at the top of the chat; the history clock is after Send.
+                  side ? (
+                    started && (
+                      <span data-chat-go className="flex items-center gap-3 pr-1">
+                        <TimeLeft used={elapsed} total={sessionSeconds} compact />
+                        {submitButton}
+                      </span>
+                    )
+                  ) : (
+                    VOICE_CHAT && historyButton
                   )
                 }
               />
@@ -2233,6 +2233,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   waiting={replying}
                   hearing={hearing}
                   status={<TurnStatus turn={turnNow} />}
+                  after={side ? historyButton : undefined}
                 />
               ) : (
                 <>

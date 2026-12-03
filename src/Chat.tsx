@@ -121,7 +121,8 @@ function SendGlyph() {
 export const CHAT_MAX = 500
 // `orb` false: no orb on the left (Coding 2's panel has its own); `autoFocus`: the cursor in the box at once;
 // `onLeaveEmpty`: the box was left (or Escape pressed) with nothing in it (v240).
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void }) {
+// `after`: something at the right end of the row, after Send (Coding 3's chat history, v284).
+export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty, after }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void; after?: ReactNode }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -187,6 +188,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
           <button type="button" data-act="chat-send" title="Send" aria-label="Send" disabled={!ready || disabled || waiting} onClick={send} className={`t-focus-gray flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)] transition-colors duration-150 ${ready && !disabled ? 'hover:bg-[var(--tsr-bg-muted)] active:bg-[var(--tsr-bg-elevated)]' : 'pointer-events-none opacity-50'}`}>
             <SendGlyph />
           </button>
+          {after}
         </span>
       </div>
     </div>

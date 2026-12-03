@@ -10,7 +10,8 @@ import { TwoLines } from './alt/TwoLines'
 // over it. `data-thread` and `data-chat-foot` keep the places the walkthrough points at.
 // `history`: the live thread, shown in place of the orb and the caption while the header's clock is pressed (v246).
 // `status`: whose turn it is in words, under the orb (v248).
-export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode }) {
+// `after`: at the right end of the input's row, after Send (Coding 3 puts the history clock there, v284).
+export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting, hearing, history, status, after }: { turn: OrbTurn; speaking: boolean; line: ReactNode; onSend: (text: string) => void; placeholder: string; waiting: boolean; hearing: boolean; history?: ReactNode; status?: ReactNode; after?: ReactNode }) {
   return (
     <>
       {history ?? (
@@ -23,7 +24,7 @@ export function VoicePanel({ turn, speaking, line, onSend, placeholder, waiting,
       </div>
       )}
       <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-        <ChatInput orb={false} onSend={onSend} placeholder={placeholder} waiting={waiting} speaking={speaking} hearing={hearing} />
+        <ChatInput orb={false} onSend={onSend} placeholder={placeholder} waiting={waiting} speaking={speaking} hearing={hearing} after={after} />
       </div>
     </>
   )

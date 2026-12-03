@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 3: the time and Submit at the top of the chat; history after Send (v284)
+
+Prompt: "replace chat histroy button with submit button and add timer to its left / move chat history button to the extreme right of send button in chat input". In Coding 3 the chat's header (Ivy) now ends with the time (clock and time) and Submit, where the history clock was; the clock is at the right end of the chat's input, after Send, and still opens and closes the history. So the time and Submit sit next to Ivy, as Mani asked on 3 Dec. They are no longer in the left column or in its folded strip (my call, so they show once); the column is the company, Files with Progress, help and the camera. Coding 2 is unchanged. Checked headless, muted: header "Ivy | 00:00:05 | Submit"; the clock in the input, right of Send, opening the history; no time or Submit in the column or the strip; the camera still in the strip.
+
 ## Coding 3: no hide button by the time (v283)
 
 Prompt: "remove hide button from near the timer". The eye that hid the time is gone from Coding 3's column; the row is the clock, the time and Submit. (The Hide Timer switch of the other versions' top bar is unchanged.) Checked headless, muted: the row reads the time and Submit, one button.
