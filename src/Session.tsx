@@ -2219,7 +2219,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
               {/* The project map lives under the files, in the bottom half of that pane. Only when the files pane is
                   not on screen (hidden, or a narrow window) does it come here, on top of the thread. */}
-              {!filesOpen && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
+              {/* Not in Coding 3: folding its column folds Progress away with the files (v288, Aswin: "don't move the
+                  progress in chat when left side panel is collapsed"). */}
+              {!filesOpen && !side && <div className="flex max-h-[46%] shrink-0 flex-col border-b border-[var(--tsr-border-subtle)]">{progress}</div>}
 
               {/* Coding 2 (v240): the conversation version's voice panel in place of the thread and the composer. */}
               {VOICE_CHAT ? (
