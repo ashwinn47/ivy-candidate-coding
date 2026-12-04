@@ -91,8 +91,9 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
                     const want = !isDone && !mark && it.id === wantedItem
                     const state: ItemState = isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'
                     return (
-                      <li key={it.id} data-item={it.id} data-state={isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'} {...(want ? { 'data-wanted': '' } : {})} className={`flex min-h-7 items-center gap-2 py-1 pl-4 pr-3 t-p3 ${want ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
-                        <span className="tabular w-6 shrink-0 text-right text-[var(--tsr-text-subtle)]">
+                      <li key={it.id} data-item={it.id} data-state={isDone ? 'done' : mark ? mark : doing ? 'now' : 'todo'} {...(want ? { 'data-wanted': '' } : {})} className={`flex min-h-7 items-center gap-2 py-1 ${hand ? 'pl-2' : 'pl-4'} pr-3 t-p3 ${want ? 'bg-[var(--tsr-warning-surface)]' : ''}`}>
+                        {/* Coding 4 (v314, Aswin: "align the numbers with top icon"): the number centred under the group's ring. */}
+                        <span className={`tabular w-6 shrink-0 ${hand ? 'text-center' : 'text-right'} text-[var(--tsr-text-subtle)]`}>
                           {gi + 1}.{ii + 1}
                         </span>
                         {hand && doing ? <Hand key={it.id} of="item">{hand}</Hand> : <Status state={state} />}

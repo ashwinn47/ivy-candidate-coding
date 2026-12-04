@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 list numbers under the group ring (v314)
+
+Prompt: "align the numbers with top icon"
+
+- In Coding 4's list view the subtask numbers (1.1, 1.2...) are centred under the group's ring (row padding 8, number column 24, centred). Other versions keep their right-aligned numbers.
+
 ## Coding 4 list view is the earlier progress list, with the avatar on the subtask in hand (v313)
 
 Prompt: "use the same list view for progress as before. when a task is in progress, show the candidate avatar to its icon"
