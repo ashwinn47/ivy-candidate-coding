@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Status chip right-aligned with the switch (v318)
+
+Prompt: "left align chip with switch" then "I mean right align"
+
+- Coding 4's trail header has 8px on the right, as the Progress row does, so the status chip ends exactly where the trail/list switch ends.
+
 ## Divider under the Progress header (v317)
 
 Prompt: "add a divider between progress and task"
