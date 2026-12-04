@@ -180,8 +180,8 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar
 
   return (
     <div data-trail data-progress-view={view} className="flex min-h-0 flex-col">
-      {/* The card's name, and the switch between the trail and the list. */}
-      <div data-progress-switch className="flex shrink-0 items-center justify-between gap-2 pl-4 pr-2 pt-2">
+      {/* The card's name, and the switch between the trail and the list; a hairline under it (v317). */}
+      <div data-progress-switch className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--tsr-border-subtle)] py-2 pl-4 pr-2">
         <span className="t-l1 text-[var(--tsr-text-primary)]">Progress</span>
         <TsrIconTabs tabs={VIEWS} value={view} onChange={(k) => setView(k)} label="Progress view" />
       </div>
@@ -189,7 +189,7 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar
       {/* One height for both views (v316, Aswin: "keep the progress card ht fixed when switched"): the body is as tall
           as the trail's header and two rows of the trail, and each view fills it, scrolling for the rest. */}
       <div data-progress-body className="flex min-h-0 flex-col" style={{ aspectRatio: `${W} / ${VIEW + BODY_HEAD}` }}>
-      {view === 'trail' && <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-2" aria-live="polite">
+      {view === 'trail' && <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-3" aria-live="polite">
         {shown === null ? (
           <>
             <div className="flex items-center justify-between gap-2">

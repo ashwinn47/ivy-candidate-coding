@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Divider under the Progress header (v317)
+
+Prompt: "add a divider between progress and task"
+
+- Coding 4's progress card: a hairline under the Progress header and switch (padding 8 above and below), in both views; the trail's task header starts 12 below it. The card still keeps one height across views.
+
 ## Coding 4 progress card keeps one height in both views (v316)
 
 Prompt: "keep the progress card ht fixed when switched"
