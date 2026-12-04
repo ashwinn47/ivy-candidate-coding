@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 list view is the earlier progress list, with the avatar on the subtask in hand (v313)
+
+Prompt: "use the same list view for progress as before. when a task is in progress, show the candidate avatar to its icon"
+
+- Coding 4's list view is ProjectMap again (the line of pieces, groups with fill rings, numbered subtasks with their marks), under the card's Progress header and switch; v312's own list is gone. The first group reads "Task", as on the trail.
+- The candidate's avatar (initials on blue when none was picked) takes the place of the in-progress mark of the subtask in hand, and hops in when it moves on. With that group closed it sits on the group's ring instead.
+- ProjectMap gets `hand` (the avatar for the mark in hand) and `word` (no Progress word on the line); other versions unchanged. TsrAvatar gets `small` (L3 initials).
+- The trail view keeps its header with the subtask in hand; the list view shows it in its rows.
+
 ## Coding 4 progress: trail or list (v312)
 
 Prompt: "add a switch in progress to switch between trail view and list view / in list view move the avatar the same way"

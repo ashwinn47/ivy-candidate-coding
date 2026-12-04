@@ -16,7 +16,10 @@ import type { MapGroup } from './task'
 // down to it or opens it again (`onFold`). Without `onFold` the line is not a control.
 export type MapMark = 'skipped' | 'na'
 // `badge` (v298): the candidate's avatar at the head of the Progress line, in place of the word (v299).
-export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', badge, ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string; badge?: ReactNode } & Record<`data-${string}`, string | undefined>) {
+// `hand` (v313, Coding 4's list view, Aswin: "when a task is in progress, show the candidate avatar to its icon"):
+// the candidate's avatar in place of the in-progress mark of the subtask in hand, and on its group's ring while that
+// group is closed. `word={false}`: no Progress word on the line (the card says it already).
+export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', badge, hand, word = true, ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string; badge?: ReactNode; hand?: ReactNode; word?: boolean } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
   const settled = (id: string) => !!done[id] || !!marks[id]
@@ -43,7 +46,7 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
       <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
         {/* The candidate's avatar in place of the word (v299, Aswin: "replace progress text with candidate avatar");
             the word when no avatar was chosen. The line's label still says Progress for screen readers. */}
-        {!badge && <span className="font-medium">Progress</span>}
+        {!badge && word && <span className="font-medium">Progress</span>}
         <span className={`relative flex min-w-0 flex-1 items-center gap-0.5 ${badge ? 'mx-3' : ''}`} aria-hidden>
           {map.map((g) => {
             const part = g.items.filter((it) => done[it.id]).length / g.items.length
@@ -74,7 +77,7 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
             <li key={g.id} data-group={g.id} data-state={finished ? 'done' : here ? 'now' : 'ahead'} data-part={`${got}/${g.items.length}`} className={`border-t border-[var(--tsr-border-subtle)] first:border-t-0 ${g.id === fresh ? 'map-land' : ''}`}>
               <button type="button" aria-expanded={open} onClick={() => setPicked((p) => ({ ...p, [g.id]: !open }))} className="flex h-8 w-full items-center gap-2 px-3 text-left t-p3 transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)]">
                 {/* How far the group has got, as a ring that fills: no count beside it. Whole: a tick. */}
-                <Donut part={got / g.items.length} whole={whole} label={`${got} of ${g.items.length} done`} />
+                {hand && here && !open && !finished ? <Hand of="group">{hand}</Hand> : <Donut part={got / g.items.length} whole={whole} label={`${got} of ${g.items.length} done`} />}
                 <span className={`min-w-0 flex-1 truncate ${here ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'}`} title={g.title}>
                   {g.title}
                 </span>
@@ -92,7 +95,7 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
                         <span className="tabular w-6 shrink-0 text-right text-[var(--tsr-text-subtle)]">
                           {gi + 1}.{ii + 1}
                         </span>
-                        <Status state={state} />
+                        {hand && doing ? <Hand key={it.id} of="item">{hand}</Hand> : <Status state={state} />}
                         <span className={`min-w-0 flex-1 ${isDone || mark ? 'text-[var(--tsr-text-subtle)]' : doing || want ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)]'} ${mark === 'na' ? 'line-through' : ''}`}>{it.title}</span>
                         {/* Asked for first: a mark at the end of the row; what to do is in its tooltip. */}
                         {want && (
@@ -114,6 +117,16 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
       </ol>
       )}
     </div>
+  )
+}
+
+// The candidate's avatar where a mark would be: a little larger than the mark, its overflow taken back by the margin,
+// so the words beside it stay where they are. It hops in when it arrives.
+function Hand({ of, children }: { of: 'item' | 'group'; children: ReactNode }) {
+  return (
+    <span data-map-hand={of} aria-label="You are here" role="img" className={`map-hop block h-6 w-6 shrink-0 overflow-hidden rounded-full ring-2 ring-[var(--tsr-bg-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.2)] ${of === 'item' ? '-mx-[5px] -my-1' : '-m-1'}`}>
+      {children}
+    </span>
   )
 }
 

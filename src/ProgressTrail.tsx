@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { MapGroup } from './task'
-import type { MapMark } from './ProjectMap'
+import { ProjectMap, type MapMark } from './ProjectMap'
 import { TsrAvatar, TsrChip, TsrIconTabs, type ChipColor } from './tessera'
 
 // Coding 4's progress (v304, Aswin: a zigzag path "the big one will be the candidate avatar, the small ones will be
@@ -59,10 +59,9 @@ function layout(map: MapGroup[]) {
   return { spots, d, height }
 }
 
-// v312 (Aswin: "add a switch in progress to switch between trail view and list view, in list view move the avatar the
-// same way"): the card's header has a switch, the trail or a list. The list is a line down the left with a circle per
-// subtask and its words beside it, under its group; the avatar walks down the line the way it walks the trail, and
-// behind it the line and the circles are green. The choice is kept for the next visit.
+// v312 (Aswin: "add a switch in progress to switch between trail view and list view"): the card's header has a
+// switch, the trail or the list. The choice is kept for the next visit. v313: the list is the one the other versions
+// have (ProjectMap), with the candidate's avatar in place of the mark of the subtask in hand.
 type View = 'trail' | 'list'
 const VIEW_KEY = 'ivy-progress-view'
 const VIEWS = [
@@ -146,26 +145,7 @@ function Walker({ avatar, name, initials, size, left, top, at }: { avatar?: Reac
   )
 }
 
-// The list's drawing, in pixels: the line's x, where the avatar waits, a group's heading, a subtask's row.
-const LX = 22, LSTART = 18, LHEAD = 30, LROW = 36
-function listLayout(spots: Spot[]) {
-  const heads: { group: string; y: number }[] = []
-  const ys: number[] = []
-  let y = 36
-  let group = ''
-  spots.forEach((s) => {
-    if (s.group !== group) {
-      group = s.group
-      heads.push({ group, y })
-      y += LHEAD
-    }
-    ys.push(y + LROW / 2)
-    y += LROW
-  })
-  return { heads, ys, height: y + 12 }
-}
-
-export function ProgressTrail({ map, done, marks = {}, wanted, avatar, initials, name, waiting = false }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; avatar?: ReactNode; initials: string; name: string; waiting?: boolean }) {
+export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar, initials, name, waiting = false }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; avatar?: ReactNode; initials: string; name: string; waiting?: boolean }) {
   const { spots, d, height } = layout(map)
   const settled = (id: string) => !!done[id] || !!marks[id]
   const inHand = spots.findIndex((s) => !settled(s.id))
@@ -203,8 +183,8 @@ export function ProgressTrail({ map, done, marks = {}, wanted, avatar, initials,
         <span className="t-l1 text-[var(--tsr-text-primary)]">Progress</span>
         <TsrIconTabs tabs={VIEWS} value={view} onChange={(k) => setView(k)} label="Progress view" />
       </div>
-      {/* What the trail is on: the subtask in hand, or the one pointed at. */}
-      <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-2" aria-live="polite">
+      {/* What the trail is on: the subtask in hand, or the one pointed at. The list (v313) says it on its own rows. */}
+      {view === 'trail' && <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-2" aria-live="polite">
         {shown === null ? (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -222,11 +202,15 @@ export function ProgressTrail({ map, done, marks = {}, wanted, avatar, initials,
             <div className="t-l1 mt-0.5 text-[var(--tsr-text-primary)]">{spots[shown].title}</div>
           </>
         )}
-      </div>
+      </div>}
       {view === 'trail' ? (
         <TrailView spots={spots} d={d} height={height} goal={goal} row={row} stateOf={stateOf} marks={marks} wantedId={wantedId} hover={hover} setHover={setHover} avatar={avatar} name={name} initials={initials} />
       ) : (
-        <ListView spots={spots} goalIndex={allDone ? spots.length - 1 : before ? -1 : inHand} stateOf={stateOf} marks={marks} wantedId={wantedId} hover={hover} setHover={setHover} avatar={avatar} name={name} initials={initials} />
+        // v313 (Aswin: "use the same list view for progress as before"): the list the other versions have, with the
+        // candidate's avatar on the subtask in hand.
+        <div data-progress-list className="mt-2 flex min-h-0 flex-col" style={{ aspectRatio: `${W} / ${VIEW + 92}` }}>
+          <ProjectMap map={map.map((g) => (g.id === 'setup' ? { ...g, title: 'Task' } : g))} done={done} marks={marks} wanted={wanted} wantedTip={wantedTip} word={false} hand={avatar ?? <TsrAvatar name={name} initials={initials} small />} className="min-h-0 flex-1" />
+        </div>
       )}
     </div>
   )
@@ -275,54 +259,6 @@ function TrailView({ spots, d, height, goal, row, stateOf, marks, wantedId, hove
         })}
       </svg>
       <Walker avatar={avatar} name={name} initials={initials} size={44} left={`${(point.x / W) * 100}%`} top={`${(point.y / height) * 100}%`} at={dist} />
-    </Window>
-  )
-}
-
-function ListView({ spots, goalIndex, stateOf, marks, wantedId, hover, setHover, avatar, name, initials }: ViewProps & { goalIndex: number }) {
-  const { heads, ys, height } = listLayout(spots)
-  const goal = goalIndex < 0 ? LSTART : ys[goalIndex]
-  const y = useWalk(goal)
-  const end = ys[ys.length - 1] ?? LSTART
-  return (
-    <Window at={goalIndex} top={() => (goalIndex <= 0 ? 0 : ys[goalIndex] - LROW / 2 - LHEAD - 6)}>
-      <div data-progress-list role="list" aria-label="Your progress" className="relative" style={{ height }}>
-        {/* The line down the left, gray, and green as far as the avatar has walked. */}
-        <span aria-hidden className="absolute w-1.5 -translate-x-1/2 rounded-full bg-[var(--tsr-border-subtle)]" style={{ left: LX, top: LSTART, height: end - LSTART }} />
-        <span aria-hidden className="absolute w-1.5 -translate-x-1/2 rounded-full bg-[var(--tsr-success-strong)]" style={{ left: LX, top: LSTART, height: Math.max(0, y - LSTART) }} />
-        {heads.map((h) => (
-          <div key={h.group} className="t-p3 absolute flex items-end text-[var(--tsr-text-tertiary)]" style={{ left: LX + 22, top: h.y, height: LHEAD - 6 }}>
-            {h.group}
-          </div>
-        ))}
-        {spots.map((s, i) => {
-          const st = stateOf(i)
-          const cy = ys[i]
-          const passed = cy <= y + 0.5 && (st === 'done' || !!marks[s.id])
-          const green = passed && st === 'done'
-          const now = i === goalIndex && st === 'now'
-          return (
-            <div key={s.id} role="listitem" aria-label={`${s.group}: ${s.title}, ${SAYS[st]}`} data-trail-item={s.id} data-state={st} onMouseEnter={() => setHover(() => i)} onMouseLeave={() => setHover((h) => (h === i ? null : h))} className={`absolute inset-x-1 flex cursor-default items-center rounded-md transition-colors duration-150 ${hover === i ? 'bg-[var(--tsr-bg-muted)]' : ''}`} style={{ top: cy - LROW / 2, height: LROW }}>
-              <span aria-hidden className="absolute flex -translate-x-1/2 items-center justify-center" style={{ left: LX - 4 }}>
-                {s.id === wantedId && <span className="absolute h-6 w-6 rounded-full border-2 border-[var(--tsr-warning-strong)]" />}
-                {passed && !green ? (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--tsr-border-primary)] bg-[var(--tsr-bg-surface)]"><span className="h-px w-1.5 bg-[var(--tsr-text-subtle)]" /></span>
-                ) : (
-                  <span className={`flex h-4 w-4 items-center justify-center rounded-full transition-colors duration-150 ${green ? 'bg-[var(--tsr-success-strong)]' : 'bg-[var(--tsr-border-primary)]'}`}>
-                    {green && (
-                      <svg viewBox="0 0 12 12" width={10} height={10} aria-hidden><path d="M2.5 6.2l2.2 2.2 4.6-4.9" stroke="var(--tsr-text-on-primary)" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    )}
-                  </span>
-                )}
-              </span>
-              <span className={`${now ? 't-l1 text-[var(--tsr-text-primary)]' : st === 'done' ? 't-p2 text-[var(--tsr-text-body)]' : 't-p2 text-[var(--tsr-text-tertiary)]'} truncate`} style={{ paddingLeft: LX + 18 }}>
-                {s.title}
-              </span>
-            </div>
-          )
-        })}
-        <Walker avatar={avatar} name={name} initials={initials} size={32} left={`${LX}px`} top={y} at={y} />
-      </div>
     </Window>
   )
 }

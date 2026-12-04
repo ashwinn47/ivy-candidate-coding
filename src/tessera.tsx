@@ -738,12 +738,12 @@ export function TsrCellSubtext({ text, subtext, bold = true, className = '' }: {
 // Avatar (Tessera Console, set 303:28484; v306): a round avatar that fills its box. Text: the initials on the colour's
 // fill; Placeholder: the person glyph on it. Color Blue (blue fill, blue text) or Purple. The person's name is its
 // accessible name.
-export function TsrAvatar({ name, initials, placeholder = false, color = 'blue', className = '' }: { name: string; initials?: string; placeholder?: boolean; color?: 'blue' | 'purple'; className?: string }) {
+export function TsrAvatar({ name, initials, placeholder = false, color = 'blue', small = false, className = '' }: { name: string; initials?: string; placeholder?: boolean; color?: 'blue' | 'purple'; small?: boolean; className?: string }) {
   const tone = color === 'purple' ? 'bg-[var(--tsr-purple-fill)] text-[var(--tsr-purple-text)]' : 'bg-[var(--tsr-blue-fill)] text-[var(--tsr-blue-text)]'
   const text = initials ?? name.split(/\s+/).map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase()
   return (
     <span role="img" aria-label={name} data-tsr-avatar={placeholder ? 'placeholder' : 'text'} className={`flex h-full w-full items-center justify-center rounded-full ${tone} ${className}`}>
-      {placeholder ? <Fa name="o-user" size={18} /> : <span className="t-l1">{text}</span>}
+      {placeholder ? <Fa name="o-user" size={small ? 12 : 18} /> : <span className={small ? 't-l3' : 't-l1'}>{text}</span>}
     </span>
   )
 }

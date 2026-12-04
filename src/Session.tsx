@@ -2083,7 +2083,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
       {/* Coding 4 (v304): the trail the avatar walks, in place of the bar and the list. */}
       {KIND === 'coding4' ? (
-        <ProgressTrail avatar={myAvatar} initials={CANDIDATE.initials} name={CANDIDATE.name} waiting={!started} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} />
+        <ProgressTrail avatar={myAvatar} initials={CANDIDATE.initials} name={CANDIDATE.name} waiting={!started} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} />
       ) : (
         <ProjectMap badge={myAvatar} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
       )}
