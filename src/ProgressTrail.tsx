@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { MapGroup } from './task'
 import type { MapMark } from './ProjectMap'
+import { TsrAvatar, TsrChip, type ChipColor } from './tessera'
 
 // Coding 4's progress (v304, Aswin: a zigzag path "the big one will be the candidate avatar, the small ones will be
 // each subtasks, the current task will be shown above the flow by default, and the current task will change to
@@ -11,14 +12,13 @@ import type { MapMark } from './ProjectMap'
 // own instead, and leaving it brings the one in hand back. Nothing happens on a click.
 type Spot = { id: string; title: string; group: string; row: number; x: number; y: number; at: number }
 type State = 'done' | 'now' | 'todo' | MapMark
-const SAYS: Record<State, string> = { done: 'Done', now: 'In progress', todo: 'To do', skipped: 'Skipped', na: 'Not needed' }
-const CHIP: Record<State, string> = {
-  done: 'bg-[var(--tsr-success-surface)] text-[var(--tsr-green-text)]',
-  now: 'bg-[var(--tsr-yellow-surface)] text-[var(--tsr-yellow-text)]',
-  todo: 'bg-[var(--tsr-bg-muted)] text-[var(--tsr-text-body)]',
-  skipped: 'bg-[var(--tsr-bg-muted)] text-[var(--tsr-text-subtle)]',
-  na: 'bg-[var(--tsr-bg-muted)] text-[var(--tsr-text-subtle)]',
-}
+// v306 (Aswin: "status should be only to-do, in-progress and done"): three words only. A subtask passed by or no
+// longer needed is not done, so it says To do (its circle still shows the dash); an off-path notice rings its circle
+// but does not change the word.
+const SAYS: Record<State, string> = { done: 'Done', now: 'In progress', todo: 'To do', skipped: 'To do', na: 'To do' }
+// v306 (Aswin: "use tessera colors for status chips"): Tessera's Chip (Small, Primary, Rounded), as the app's other
+// status chips: Done green, In progress blue, To do gray.
+const CHIP: Record<State, ChipColor> = { done: 'green', now: 'blue', todo: 'gray', skipped: 'gray', na: 'gray' }
 
 // The trail's drawing, in its own units (it scales to the card's width): the left and right edges, the radius of a
 // turn, where the avatar waits, the first row and the gap between rows. v305 (Aswin: "no need to show the whole path.
@@ -40,7 +40,8 @@ function layout(map: MapGroup[]) {
     const from = ltr ? L + TURN : R - TURN
     g.items.forEach((it, k) => {
       const x = slotX(ltr ? k : SLOTS - 1 - k)
-      spots.push({ id: it.id, title: it.title, group: g.title, row, x, y, at: run + Math.abs(x - from) })
+      // v306 (Aswin: "replace get set up with Task"): the first group is called Task here.
+      spots.push({ id: it.id, title: it.title, group: g.id === 'setup' ? 'Task' : g.title, row, x, y, at: run + Math.abs(x - from) })
     })
     if (row === map.length - 1) {
       const last = spots[spots.length - 1]
@@ -58,7 +59,7 @@ function layout(map: MapGroup[]) {
   return { spots, d, height }
 }
 
-export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do this first', avatar, initials, waiting = false }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; avatar?: ReactNode; initials: string; waiting?: boolean }) {
+export function ProgressTrail({ map, done, marks = {}, wanted, avatar, initials, name, waiting = false }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; avatar?: ReactNode; initials: string; name: string; waiting?: boolean }) {
   const { spots, d, height } = layout(map)
   const settled = (id: string) => !!done[id] || !!marks[id]
   const inHand = spots.findIndex((s) => !settled(s.id))
@@ -134,7 +135,6 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
     return i === inHand && !waiting ? 'now' : 'todo'
   }
   const shown = hover ?? (allDone ? null : Math.max(0, inHand))
-  const want = shown !== null && hover === null && spots[shown]?.id === wantedId
 
   return (
     <div data-trail className="flex min-h-0 flex-col">
@@ -144,7 +144,7 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
           <>
             <div className="flex items-center justify-between gap-2">
               <span className="t-p3 truncate text-[var(--tsr-text-tertiary)]">All tasks</span>
-              <span className={`t-l3 shrink-0 rounded-full px-2 py-px ${CHIP.done}`}>{done.submit ? 'Submitted' : 'Done'}</span>
+              <span data-trail-state="done" className="shrink-0"><TsrChip color={CHIP.done}>Done</TsrChip></span>
             </div>
             <div className="t-l1 mt-0.5 text-[var(--tsr-text-primary)]">{done.submit ? 'Well done, your work is in' : 'Everything passes'}</div>
           </>
@@ -152,7 +152,7 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
           <>
             <div className="flex items-center justify-between gap-2">
               <span className="t-p3 truncate text-[var(--tsr-text-tertiary)]">{spots[shown].group}</span>
-              <span data-trail-state={want ? 'wanted' : stateOf(shown)} className={`t-l3 shrink-0 rounded-full px-2 py-px ${want ? 'bg-[var(--tsr-warning-surface)] text-[var(--tsr-amber-text)]' : CHIP[stateOf(shown)]}`}>{want ? wantedTip : SAYS[stateOf(shown)]}</span>
+              <span data-trail-state={stateOf(shown)} className="shrink-0"><TsrChip color={CHIP[stateOf(shown)]}>{SAYS[stateOf(shown)]}</TsrChip></span>
             </div>
             <div className="t-l1 mt-0.5 text-[var(--tsr-text-primary)]">{spots[shown].title}</div>
           </>
@@ -187,7 +187,8 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
         </svg>
         {/* The avatar, over the trail, where the walk has got to. */}
         <span data-trail-avatar data-at={Math.round(dist)} aria-hidden className="pointer-events-none absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-[var(--tsr-bg-muted)] shadow-[0_0_0_3px_var(--tsr-bg-surface),0_1px_4px_rgba(0,0,0,0.25)]" style={{ left: `${(point.x / W) * 100}%`, top: `${(point.y / height) * 100}%` }}>
-          {avatar ?? <span className="t-l3 text-[var(--tsr-text-body)]">{initials}</span>}
+          {/* No avatar chosen (v306): Tessera's Avatar, the initials on blue. */}
+          {avatar ?? <TsrAvatar name={name} initials={initials} />}
         </span>
         </div>
       </div>
