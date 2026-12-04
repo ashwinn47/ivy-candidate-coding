@@ -9,7 +9,7 @@ import type { MapMark } from './ProjectMap'
 // candidate's avatar starts above the trail and stands on the subtask in hand; behind it the trail and the circles
 // are green. Above the trail, the subtask in hand (its group, its words, its state); a circle pointed at shows its
 // own instead, and leaving it brings the one in hand back. Nothing happens on a click.
-type Spot = { id: string; title: string; group: string; x: number; y: number; at: number }
+type Spot = { id: string; title: string; group: string; row: number; x: number; y: number; at: number }
 type State = 'done' | 'now' | 'todo' | MapMark
 const SAYS: Record<State, string> = { done: 'Done', now: 'In progress', todo: 'To do', skipped: 'Skipped', na: 'Not needed' }
 const CHIP: Record<State, string> = {
@@ -21,9 +21,13 @@ const CHIP: Record<State, string> = {
 }
 
 // The trail's drawing, in its own units (it scales to the card's width): the left and right edges, the radius of a
-// turn, where the avatar waits, the first row and the gap between rows.
-const W = 300, L = 24, R = 276, TURN = 14, START = 20, TOP = 58, GAP = 44, SLOTS = 5
-const slotX = (k: number) => L + 32 + (k * (R - L - 64)) / (SLOTS - 1)
+// turn, where the avatar waits, the first row and the gap between rows. v305 (Aswin: "no need to show the whole path.
+// can show current and the next task zoomed in. which can be scrolled to view the remaining. add shadow to show
+// there's a scroll"): drawn larger, and the card shows two rows at a time (VIEW high), the one in hand at the top;
+// the rest is a scroll away, with a shade at the edge that has more.
+const W = 300, L = 28, R = 272, TURN = 22, START = 26, TOP = 80, GAP = 76, SLOTS = 5
+const VIEW = 2 * GAP + 24
+const slotX = (k: number) => L + 36 + (k * (R - L - 72)) / (SLOTS - 1)
 const QUARTER = (Math.PI * TURN) / 2
 
 function layout(map: MapGroup[]) {
@@ -36,7 +40,7 @@ function layout(map: MapGroup[]) {
     const from = ltr ? L + TURN : R - TURN
     g.items.forEach((it, k) => {
       const x = slotX(ltr ? k : SLOTS - 1 - k)
-      spots.push({ id: it.id, title: it.title, group: g.title, x, y, at: run + Math.abs(x - from) })
+      spots.push({ id: it.id, title: it.title, group: g.title, row, x, y, at: run + Math.abs(x - from) })
     })
     if (row === map.length - 1) {
       const last = spots[spots.length - 1]
@@ -50,7 +54,7 @@ function layout(map: MapGroup[]) {
     d += ` H ${to} A ${TURN} ${TURN} 0 0 ${sweep} ${edge} ${y + TURN} V ${ny - TURN} A ${TURN} ${TURN} 0 0 ${sweep} ${ltr ? R - TURN : L + TURN} ${ny}`
     run += Math.abs(to - from) + QUARTER + (GAP - 2 * TURN) + QUARTER
   })
-  const height = TOP + (map.length - 1) * GAP + 26
+  const height = TOP + (map.length - 1) * GAP + 40
   return { spots, d, height }
 }
 
@@ -96,6 +100,33 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
   }, [dist, d])
 
   const [hover, setHover] = useState<number | null>(null)
+
+  // The window on the trail: the row in hand at its top (the start, before the work; the last row at the end). It
+  // moves there when the work moves to another row; the candidate can scroll anywhere in between. The shades say
+  // there is more above or below.
+  const scroller = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ up: false, down: false })
+  const look = () => {
+    const el = scroller.current
+    if (el) setMore({ up: el.scrollTop > 2, down: el.scrollTop + el.clientHeight < el.scrollHeight - 2 })
+  }
+  const row = allDone ? map.length - 1 : waiting && inHand === 0 ? -1 : (spots[inHand]?.row ?? 0)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const scale = el.clientWidth / W
+    const top = row <= 0 ? 0 : Math.max(0, (TOP + row * GAP - 44) * scale)
+    el.scrollTo({ top, behavior: el.dataset.placed ? 'smooth' : 'auto' })
+    el.dataset.placed = '1'
+    look()
+  }, [row, map.length])
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const ro = new ResizeObserver(look)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const stateOf = (i: number): State => {
     const s = spots[i]
     if (done[s.id]) return 'done'
@@ -127,37 +158,42 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip = 'Do t
           </>
         )}
       </div>
-      <div className="min-h-0 overflow-auto px-2 pb-2">
+      <div className="relative min-h-0">
+      <div ref={scroller} data-trail-window onScroll={look} className="trail-window overflow-y-auto overflow-x-hidden" style={{ aspectRatio: `${W} / ${VIEW}` }}>
         <div className="relative">
         <svg data-trail-map viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full" role="list" aria-label="Your progress">
-          <path ref={pathRef} d={d} fill="none" stroke="var(--tsr-border-subtle)" strokeWidth={5} strokeLinecap="round" />
-          {dist > 0 && <path d={d} fill="none" stroke="var(--tsr-success-strong)" strokeWidth={5} strokeLinecap="round" strokeDasharray={`${dist} 100000`} />}
+          <path ref={pathRef} d={d} fill="none" stroke="var(--tsr-border-subtle)" strokeWidth={6} strokeLinecap="round" />
+          {dist > 0 && <path d={d} fill="none" stroke="var(--tsr-success-strong)" strokeWidth={6} strokeLinecap="round" strokeDasharray={`${dist} 100000`} />}
           {spots.map((s, i) => {
             const st = stateOf(i)
             const passed = s.at <= dist + 0.5 && (st === 'done' || !!marks[s.id])
             const green = passed && st === 'done'
-            const under = Math.abs(point.x - s.x) < 10 && Math.abs(point.y - s.y) < 10
+            const under = Math.abs(point.x - s.x) < 14 && Math.abs(point.y - s.y) < 14
             return (
               <g key={s.id} role="listitem" aria-label={`${s.group}: ${s.title}, ${SAYS[st]}`} data-trail-item={s.id} data-state={st} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover((h) => (h === i ? null : h))} className="cursor-default">
-                <circle cx={s.x} cy={s.y} r={16} fill="transparent" />
-                {hover === i && !under && <circle cx={s.x} cy={s.y} r={13} fill="none" stroke="var(--tsr-interactive-primary)" strokeWidth={2} />}
-                {s.id === wantedId && !under && <circle cx={s.x} cy={s.y} r={13} fill="none" stroke="var(--tsr-warning-strong)" strokeWidth={2} />}
+                <circle cx={s.x} cy={s.y} r={20} fill="transparent" />
+                {hover === i && !under && <circle cx={s.x} cy={s.y} r={17} fill="none" stroke="var(--tsr-interactive-primary)" strokeWidth={2} />}
+                {s.id === wantedId && !under && <circle cx={s.x} cy={s.y} r={17} fill="none" stroke="var(--tsr-warning-strong)" strokeWidth={2} />}
                 {passed && !green ? (
-                  <circle cx={s.x} cy={s.y} r={8} fill="var(--tsr-bg-surface)" stroke="var(--tsr-border-primary)" strokeWidth={2} />
+                  <circle cx={s.x} cy={s.y} r={11} fill="var(--tsr-bg-surface)" stroke="var(--tsr-border-primary)" strokeWidth={2.5} />
                 ) : (
-                  <circle cx={s.x} cy={s.y} r={9} fill={green ? 'var(--tsr-success-strong)' : 'var(--tsr-border-primary)'} className="transition-colors duration-150" />
+                  <circle cx={s.x} cy={s.y} r={12} fill={green ? 'var(--tsr-success-strong)' : 'var(--tsr-border-primary)'} className="transition-colors duration-150" />
                 )}
-                {green && <path d={`M${s.x - 3.5} ${s.y} l2.5 2.5 l4.5 -5`} stroke="var(--tsr-text-on-primary)" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />}
-                {passed && !green && <path d={`M${s.x - 3} ${s.y} h6`} stroke="var(--tsr-text-subtle)" strokeWidth={1.6} strokeLinecap="round" />}
+                {green && <path d={`M${s.x - 4.5} ${s.y} l3.2 3.2 l5.8 -6.4`} stroke="var(--tsr-text-on-primary)" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+                {passed && !green && <path d={`M${s.x - 4} ${s.y} h8`} stroke="var(--tsr-text-subtle)" strokeWidth={1.6} strokeLinecap="round" />}
               </g>
             )
           })}
         </svg>
         {/* The avatar, over the trail, where the walk has got to. */}
-        <span data-trail-avatar data-at={Math.round(dist)} aria-hidden className="pointer-events-none absolute flex h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-[var(--tsr-bg-muted)] shadow-[0_0_0_3px_var(--tsr-bg-surface),0_1px_4px_rgba(0,0,0,0.25)]" style={{ left: `${(point.x / W) * 100}%`, top: `${(point.y / height) * 100}%` }}>
+        <span data-trail-avatar data-at={Math.round(dist)} aria-hidden className="pointer-events-none absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-[var(--tsr-bg-muted)] shadow-[0_0_0_3px_var(--tsr-bg-surface),0_1px_4px_rgba(0,0,0,0.25)]" style={{ left: `${(point.x / W) * 100}%`, top: `${(point.y / height) * 100}%` }}>
           {avatar ?? <span className="t-l3 text-[var(--tsr-text-body)]">{initials}</span>}
         </span>
         </div>
+      </div>
+      {/* The shades: a soft shadow along the edge that has more of the trail behind it. */}
+      <span data-trail-more-up={more.up ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-black/10 to-transparent transition-opacity duration-150 ${more.up ? 'opacity-100' : 'opacity-0'}`} />
+      <span data-trail-more-down={more.down ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black/10 to-transparent transition-opacity duration-150 ${more.down ? 'opacity-100' : 'opacity-0'}`} />
       </div>
     </div>
   )

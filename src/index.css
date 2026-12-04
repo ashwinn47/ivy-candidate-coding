@@ -37,6 +37,9 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .map-land { animation: map-land 300ms ease-out both; }
 /* The avatar walking the Progress line (v302): it slides to where the work is, and hops when a group is passed. */
 .map-walk { transition: left 300ms ease-in-out; }
+/* Coding 4's trail window (v305): it scrolls, without a scrollbar; shades at its edges say there is more. */
+.trail-window { scrollbar-width: none; }
+.trail-window::-webkit-scrollbar { display: none; }
 @keyframes map-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } 70% { transform: translateY(1px); } }
 .map-hop { animation: map-hop 300ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .map-walk { transition: none; } .map-hop { animation: none; } }
