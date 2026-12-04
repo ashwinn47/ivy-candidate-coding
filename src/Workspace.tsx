@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react'
+import type { BoardElements } from './alt/Board'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import { Fa, TsrButton, TsrPillTabs, type FaName } from './tessera'
-import { IvyFace } from './IvyVideo'
-import { LiveTimer } from './RealTime'
+import { IvyMark } from './Ivy'
 import { Preview, rememberIfItBuilds } from './Preview'
 import { CANDIDATE, STARTER, langOf, type File, type RunResult } from './task'
 import { compile } from './sandbox'
-import { Markdown, OpenFile } from './Markdown'
+import { Markdown, OpenFile, ProjectFiles } from './Markdown'
 import { ago, changes as gitChanges, diffLines, diffStat, makeCommit, snapshotOf, unified, type Commit } from './git'
 
 // One entry in the history of the code: who changed what, and when.
@@ -18,6 +19,22 @@ export const PREVIEW = 'preview'
 export const TERMINAL = 'terminal:1'
 // The read-only test console: Run tests opens it, and Session supplies what it shows.
 export const TESTS = 'tests'
+// The whiteboard as a tab of the workspace (v253, Mani on 1 Dec: "whiteboard is also a tab ... it's all the same
+// editor, same stack"): Excalidraw, opened from the brief, the new tab page, or the tab strip.
+export const WHITEBOARD = 'whiteboard'
+// The code editor's loader puts an AMD `define` on the page; one of Excalidraw's libraries (es6-promise-pool) then
+// registers itself with it instead of exporting, and the board throws "is not a constructor". It is taken off the
+// page while the board's code loads, and put back.
+const Board = lazy(async () => {
+  const w = window as unknown as { define?: unknown }
+  const amd = w.define
+  w.define = undefined
+  try {
+    return await import('./alt/Board')
+  } finally {
+    w.define = amd
+  }
+})
 const PROBLEMS = 'problems'
 const isTerminal = (t: string) => t.startsWith('terminal:')
 const isDiff = (t: string) => t.startsWith('diff:')
@@ -43,19 +60,12 @@ type Props = {
   onRun: () => unknown
   // The Tests tab's content; the workspace only gives it a tab.
   testsPane: ReactNode
-  // The bar along the bottom holds the session's actions: Leave on the left, Run tests and Submit on the right.
-  onLeave: () => void
-  // Leave lives on the channel's header; the bottom bar only carries it while the channel is hidden.
-  showLeave?: boolean
-  onSubmit: () => void
-  canSubmit: boolean
-  submitLabel: string
+  // Run tests is at the right end of the tab strip; Submit is in the session's top bar, over the workspace, where
+  // Leave was (v274, Mani on 3 Dec: one way out, and no bar along the bottom wasting space).
   running: boolean
   locked: boolean
   canRun: boolean
   showFiles: boolean
-  elapsed: string
-  onToggleChat: () => void
   // From scratch: nothing is installed and the app is not running until the candidate does it.
   installed: boolean
   devRunning: boolean
@@ -68,6 +78,48 @@ type Props = {
   reveal?: Set<string> | null
   // Who is writing the code right now, for the history: the candidate unless the session says Ivy.
   author?: 'ivy' | 'you'
+  // The candidate did something that is not the next thing on the path; the session decides what to show and say.
+  onOffPath?: (slip: Slip) => void
+  // What the session shows for it: a strip across the top of the open pane. `guardBell` is its place in the
+  // status row, for bringing a closed strip back.
+  guard?: ReactNode
+  guardBell?: ReactNode
+  // The walkthrough of the brief: the README sections in focus, and how the candidate says they have read them.
+  brief?: { sections: string[]; onConfirm?: () => void } | null
+  // Progress: the project map. It takes the bottom half of the files pane, under whichever of its views is open.
+  // `onFilesPane` says whether that pane is on screen, so the session can show the map elsewhere when it is not.
+  progress?: ReactNode
+  // Progress folded down to its one grey line: the files then take the rest of the pane.
+  progressFolded?: boolean
+  onFilesPane?: (open: boolean) => void
+  // Coding 3 (v277): the files pane, with Progress under it, is drawn in this element (the column on the left of
+  // the Secure Browser shell) instead of beside the editor, and it cannot be hidden there.
+  filesHost?: HTMLElement | null
+}
+
+// A step off the path. `unknown` is a command the project does not have (with the closest one that it does, if
+// any); the `needs-` kinds are an action that wants an earlier step done first.
+export type Slip = { kind: 'unknown' | 'needs-install' | 'needs-dev'; from: 'terminal' | 'run'; cmd?: string; suggest?: string }
+
+// The commands a candidate is likely to mean, for "did you mean" after a typing slip.
+const KNOWN = ['npm install', 'npm run dev', 'npm test', 'npm run test:run', 'npm start', 'git status', 'git diff', 'git add .', 'git log', 'git commit -m', 'ls', 'cat', 'pwd', 'clear', 'help']
+// Letters to change to get from one text to the other.
+const distance = (a: string, b: string) => {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = keep
+    }
+  }
+  return row[b.length]
+}
+const closest = (cmd: string): string | undefined => {
+  const best = KNOWN.map((k) => ({ k, d: distance(cmd.toLowerCase(), k) })).sort((x, y) => x.d - y.d)[0]
+  return best && best.d > 0 && best.d <= Math.max(2, Math.floor(best.k.length / 3)) ? best.k : undefined
 }
 
 // What the flow control uses to show the candidate at work without taking the keyboard focus: `mark` shows a
@@ -87,7 +139,7 @@ const authors = (name: string, value: string): ('ivy' | 'you')[] => {
 const KIND = (name: string): { icon: FaName; color: string; tag: string } =>
   name.endsWith('.md') ? { icon: 'o-document-text', color: 'var(--tsr-blue-text)', tag: 'MD' } : name.endsWith('.json') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '{}' } : /\.test\.jsx?$/.test(name) ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'TEST' } : name.endsWith('.jsx') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'JSX' } : name.endsWith('.html') ? { icon: 'o-code-bracket', color: 'var(--tsr-amber-text)', tag: '<>' } : name.endsWith('.test.js') ? { icon: 'o-check-circle', color: 'var(--tsr-red-text)', tag: 'JS' } : name.endsWith('.css') ? { icon: 'o-code-bracket', color: 'var(--tsr-purple-text)', tag: 'CSS' } : { icon: 'o-code-bracket', color: 'var(--tsr-yellow-text)', tag: 'JS' }
 const base = (name: string) => name.split('/').pop() ?? name
-const label = (t: string, files: File[]) => (kindOf(t) === PREVIEW ? `Preview${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : t === TESTS ? 'Tests' : kindOf(t) === PROBLEMS ? `Problems${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : isTerminal(t) ? `Terminal ${t.split(':')[1]}` : isDiff(t) ? `${base(t.slice(5))} (changes)` : isNew(t) ? 'New tab' : files.some((f) => f.name === t) ? base(t) : t)
+const label = (t: string, files: File[]) => (t === WHITEBOARD ? 'Whiteboard' : kindOf(t) === PREVIEW ? `Preview${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : t === TESTS ? 'Tests' : kindOf(t) === PROBLEMS ? `Problems${nthOf(t) > 1 ? ` ${nthOf(t)}` : ''}` : isTerminal(t) ? `Terminal ${t.split(':')[1]}` : isDiff(t) ? `${base(t.slice(5))} (changes)` : isNew(t) ? 'New tab' : files.some((f) => f.name === t) ? base(t) : t)
 const size = (s: string) => {
   const b = new TextEncoder().encode(s).length
   return b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`
@@ -169,16 +221,22 @@ const problemsOf = (files: File[]): { name: string; message: string }[] => {
 // The exercise in the shape of Crucible's sandbox, working end to end: tabs, split view, a new tab launcher,
 // files with folders, create, rename and delete, search, outline, problems, git with staging, commits and diffs,
 // numbered terminals with a shell, and the preview with reload, phone width and a window of its own.
-export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, onLeave, showLeave = false, onSubmit, canSubmit, submitLabel, running, locked, canRun, showFiles, elapsed, onToggleChat, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you' }: Props) {
+export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, run, onRun, testsPane, running, locked, canRun, showFiles, installed, devRunning, onAction, script, hand, reveal: parts, author = 'you', onOffPath, guard, guardBell, brief, progress, progressFolded = false, onFilesPane, filesHost }: Props) {
   const has = (part: string) => !parts || parts.has(part)
   // Walkthrough focus: fr keeps the part's frame and blurs what is inside it; rv blurs the whole element. Parts:
   // 'editor' (the open file, sharp from the start), 'tabs' (the other tabs and the tab tools), 'files', 'actions'.
   const fr = (part: string) => (parts ? `part ${parts.has(part) ? '' : 'part-off'}` : '')
   const rv = (part: string) => `part-rv ${has(part) ? '' : 'part-rv-off'}`
-  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])
+  const [tabs, setTabs] = useState<string[]>([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS, WHITEBOARD])
+  // What is drawn on the whiteboard tab, kept here so it survives the tab being closed (v253).
+  const boardEls = useRef<BoardElements | undefined>(undefined)
   const [side, setSide] = useState<string | null>(null)
   const [pane, setPane] = useState<Pane>('files')
   const [sidebar, setSidebar] = useState(true)
+  useEffect(() => {
+    onFilesPane?.(sidebar && showFiles)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sidebar, showFiles])
   const [folders, setFolders] = useState<string[]>([])
   // The help folder starts closed: it is there when needed and keeps the project's own files in view.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set(['help']))
@@ -333,15 +391,27 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     ed.setPosition({ lineNumber: line, column: 1 })
     ed.focus()
   }
+  // The line is applied by the editor showing the file: at once if it shows it already, else when it mounts with it
+  // or moves to it (onMount, onDidChangeModel; v253: the brief's Open landed on line 1).
   const goTo = useCallback(
     (name: string, line: number) => {
       pending.current = { name, line }
       open(name)
       const ed = editors.current.get(name)
-      if (ed) reveal(ed, line)
+      if (ed?.getDomNode()?.isConnected && ed.getModel()?.uri.path.replace(/^\//, '') === name) reveal(ed, line)
     },
     [open],
   )
+  // A link in a brief (v253): a tool tab ("tab:whiteboard"), a file at a line ("src/App.jsx#L12"), or a file.
+  const openLink = (to: string) => {
+    if (to.startsWith('tab:')) {
+      const tool = to.slice(4)
+      return open(tool === 'whiteboard' ? WHITEBOARD : tool === 'preview' ? PREVIEW : tool === 'tests' ? TESTS : tool === 'terminal' ? TERMINAL : tool)
+    }
+    const at = /^(.+)#L(\d+)$/.exec(to)
+    if (at) return goTo(at[1], Number(at[2]))
+    open(to)
+  }
   const onMount: OnMount = (ed, m) => {
     monacoRef.current = m
     const name = ed.getModel()?.uri.path.replace(/^\//, '') ?? ''
@@ -349,6 +419,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     setMounted((n) => n + 1)
     ed.onDidChangeCursorPosition((e) => setPos({ line: e.position.lineNumber, col: e.position.column }))
     if (pending.current?.name === name) reveal(ed, pending.current.line)
+    // One editor shows several files in turn; when it moves to another file it puts back that file's last view, so
+    // a pending line is applied once the move is done (v253).
+    ed.onDidChangeModel(() => {
+      const now = ed.getModel()?.uri.path.replace(/^\//, '') ?? ''
+      editors.current.set(now, ed)
+      const p = pending.current
+      if (p?.name === now) window.requestAnimationFrame(() => reveal(ed, p.line))
+    })
   }
   // The editor follows the Tessera mode: when light or dark is switched, the theme is rebuilt from the tokens.
   useEffect(() => {
@@ -555,13 +633,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       return
     }
     if (/^(npm (test|t|run test|run test:run)|npx vitest( run)?)$/.test(c)) {
-      if (!installed) return print("sh: node --test: tests need node_modules. Run 'npm install' first.")
-      if (!canRun) return print('The task is over; the code is read only.')
+      if (!installed) return (onOffPath?.({ kind: 'needs-install', from: 'terminal', cmd: c }), print('sh: vitest: command not found', 'hint: install the dependencies first: npm install'))
+      if (!canRun) return print('The session is over; the code is read only.')
+      if (!devRunning) return (onOffPath?.({ kind: 'needs-dev', from: 'terminal', cmd: c }), print('hint: start the app first: npm run dev. The tests come after you have seen it run.'))
       print(`> bookshelf@0.0.0 ${c.includes(':run') ? 'test:run' : 'test'}`, `> vitest${c.includes('run') && !c.endsWith('run test') ? ' run' : ''}`, '', 'Running in the Tests tab. The output there is read only.')
       return void onRun()
     }
     if (c === 'npm run dev' || c === 'npm start') {
-      if (!installed) return print("sh: vite: command not found. Run 'npm install' first.")
+      if (!installed) return (onOffPath?.({ kind: 'needs-install', from: 'terminal', cmd: c }), print('sh: vite: command not found', 'hint: install the dependencies first: npm install'))
       onAction('dev')
       open(PREVIEW)
       return print('', '> bookshelf@0.0.0 dev', '> vite', '', '  VITE v5.4.0  ready in 212 ms', '', '  ➜  Local:   http://localhost:5173/', `  ➜  Tunnel:  ${TUNNEL}`)
@@ -634,7 +713,15 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       return print(`git: '${sub ?? ''}' is not a git command.`, 'Available here: status, diff [--stat] [file], add <file|.>, reset, commit -m "msg" [-a], log [--oneline], branch')
     }
     if (bin === 'help') return print('npm test · npm run dev · ls [dir] · cat <file> · touch <file> · mkdir <dir> · rm <file> · pwd · echo · clear · git <status|diff|add|reset|commit|log|branch>')
-    print(`bash: ${bin}: command not found`)
+    // A command the project does not have. The shell says so in its own words; under it, the closest command
+    // that exists, or the next one on the path.
+    const suggest = closest(c)
+    const next = !installed ? 'npm install' : !devRunning ? 'npm run dev' : !run ? 'npm test' : undefined
+    onOffPath?.({ kind: 'unknown', from: 'terminal', cmd: c, suggest })
+    print(
+      bin === 'npm' && args[0] === 'run' ? `npm error Missing script: "${args[1] ?? ''}"` : bin === 'npm' ? `npm error Unknown command: "${args[0] ?? ''}"` : `bash: ${bin}: command not found`,
+      suggest ? `hint: did you mean: ${suggest}` : next ? `hint: the next step is: ${next}` : 'hint: type help for the commands that work here',
+    )
   }
   // The played candidate's caret and selection are decorations, so the editor never takes the focus.
   const ghost = useRef<{ name: string; ids: string[] } | null>(null)
@@ -718,6 +805,14 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
   // One pane: a file, a diff, a terminal, the preview, changes, problems or the launcher.
   const renderPane = (t: string, isSide: boolean): ReactNode => {
     if (t === TESTS) return testsPane
+    if (t === WHITEBOARD)
+      return (
+        <div data-ws-board className="relative min-h-0 flex-1">
+          <Suspense fallback={<div className="flex h-full items-center justify-center t-p2 text-[var(--tsr-text-body)]">Loading the whiteboard</div>}>
+            <Board locked={!!locked} initial={boardEls.current} onChange={(els) => (boardEls.current = els)} />
+          </Suspense>
+        </div>
+      )
     if (isTerminal(t)) {
       const term = terms[t] ?? { lines: [], history: [] }
       return (
@@ -737,7 +832,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <Prompt /> <span className="text-[var(--tsr-text-primary)]">{l.slice(promptLine.length + 1)}</span>
                 </div>
               ) : (
-                <div key={i} className={`whitespace-pre-wrap ${l.startsWith('✖') || l.startsWith('    ') || (l.startsWith('-') && !l.startsWith('---')) ? 'text-[var(--tsr-error-strong)]' : l.startsWith('✔') || (l.startsWith('+') && !l.startsWith('+++')) ? 'text-[var(--tsr-success-strong)]' : l.startsWith('ℹ') || l.startsWith('@@') ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-body)]'}`}>
+                <div key={i} {...(l.startsWith('hint: ') ? { 'data-hint': '' } : {})} className={`whitespace-pre-wrap ${l.startsWith('hint: ') ? 'text-[var(--tsr-warning-strong)]' : l.startsWith('✖') || l.startsWith('    ') || (l.startsWith('-') && !l.startsWith('---')) ? 'text-[var(--tsr-error-strong)]' : l.startsWith('✔') || (l.startsWith('+') && !l.startsWith('+++')) ? 'text-[var(--tsr-success-strong)]' : l.startsWith('ℹ') || l.startsWith('@@') ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-body)]'}`}>
                   {l || ' '}
                 </div>
               ),
@@ -825,6 +920,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       const tools: { icon: FaName; title: string; text: string; go: () => void; badge?: number }[] = [
         { icon: 'o-command-line', title: 'Terminal', text: 'A shell in the sandbox: npm test, git, ls, cat', go: () => newTerminal(t) },
         { icon: 'o-computer-desktop', title: 'Preview', text: 'The app, running from your code', go: () => openNew(PREVIEW, t) },
+        { icon: 'o-pencil-square', title: 'Whiteboard', text: 'Sketch your plan: screens, boxes and arrows', go: () => open(WHITEBOARD, t) },
         { icon: 'o-source-control', title: 'Changes', text: 'What you changed since the last commit; stage and commit', go: () => (setSidebar(true), setPane('changes'), close(t)), badge: changes.length || undefined },
         { icon: 'o-exclamation-circle', title: 'Problems', text: 'Parse errors and failing tests', go: () => openNew(PROBLEMS, t), badge: problems.length || undefined },
         { icon: 'o-magnifying-glass', title: 'Search', text: 'Find text across the files', go: () => (setSidebar(true), setPane('search'), close(t)) },
@@ -866,7 +962,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     if (!f) return <div className="flex flex-1 items-center justify-center text-[var(--tsr-text-subtle)]">Nothing open</div>
     const crumbs = f.name.split('/')
     const sym = symbols(f)
-    const rendered = f.language === 'markdown' && !mdSource.has(f.name)
+    // While Ivy walks through the brief the README shows as a page, whatever the candidate had picked.
+    const walking = brief && f.name === 'README.md' ? brief : null
+    const rendered = f.language === 'markdown' && (!!walking || !mdSource.has(f.name))
     const here = isSide ? sym[0] : [...sym].reverse().find((s) => s.line <= pos.line) ?? sym[0]
     return (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -921,7 +1019,9 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
         {rendered && (
           <div className="min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-[780px] px-5 py-3">
-              <OpenFile.Provider value={open}><Markdown source={f.value} /></OpenFile.Provider>
+              <ProjectFiles.Provider value={files}>
+                <OpenFile.Provider value={openLink}><Markdown source={f.value} focus={walking?.sections} onConfirm={walking?.onConfirm} /></OpenFile.Provider>
+              </ProjectFiles.Provider>
             </div>
           </div>
         )}
@@ -934,7 +1034,13 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             onMount={onMount}
             beforeMount={(m) => m.editor.defineTheme('tessera', monacoTheme())}
             // The editor reports a change when it swaps one file for another; a read-only file never takes one.
-            onChange={(v) => !f.readOnly && !locked && v !== undefined && v !== f.value && onEdit(f.name, v)}
+            // v253: nor does a file the editor has already left: going from App.jsx straight to the README (as the
+            // brief's links now do) reported the README's text as an edit to App.jsx, under App.jsx's handler.
+            onChange={(v) => {
+              const now = editors.current.get(f.name)?.getModel()?.uri.path.replace(/^\//, '')
+              if (now && now !== f.name) return
+              if (!f.readOnly && !locked && v !== undefined && v !== f.value) onEdit(f.name, v)
+            }}
             options={{ readOnly: !!f.readOnly || locked, minimap: { enabled: false }, fontSize: 13, lineHeight: 22, fontFamily: MONO, scrollBeyondLastLine: false, renderLineHighlight: 'line', padding: { top: 8 }, automaticLayout: true, wordWrap: wrap ? 'on' : 'off', lineNumbersMinChars: 4, glyphMargin: false, folding: true, overviewRulerBorder: false, hideCursorInOverviewRuler: true, scrollbar: { verticalScrollbarSize: 8 }, bracketPairColorization: { enabled: true }, tabSize: 2 }}
           />
         </div>
@@ -998,15 +1104,17 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
     return rows
   }
   const outline = activeFile ? symbols(activeFile) : []
+  // The files pane where it goes: beside the editor, or in the host the session gives it (Coding 3).
+  const placeFiles = (node: ReactNode) => (filesHost ? createPortal(node, filesHost) : node)
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onClick={() => (menu && setMenu(null), more && setMore(false), symOpen && setSymOpen(null))}>
       <div className="flex min-h-0 flex-1">
         {/* Files pane on the left, with its tools: files, outline and changes, each a view of this one pane. Search in files has no icon
             here (the file finder is right under it); it opens from the new tab page and with Shift Command F. */}
-        {showFiles && sidebar && (
-          <aside data-spot="files" className={`flex w-[264px] shrink-0 flex-col border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] t-p2 ${fr('files')}`}>
-            <div className="part-frame flex h-[45px] shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
+        {showFiles && sidebar && placeFiles(
+          <aside data-spot="files" data-files-host={filesHost ? '' : undefined} className={`flex flex-col t-p2 ${filesHost ? 'min-h-0 flex-1' : 'w-[264px] shrink-0 border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]'} ${fr('files')}`}>
+            <div className="part-frame flex h-[53px] shrink-0 items-center gap-1 border-b border-[var(--tsr-border-subtle)] px-2 text-[var(--tsr-text-body)]">
               {(
                 [
                   ['files', 'o-document-duplicate', 'Files'],
@@ -1021,8 +1129,10 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <Fa name="o-source-control" size={14} />
                 {changes.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--tsr-interactive-primary)] px-0.5 t-p4 text-[var(--tsr-text-on-primary)]">{changes.length}</span>}
               </button>
-              <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>
+              {!filesHost && <button type="button" title="Hide the files pane" onClick={() => setSidebar(false)} className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-bars-3-bottom-left" size={14} /></button>}
             </div>
+            {/* The pane's own view: the whole height, or the top half when Progress is under it. */}
+            <div className="flex min-h-0 flex-1 basis-0 flex-col">
             {pane === 'files' && (
               <>
                 <div className="flex h-9 shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)]">
@@ -1093,7 +1203,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 const exists = files.some((f) => f.name === file)
                 return (
                   <div key={e.id} data-hist={e.kind} className="flex items-start gap-2 border-b border-[var(--tsr-border-subtle)] py-2">
-                    {e.who === 'ivy' ? <IvyFace size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
+                    {e.who === 'ivy' ? <IvyMark size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
                         <span className="font-medium">{e.who === 'ivy' ? 'Ivy' : 'You'}</span>{' '}
@@ -1158,15 +1268,19 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 ))}
               </div>
             )}
+            </div>
+            {/* Progress, in the bottom half. It keeps out of the files' blur during the walkthrough: it has its own. */}
+            {progress && <div data-files-progress className={`part-keep flex min-h-0 flex-col border-t border-[var(--tsr-border-subtle)] ${progressFolded ? 'shrink-0' : 'flex-1 basis-0'}`}>{progress}</div>}
           </aside>
         )}
-        {showFiles && !sidebar && (
+        {showFiles && !sidebar && !filesHost && (
           <button type="button" title="Show the files pane" onClick={() => setSidebar(true)} className="flex w-8 shrink-0 items-start justify-center border-r border-[var(--tsr-border-subtle)] pt-2 text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-document-duplicate" size={14} /></button>
         )}
         {/* Editor group */}
-        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+        <div data-spot={kindOf(active) === PREVIEW ? 'preview' : isTerminal(active) ? 'console' : 'editor'} className="@container flex min-w-0 flex-1 flex-col bg-[var(--tsr-bg-surface)]">
+
           {/* Tab strip */}
-          <div className={`flex h-[45px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
+          <div className={`flex h-[53px] shrink-0 items-stretch border-b border-[var(--tsr-border-subtle)] ${fr('editor')}`}>
             {/* The tabs scroll sideways when they do not fit. An arrow shows at each end that has more: it fades the
                 tabs under it and scrolls that way. New tab stays put after the tabs. */}
             <div className="relative flex min-w-0 flex-1 items-stretch">
@@ -1180,16 +1294,20 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                   <Fa name="o-chevron-right" size={14} />
                 </button>
               )}
-            <div ref={tabStrip} onScroll={measureTabs} className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
+            <div ref={tabStrip} onScroll={measureTabs} className="flex min-w-0 flex-1 items-end overflow-x-auto [scrollbar-width:none]">
               {tabs.map((t) => {
-                if (!isTerminal(t) && !isDiff(t) && !isNew(t) && kindOf(t) !== PREVIEW && t !== TESTS && kindOf(t) !== PROBLEMS && !files.some((x) => x.name === t)) return null
+                if (!isTerminal(t) && !isDiff(t) && !isNew(t) && kindOf(t) !== PREVIEW && t !== TESTS && t !== WHITEBOARD && kindOf(t) !== PROBLEMS && !files.some((x) => x.name === t)) return null
                 const on = t === active
                 const k = KIND(t)
                 return (
-                  <div key={t} className={`group/tab relative flex shrink-0 items-center gap-1.5 pl-3 pr-1.5 t-p2 ${on ? '' : rv('tabs')} ${on ? 'font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:text-[var(--tsr-text-primary)]'}`}>
-                    {on && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
+                  // Each tab is a box with a hairline after it, so it is clear where one ends (v276, Mani on 3 Dec: "tabs have
+                  // to be differentiable ... active with a slightly darker background, not with underline"). The open one
+                  // is filled, with a bar along its top; the others are plain and fill a little on hover. 40 high, on the
+                  // strip's foot (v290, Aswin: "the tab height to too much"); the strip keeps 53 for the buttons' 8.
+                  <div key={t} data-tab={on ? 'active' : 'idle'} className={`group/tab relative flex h-10 shrink-0 items-center gap-1.5 border-r border-[var(--tsr-border-subtle)] pl-3 pr-1.5 t-p2 transition-colors duration-150 ${on ? '' : rv('tabs')} ${on ? 'bg-[var(--tsr-bg-elevated)] font-medium text-[var(--tsr-text-primary)]' : 'text-[var(--tsr-text-body)] hover:bg-[var(--tsr-bg-muted)] hover:text-[var(--tsr-text-primary)]'}`}>
+                    {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-[var(--tsr-interactive-primary)]" />}
                     <button type="button" data-act={'tab:' + t} onClick={() => setActive(t)} onAuxClick={(e) => e.button === 1 && close(t)} className="flex items-center gap-1.5">
-                      {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : kindOf(t) === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : kindOf(t) === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
+                      {isTerminal(t) ? <span className="mono t-p3 font-medium">&gt;_</span> : t === WHITEBOARD ? <Fa name="o-pencil-square" size={13} /> : kindOf(t) === PREVIEW ? <Fa name="o-computer-desktop" size={13} /> : t === TESTS ? <Fa name="o-beaker" size={13} /> : kindOf(t) === PROBLEMS ? <Fa name="o-exclamation-circle" size={13} /> : isDiff(t) ? <Fa name="o-arrows-right-left" size={13} /> : isNew(t) ? <Fa name="o-plus" size={13} /> : <span className="mono rounded bg-[var(--tsr-bg-elevated)] px-1 t-p4 font-medium" style={{ color: k.color }}>{k.tag}</span>}
                       {label(t, files)}
                       {t === TESTS && run && !run.error && <span className={`ml-0.5 rounded-full px-1.5 t-p4 ${fails ? 'bg-[var(--tsr-error-surface)] text-[var(--tsr-error-strong)]' : 'bg-[var(--tsr-success-surface)] text-[var(--tsr-success-strong)]'}`}>{fails ? fails : '✓'}</span>}
                     </button>
@@ -1206,20 +1324,28 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             </button>
             <div className={`relative flex shrink-0 items-center gap-1 px-2 text-[var(--tsr-text-body)] ${rv('tabs')}`}>
               <button type="button" title={sideVisible ? 'Close the side editor' : 'Split: open a second file to the side'} onClick={() => setSide(sideVisible ? null : (files.find((f) => f.name !== active && f.name.endsWith('.test.js'))?.name ?? files.find((f) => f.name !== active)?.name ?? null))} className={`flex h-9 w-9 items-center justify-center rounded-lg ${sideVisible ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-rectangle-group" size={14} /></button>
-              <button type="button" onClick={onToggleChat} title="Show or hide the chat with Ivy" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-chat-bubble-left-right" size={14} /></button>
               <button type="button" title="More" onClick={(e) => (e.stopPropagation(), setMore((v) => !v))} className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[var(--tsr-bg-muted)]"><Fa name="o-ellipsis-horizontal" size={14} /></button>
               {more && (
                 <div className="absolute right-2 top-9 z-30 w-62 rounded-lg border border-[var(--tsr-bg-elevated)] bg-[var(--tsr-bg-surface-muted)] p-1 shadow-md">
                   <MenuItem label="Close other tabs" onClick={() => setTabs((t) => t.filter((x) => x === active))} />
                   <MenuItem label="Close all tabs" onClick={() => (setTabs([]), setActive('README.md'))} />
-                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS])} />
+                  <MenuItem label="Reopen the starter tabs" onClick={() => setTabs([TERMINAL, 'README.md', 'src/App.jsx', PREVIEW, TESTS, WHITEBOARD])} />
                   <MenuItem label={sidebar ? 'Hide the files pane' : 'Show the files pane'} onClick={() => setSidebar((v) => !v)} />
                   <MenuItem label={wrap ? 'Turn word wrap off' : 'Turn word wrap on'} onClick={() => setWrap((v) => !v)} />
                 </div>
               )}
+              {/* Run tests, at the right end of the strip, after split and More (v291, Aswin: "move run test button to
+                  extreme right"; v274 brought it from the middle of a bar along the bottom, "middle of nowhere"). */}
+              <span data-spot="run" className={`ml-1 flex rounded-md ${rv('actions')}`}>
+                <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => (!installed ? onOffPath?.({ kind: 'needs-install', from: 'run' }) : !devRunning ? onOffPath?.({ kind: 'needs-dev', from: 'run' }) : onRun())} disabled={!canRun || running || (!onOffPath && !installed)} title={!installed ? 'Run npm install first' : !devRunning ? 'Start the app first' : 'npm test'}>
+                  Run tests
+                </TsrButton>
+              </span>
             </div>
           </div>
 
+          {/* Off the path: the session's strip, between the tabs and the open pane. */}
+          {guard}
           {/* Panes: the active tab, and the side editor when split. */}
           <div className={`flex min-h-0 flex-1 ${rv('editor')}`}>
             <div className="flex min-w-0 flex-1 flex-col">{renderPane(active, false)}</div>
@@ -1234,14 +1360,19 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
             )}
           </div>
 
-          {/* Status row */}
-          <div className={`flex h-8 shrink-0 items-center gap-2 border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+          {/* Status row, 32 high, always one line (v282, Aswin on the row wrapping in Coding 3's narrower card: "this is not
+              looking good"). The left part shrinks and is cut off; the right part keeps its size. What matters least goes
+              first as the editor narrows: the indent and language, then the folder, then the commit count. */}
+          <div data-status-row className={`flex h-8 shrink-0 items-center gap-2 overflow-hidden whitespace-nowrap border-t border-[var(--tsr-border-subtle)] px-4 t-p3 text-[var(--tsr-text-body)] ${fr('editor')}`}>
+            <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             {isTerminal(active) ? (
               <span className="mono t-p3">bash · {PROMPT.path}</span>
             ) : kindOf(active) === PREVIEW ? (
               <span>Preview · the app from your code</span>
             ) : active === TESTS ? (
               <span>Tests · output of the test script, read only</span>
+            ) : active === WHITEBOARD ? (
+              <span>Whiteboard · sketch your plan; it is kept with your work</span>
             ) : activeFile ? (
               <>
                 <span className={activeFile.readOnly || locked ? 'text-[var(--tsr-warning-strong)]' : 'text-[var(--tsr-success-strong)]'}>{activeFile.readOnly || locked ? 'Read-only' : 'Editing'}</span>
@@ -1249,53 +1380,31 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 <span>{base(activeFile.name)}</span>
                 <Fa name="o-chevron-right" size={10} className="text-[var(--tsr-text-subtle)]" />
                 <span className="tabular">Ln {pos.line}, Col {pos.col}</span>
-                <span className="hidden min-[1300px]:inline">· Spaces: 2 · {activeFile.name.endsWith('.jsx') ? 'JavaScript JSX' : { javascript: 'JavaScript', markdown: 'Markdown', json: 'JSON', css: 'CSS', html: 'HTML', plaintext: 'Plain text' }[activeFile.language]}</span>
+                <span className="hidden @min-[1000px]:inline">· Spaces: 2 · {activeFile.name.endsWith('.jsx') ? 'JavaScript JSX' : { javascript: 'JavaScript', markdown: 'Markdown', json: 'JSON', css: 'CSS', html: 'HTML', plaintext: 'Plain text' }[activeFile.language]}</span>
               </>
             ) : (
               <span>{label(active, files)}</span>
             )}
-            <span className="ml-auto flex items-center gap-3">
+            </span>
+            <span className="ml-auto flex shrink-0 items-center gap-3">
+              {/* A notice that was closed while its step is still missing waits here, as in an editor's status bar. */}
+              {guardBell}
               <span className={flash ? 'text-[var(--tsr-success-strong)]' : ''}>{flash ? 'Saved' : savedAt ? `Autosaved ${ago(savedAt)}` : 'Autosave on'}</span>
               <button type="button" onClick={() => open(PROBLEMS)} className={`flex items-center gap-1 ${problems.length ? 'text-[var(--tsr-error-strong)]' : ''}`} title="Problems">
                 <Fa name="o-x-circle" size={12} /> {problems.length}
               </button>
-              <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} className={`flex items-center gap-1 ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''}`} title="Changes">
-                <Fa name="o-source-control" size={12} /> {changes.length}
+              {/* Where the work is and its branch (v274: from the bar along the bottom, now gone). */}
+              <span className={`mono hidden items-center gap-1 @min-[860px]:flex ${rv('actions')}`}>
+                <Fa name="o-folder" size={12} /> {PROMPT.path}
+              </span>
+              <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} title="Changes" className={`mono flex items-center gap-1 hover:text-[var(--tsr-text-primary)] ${changes.length ? 'text-[var(--tsr-interactive-link)]' : ''} ${rv('actions')}`}>
+                <Fa name="o-source-control" size={12} /> {PROMPT.branch}<span className="hidden @min-[720px]:inline"> · {commits.length} commit{commits.length === 1 ? '' : 's'}</span>{changes.length ? ` · ${changes.length} changed` : ''}
               </button>
               <button type="button" onClick={() => setWrap((v) => !v)} title={wrap ? 'Word wrap on' : 'Word wrap off'} className={`flex h-6 w-6 items-center justify-center rounded ${wrap ? 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]' : 'hover:bg-[var(--tsr-bg-muted)]'}`}><Fa name="o-bars-3-bottom-left" size={13} /></button>
             </span>
           </div>
         </div>
 
-      </div>
-
-      {/* Machine bar along the bottom. */}
-      <div className="flex h-13 shrink-0 items-center gap-3 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] p-2 t-p3 text-[var(--tsr-text-body)]">
-        {showLeave && (
-          <span className={`flex shrink-0 pointer-events-auto! ${rv('actions')}`}>
-            <TsrButton type="tertiary-destructive" icon="o-phone-down" onClick={onLeave}>
-              Leave
-            </TsrButton>
-          </span>
-        )}
-        <span className={`mono flex items-center gap-1.5 text-[var(--tsr-interactive-link)] ${rv('actions')}`}>
-          <Fa name="o-folder" size={13} /> /workspace
-        </span>
-        <button type="button" onClick={() => (setSidebar(true), setPane('changes'))} className={`mono t-p3 hover:text-[var(--tsr-text-primary)] ${rv('actions')}`}>⎇ {PROMPT.branch} · {commits.length} commit{commits.length === 1 ? '' : 's'}{changes.length ? ` · ${changes.length} changed` : ''}</button>
-        <span className={`ml-auto flex items-center gap-4 ${rv('actions')}`}>
-          {/* The session is recorded: the same Tessera live timer the call's header shows. */}
-          <span data-recording className="flex">
-            <LiveTimer time={elapsed} label="Recording" />
-          </span>
-          <span data-spot="run" className="flex items-center gap-1.5 rounded-md">
-            <TsrButton data-act="run" icon="o-play" iconClass="text-[var(--tsr-success-strong)]" onClick={() => onRun()} disabled={!canRun || !installed || running} title={installed ? 'npm test' : 'Run npm install first'}>
-              Run tests
-            </TsrButton>
-            <TsrButton type="primary" data-act="submit" icon="o-check" onClick={onSubmit} disabled={!canSubmit} title={canSubmit ? 'Asks you to confirm' : 'Run the tests first'}>
-              {submitLabel}
-            </TsrButton>
-          </span>
-        </span>
       </div>
 
       {/* Quick open */}

@@ -1,12 +1,17 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { TsrButton } from './tessera'
 
 // One markdown renderer for the brief on the stage, the README and help pages in the editor. Enough for a README:
 // headings, fenced code (also inside a list item), tables, rules, bulleted and numbered items with their indent,
 // inline code, bold and links, and illustrations: an image whose address starts with `illustration:` draws one of
 // the pictures below instead of loading a file.
 
-// Links to another file in the project open that file; the editor supplies how.
+// Links to another file in the project open that file; the editor supplies how. Since v253 a link can also open a
+// tool tab ("tab:whiteboard", "tab:preview") or a file at a line ("src/App.jsx#L12"): the same one-stack workspace,
+// where the brief points straight at the board or the code (Mani on 1 Dec: "deep linking").
 export const OpenFile = createContext<((name: string) => void) | null>(null)
+// The project's files as they are now, for code embedded in a brief (v253).
+export const ProjectFiles = createContext<{ name: string; value: string }[] | null>(null)
 
 const C = {
   line: 'var(--tsr-border-primary)',
@@ -25,70 +30,73 @@ function Where({ at, label }: { at: Part; label: string }) {
   const tabs: [string, Part | null][] = [['Terminal', 'terminal'], ['README', null], ['App.jsx', null], ['Preview', 'preview'], ['Tests', 'tests']]
   const on = (p: Part) => at === p || (p === 'preview' && at === 'address')
   return (
-    <svg viewBox="0 0 440 200" role="img" aria-label={label} className="w-full max-w-[440px] rounded-lg border" style={{ borderColor: C.soft, background: C.white }}>
-      {/* files, editor, chat, and the bar along the bottom */}
-      <rect x="0" y="0" width="92" height="176" fill={at === 'files' ? C.pale : C.white} stroke={at === 'files' ? C.blue : 'none'} strokeWidth="2" />
-      {[18, 32, 46, 60, 74, 88].map((y, i) => <rect key={y} x={i % 3 ? 22 : 12} y={y} width={i % 3 ? 44 : 56} height="5" rx="2.5" fill={C.line} />)}
-      <text x="12" y="11" fontSize="8" fill={C.dim}>Files</text>
-      <line x1="92" y1="0" x2="92" y2="176" stroke={C.soft} />
-      <line x1="330" y1="0" x2="330" y2="200" stroke={C.soft} />
-      <rect x="330" y="0" width="110" height="200" fill={at === 'chat' ? C.pale : C.white} stroke={at === 'chat' ? C.blue : 'none'} strokeWidth="2" />
-      <text x="340" y="11" fontSize="8" fill={C.dim}>Chat with Ivy</text>
-      {[30, 52, 74].map((y) => <rect key={y} x="340" y={y} width="76" height="14" rx="4" fill={C.fill} />)}
-      <rect x="340" y="172" width="90" height="20" rx="4" fill={C.white} stroke={C.line} />
-      {/* tab strip */}
-      <line x1="92" y1="20" x2="330" y2="20" stroke={C.soft} />
-      {tabs.map(([name, part], i) => {
-        const x = 98 + i * 46
-        const lit = !!part && on(part)
-        return (
-          <g key={name}>
-            <rect x={x} y="3" width="42" height="14" rx="3" fill={lit ? C.blue : 'transparent'} />
-            <text x={x + 21} y="13" fontSize="7.5" textAnchor="middle" fill={lit ? C.white : C.text}>{name}</text>
-          </g>
-        )
-      })}
-      {/* what the lit tab shows */}
-      {at === 'terminal' && (
-        <g>
-          <rect x="100" y="28" width="222" height="140" rx="4" fill={C.fill} />
-          <text x="108" y="44" fontSize="8" fontFamily="monospace" fill={C.text}>node → /workspace $ npm install</text>
-          <rect x="108" y="50" width="6" height="9" fill={C.blue} />
-        </g>
-      )}
-      {(at === 'preview' || at === 'address') && (
-        <g>
-          <rect x="100" y="28" width="222" height="12" rx="3" fill={at === 'address' ? C.pale : C.fill} stroke={at === 'address' ? C.blue : 'none'} strokeWidth="1.5" />
-          <text x="106" y="37" fontSize="7" fontFamily="monospace" fill={C.text}>https://5173-ivy-task…/ {at === 'address' ? '?fail=1' : ''}</text>
-          <text x="130" y="60" fontSize="10" fontWeight="600" fill={C.text}>Bookshelf</text>
-          {[68, 92, 116, 140].map((y) => <rect key={y} x="130" y={y} width="162" height="18" rx="4" fill={C.fill} />)}
-        </g>
-      )}
-      {at === 'tests' && (
-        <g>
-          {[30, 48, 66, 84, 102].map((y, i) => (
-            <g key={y}>
-              <circle cx="110" cy={y + 7} r="4" fill={i === 3 ? 'var(--tsr-error-strong)' : 'var(--tsr-success-strong)'} />
-              <rect x="120" y={y + 4} width={i === 3 ? 120 : 90} height="6" rx="3" fill={C.line} />
+    <svg viewBox="0 0 440 194" role="img" aria-label={label} className="w-full max-w-[440px] rounded-lg border" style={{ borderColor: C.soft, background: C.white }}>
+      {/* The bar along the top: Submit at its right (v274: it took Leave's place; there is no bar along the bottom). */}
+      <rect x="0" y="0" width="440" height="18" fill={C.fill} />
+      <line x1="0" y1="18" x2="440" y2="18" stroke={C.soft} />
+      <rect x="390" y="2" width="44" height="14" rx="4" fill={C.blue} stroke={at === 'submit' ? C.text : 'none'} strokeWidth="2" />
+      <text x="412" y="12" fontSize="7.5" textAnchor="middle" fill={C.white}>Submit</text>
+      <g transform="translate(0 18)">
+        {/* files, editor, chat */}
+        <rect x="0" y="0" width="92" height="176" fill={at === 'files' ? C.pale : C.white} stroke={at === 'files' ? C.blue : 'none'} strokeWidth="2" />
+        {[18, 32, 46, 60, 74, 88].map((y, i) => <rect key={y} x={i % 3 ? 22 : 12} y={y} width={i % 3 ? 44 : 56} height="5" rx="2.5" fill={C.line} />)}
+        <text x="12" y="11" fontSize="8" fill={C.dim}>Files</text>
+        <line x1="92" y1="0" x2="92" y2="176" stroke={C.soft} />
+        <line x1="330" y1="0" x2="330" y2="176" stroke={C.soft} />
+        <rect x="330" y="0" width="110" height="176" fill={at === 'chat' ? C.pale : C.white} stroke={at === 'chat' ? C.blue : 'none'} strokeWidth="2" />
+        <text x="340" y="11" fontSize="8" fill={C.dim}>Chat with Ivy</text>
+        {[30, 52, 74].map((y) => <rect key={y} x="340" y={y} width="76" height="14" rx="4" fill={C.fill} />)}
+        <rect x="340" y="150" width="90" height="20" rx="4" fill={C.white} stroke={C.line} />
+        {/* tab strip, with Run tests at its right end */}
+        <line x1="92" y1="20" x2="330" y2="20" stroke={C.soft} />
+        {tabs.map(([name, part], i) => {
+          const x = 96 + i * 37
+          const lit = !!part && on(part)
+          return (
+            <g key={name}>
+              <rect x={x} y="3" width="35" height="14" rx="3" fill={lit ? C.blue : 'transparent'} />
+              <text x={x + 17.5} y="13" fontSize="6.5" textAnchor="middle" fill={lit ? C.white : C.text}>{name}</text>
             </g>
-          ))}
-        </g>
-      )}
-      {(at === 'files' || at === 'run' || at === 'submit' || at === 'chat') && [34, 46, 58, 70, 82, 94].map((y, i) => <rect key={y} x="104" y={y} width={[120, 170, 90, 150, 60, 130][i]} height="5" rx="2.5" fill={C.soft} />)}
-      {/* the bar: Leave on the left, Run tests and Submit on the right */}
-      <rect x="0" y="176" width="330" height="24" fill={C.fill} />
-      <line x1="0" y1="176" x2="330" y2="176" stroke={C.soft} />
-      <rect x="6" y="181" width="34" height="14" rx="4" fill="var(--tsr-destructive-primary)" />
-      <text x="23" y="191" fontSize="7.5" textAnchor="middle" fill={C.white}>Leave</text>
-      <rect x="222" y="181" width="52" height="14" rx="4" fill={C.white} stroke={at === 'run' ? C.blue : C.line} strokeWidth={at === 'run' ? 2 : 1} />
-      <text x="248" y="191" fontSize="7.5" textAnchor="middle" fill={C.text}>Run tests</text>
-      <rect x="280" y="181" width="44" height="14" rx="4" fill={C.blue} stroke={at === 'submit' ? C.text : 'none'} strokeWidth="2" />
-      <text x="302" y="191" fontSize="7.5" textAnchor="middle" fill={C.white}>Submit</text>
+          )
+        })}
+        <rect x="282" y="3" width="44" height="14" rx="4" fill={C.white} stroke={at === 'run' ? C.blue : C.line} strokeWidth={at === 'run' ? 2 : 1} />
+        <text x="304" y="13" fontSize="6.5" textAnchor="middle" fill={C.text}>Run tests</text>
+        {/* what the lit tab shows */}
+        {at === 'terminal' && (
+          <g>
+            <rect x="100" y="28" width="222" height="132" rx="4" fill={C.fill} />
+            <text x="108" y="44" fontSize="8" fontFamily="monospace" fill={C.text}>node → /workspace $ npm install</text>
+            <rect x="108" y="50" width="6" height="9" fill={C.blue} />
+          </g>
+        )}
+        {(at === 'preview' || at === 'address') && (
+          <g>
+            <rect x="100" y="28" width="222" height="12" rx="3" fill={at === 'address' ? C.pale : C.fill} stroke={at === 'address' ? C.blue : 'none'} strokeWidth="1.5" />
+            <text x="106" y="37" fontSize="7" fontFamily="monospace" fill={C.text}>https://5173-ivy-task…/ {at === 'address' ? '?fail=1' : ''}</text>
+            <text x="130" y="60" fontSize="10" fontWeight="600" fill={C.text}>Bookshelf</text>
+            {[68, 92, 116, 140].map((y) => <rect key={y} x="130" y={y} width="162" height="18" rx="4" fill={C.fill} />)}
+          </g>
+        )}
+        {at === 'tests' && (
+          <g>
+            {[30, 48, 66, 84, 102].map((y, i) => (
+              <g key={y}>
+                <circle cx="110" cy={y + 7} r="4" fill={i === 3 ? 'var(--tsr-error-strong)' : 'var(--tsr-success-strong)'} />
+                <rect x="120" y={y + 4} width={i === 3 ? 120 : 90} height="6" rx="3" fill={C.line} />
+              </g>
+            ))}
+          </g>
+        )}
+        {(at === 'files' || at === 'run' || at === 'submit' || at === 'chat') && [34, 46, 58, 70, 82, 94].map((y, i) => <rect key={y} x="104" y={y} width={[120, 170, 90, 150, 60, 130][i]} height="5" rx="2.5" fill={C.soft} />)}
+        {/* the status line under the editor: the branch and commits now live here */}
+        <line x1="92" y1="166" x2="330" y2="166" stroke={C.soft} />
+        <text x="98" y="173" fontSize="6" fontFamily="monospace" fill={C.dim}>/workspace  ⎇ develop · 1 commit</text>
+      </g>
     </svg>
   )
 }
 
-// A ticket as a picture: what the app does now, beside what it should do.
+// A task as a picture: what the app does now, beside what it should do.
 function Pane({ title, tone, children }: { title: string; tone: 'now' | 'want'; children: ReactNode }) {
   return (
     <div className="min-w-0 flex-1 rounded-lg border border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] p-3">
@@ -107,7 +115,7 @@ const Book = ({ title, star }: { title: string; star?: '☆' | '★' }) => (
 const Count = ({ text }: { text: string }) => <div className="text-[var(--tsr-text-body)]">{text}</div>
 const Empty = () => <div className="flex h-8 items-center justify-center rounded-md border border-dashed border-[var(--tsr-border-primary)] text-[var(--tsr-text-subtle)]">nothing listed</div>
 
-function Ticket({ n }: { n: string }) {
+function Task({ n }: { n: string }) {
   if (n === '1')
     return (
       <div className="flex gap-3">
@@ -138,7 +146,7 @@ function Picture({ id, alt }: { id: string; alt: string }) {
   const [kind, name] = id.split('/')
   return (
     <figure className="my-3">
-      {kind === 'ticket' ? <Ticket n={name} /> : <Where at={name as Part} label={alt} />}
+      {kind === 'task' ? <Task n={name} /> : <Where at={name as Part} label={alt} />}
       <figcaption className="mt-1.5 t-p3 text-[var(--tsr-text-subtle)]">{alt}</figcaption>
     </figure>
   )
@@ -146,8 +154,8 @@ function Picture({ id, alt }: { id: string; alt: string }) {
 
 function Link({ to, children }: { to: string; children: ReactNode }) {
   const open = useContext(OpenFile)
-  const inProject = !/^[a-z]+:/i.test(to)
-  if (inProject && open) return <button type="button" onClick={() => open(to.replace(/^\.?\//, ''))} className="font-medium text-[var(--tsr-interactive-link)] hover:underline">{children}</button>
+  const inProject = !/^[a-z]+:/i.test(to) || to.startsWith('tab:')
+  if (inProject && open) return <button data-md-link={to} type="button" onClick={() => open(to.replace(/^\.?\//, ''))} className="font-medium text-[var(--tsr-interactive-link)] hover:underline">{children}</button>
   return <span className="font-medium text-[var(--tsr-interactive-link)]">{children}</span>
 }
 
@@ -174,7 +182,14 @@ export function Body({ lines, hl }: { lines: string[]; hl?: string }) {
     const l = raw.trim()
     const indent = raw.length - raw.trimStart().length
     const img = IMG.exec(l)
-    if (l.startsWith('```')) {
+    if (l.startsWith('```embed ')) {
+      // A fence opened with "```embed src/App.jsx :: an anchor" and closed on the next line: lines of a project file,
+      // live, around the first line holding the anchor.
+      const [file, anchor] = l.slice(9).split('::').map((x) => x.trim())
+      i++
+      while (i < lines.length && !lines[i++].trim().startsWith('```'));
+      out.push(<Embed key={out.length} file={file} anchor={anchor ?? ''} />)
+    } else if (l.startsWith('```')) {
       const code: string[] = []
       i++
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
@@ -222,6 +237,43 @@ export function Body({ lines, hl }: { lines: string[]; hl?: string }) {
   return <>{out}</>
 }
 
+// Code from a project file shown in the brief, as it is in the file now (Mani on 1 Dec: "a file embed snippet"):
+// the line with the anchor, one line before it and two after, with their numbers; Open goes to that line in the
+// editor. If the anchor is no longer in the file (the candidate has changed it), it says so and still opens the file.
+function Embed({ file, anchor }: { file: string; anchor: string }) {
+  const files = useContext(ProjectFiles)
+  const open = useContext(OpenFile)
+  const lines = (files?.find((f) => f.name === file)?.value ?? '').split('\n')
+  const at = anchor ? lines.findIndex((x) => x.includes(anchor)) : 0
+  const from = Math.max(0, at - 1)
+  const shown = at < 0 ? [] : lines.slice(from, at + 3)
+  return (
+    <figure data-embed={file} className="my-3 overflow-hidden rounded-lg border border-[var(--tsr-border-subtle)]">
+      <figcaption className="flex h-9 items-center gap-2 border-b border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-muted)] px-3 t-p3 text-[var(--tsr-text-body)]">
+        <span className="mono font-medium text-[var(--tsr-text-primary)]">{file}</span>
+        {at >= 0 && <span className="tabular">lines {from + 1} to {from + shown.length}</span>}
+        {open && (
+          <button type="button" data-act="embed-open" onClick={() => open(at >= 0 ? `${file}#L${at + 1}` : file)} className="ml-auto font-medium text-[var(--tsr-interactive-link)] hover:underline">
+            Open
+          </button>
+        )}
+      </figcaption>
+      {at < 0 ? (
+        <p className="px-3 py-2 t-p2 text-[var(--tsr-text-body)]">This code has changed since the brief was written.</p>
+      ) : (
+        <pre className="mono overflow-x-auto bg-[var(--tsr-bg-surface)] py-2 t-p2">
+          {shown.map((c, k) => (
+            <div key={k} className={`flex px-3 ${from + k === at ? 'bg-[var(--tsr-bg-accent)]' : ''}`}>
+              <span className="tabular w-8 shrink-0 select-none text-right text-[var(--tsr-text-subtle)]">{from + k + 1}</span>
+              <span className="pl-4">{c}</span>
+            </div>
+          ))}
+        </pre>
+      )}
+    </figure>
+  )
+}
+
 // A markdown file split at its headings: the title block first, then one part per `##`.
 export type MdSection = { id: string; title: string; level: 1 | 2; body: string[] }
 export function sections(md: string): MdSection[] {
@@ -240,15 +292,33 @@ export function sections(md: string): MdSection[] {
 export const Heading = ({ s }: { s: MdSection }) => (s.level === 1 ? (s.title ? <h2 className="t-h2">{s.title}</h2> : null) : <h3 className="mt-3 t-h4 font-medium">{s.title}</h3>)
 
 // A whole file, rendered: what the editor shows for a markdown file until the candidate asks for the source.
-export function Markdown({ source }: { source: string }) {
+// `focus` is for the walkthrough of the brief: the sections named are lit and scrolled to, the rest dim, and with
+// `onConfirm` the last lit section ends in a button for the candidate to say they have read it. A name matches a
+// section by its id or the start of it ('task-1' is "Task 1: Search is too strict").
+export function Markdown({ source, focus, onConfirm }: { source: string; focus?: string[] | null; onConfirm?: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const lit = (id: string) => !!focus?.some((f) => id === f || id.startsWith(f + '-'))
+  const key = focus?.join(' ') ?? ''
+  useEffect(() => {
+    if (key) box.current?.querySelector('[data-focus]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [key])
+  const parts = sections(source)
+  const last = focus ? parts.map((x) => lit(x.id)).lastIndexOf(true) : -1
   return (
-    <>
-      {sections(source).map((s, i) => (
-        <div key={s.id + i} className="px-3 py-1">
+    <div ref={box}>
+      {parts.map((s, i) => (
+        <div key={s.id + i} data-section={s.id} {...(lit(s.id) ? { 'data-focus': '' } : {})} className={`scroll-mt-3 rounded-lg px-3 py-1 transition-[opacity,background-color,box-shadow] duration-300 ${focus ? (lit(s.id) ? 'bg-[var(--tsr-bg-accent)] shadow-[inset_0_0_0_1px_var(--tsr-border-accent-subtle)]' : 'opacity-35') : ''}`}>
           <Heading s={s} />
           <Body lines={s.body} />
+          {onConfirm && i === last && (
+            <div className="flex justify-end pb-2 pt-1">
+              <TsrButton type="primary" icon="o-check" data-act="got-it" onClick={onConfirm}>
+                Got it
+              </TsrButton>
+            </div>
+          )}
         </div>
       ))}
-    </>
+    </div>
   )
 }

@@ -2,14 +2,14 @@ import { TASKS, type RunResult, type TestResult } from './task'
 
 // A test run as the candidate sees it: the preset script, step by step, in the manner of a CI job. The tests
 // themselves have already executed (sandbox.ts); this lays the result out as steps with their output and how long
-// each took. A run is quick: all the steps run together for RUN_MS and finish at once. Tickets go in order: a ticket past the one the candidate
-// is on stays locked and is not counted. Tests outside the ticket blocks (the baseline, and any the candidate
+// each took. A run is quick: all the steps run together for RUN_MS and finish at once. Tasks go in order: a task past the one the candidate
+// is on stays locked and is not counted. Tests outside the task blocks (the baseline, and any the candidate
 // adds in a block of their own) always count.
 export type RunStep = { id: string; title: string; ms: number; lines: string[]; status: 'pass' | 'fail' | 'skip' }
 
 const taskOf = (t: TestResult) => TASKS.findIndex((k) => k.group === t.group)
 export const counted = (r: RunResult, taskAt: number) => r.tests.filter((t) => taskOf(t) <= taskAt)
-// A ticket passes when every test in its block passes, the given ones and any the candidate added there.
+// A task passes when every test in its block passes, the given ones and any the candidate added there.
 export const taskPass = (r: RunResult | null, i: number) => {
   if (!r || r.error) return false
   const mine = r.tests.filter((t) => t.group === TASKS[i].group)
@@ -42,9 +42,9 @@ export function plan(r: RunResult, taskAt: number): RunStep[] {
     steps.push({ id: 'base', title: 'Baseline and your own tests', ms: 300, status: others.every((t) => t.pass) ? 'pass' : 'fail', lines: ['$ vitest run', ...listing(others)] })
   }
   TASKS.forEach((t, i) => {
-    const title = `Ticket ${i + 1} · ${t.title}`
+    const title = `Task ${i + 1} · ${t.title}`
     if (broken) return steps.push({ id: t.id, title, ms: 500, status: 'skip', lines: ['Skipped: the code did not compile'] })
-    if (i > taskAt) return steps.push({ id: t.id, title, ms: 500, status: 'skip', lines: [`Locked: opens when ticket ${i} passes and you proceed`] })
+    if (i > taskAt) return steps.push({ id: t.id, title, ms: 500, status: 'skip', lines: [`Locked: opens when task ${i} passes and you proceed`] })
     steps.push({ id: t.id, title, ms: 400, status: taskPass(r, i) ? 'pass' : 'fail', lines: [`$ vitest run -t "${t.group}"`, ...listing(r.tests.filter((x) => x.group === t.group))] })
   })
   steps.push(
@@ -52,13 +52,13 @@ export function plan(r: RunResult, taskAt: number): RunStep[] {
       ? { id: 'coverage', title: 'Coverage', ms: 500, status: 'skip', lines: ['Skipped: the code did not compile'] }
       : { id: 'coverage', title: 'Coverage', ms: 200, status: 'pass', lines: ['File      Statements   Branches   Functions', `src       ${cov.statements}%          ${cov.branches}%        ${cov.functions}%`] },
   )
-  const ticketsDone = TASKS.filter((_t, i) => i <= taskAt && taskPass(r, i)).length
+  const tasksDone = TASKS.filter((_t, i) => i <= taskAt && taskPass(r, i)).length
   steps.push({
     id: 'summary',
     title: 'Summary',
     ms: 100,
     status: !broken && passed === c.length ? 'pass' : 'fail',
-    lines: broken ? ['The code did not compile, so no test ran', 'Fix the error in the editor, then run again'] : [`${passed} of ${c.length} tests pass`, `${ticketsDone} of ${TASKS.length} tickets done`, passed === c.length ? 'Nothing failing in this run' : 'Fix in the editor, then run again'],
+    lines: broken ? ['The code did not compile, so no test ran', 'Fix the error in the editor, then run again'] : [`${passed} of ${c.length} tests pass`, `${tasksDone} of ${TASKS.length} tasks done`, passed === c.length ? 'Nothing failing in this run' : 'Fix in the editor, then run again'],
   })
   return steps
 }

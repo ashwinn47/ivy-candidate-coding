@@ -12,7 +12,6 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 
 /* The part of the screen Ivy is talking about: the Tessera focus ring, held, with a small "Ivy" tag. */
 .spot-ring { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--tsr-radius-lg, 8px); box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); transition: left var(--tsr-dur-base, 200ms), top var(--tsr-dur-base, 200ms), width var(--tsr-dur-base, 200ms), height var(--tsr-dur-base, 200ms); animation: fade-in 200ms ease-out both; }
-.spot-tag { position: absolute; top: -12px; left: 12px; background: var(--tsr-interactive-primary); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.125rem var(--tsr-font); padding: 0 8px; border-radius: 999px; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade-in 200ms ease-out both; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -33,15 +32,23 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .panel-in { animation: panel-in 300ms ease-out 200ms backwards; }
 @keyframes fold-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .fold-in { animation: fold-in 200ms ease-out both; }
+/* A group arriving on the project map from the README, and the card that carries it across. */
+@keyframes map-land { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.map-land { animation: map-land 300ms ease-out both; }
+/* The avatar walking the Progress line (v302): it slides to where the work is, and hops when a group is passed. */
+.map-walk { transition: left 300ms ease-in-out; }
+/* Coding 4's trail window (v305): it scrolls, without a scrollbar; shades at its edges say there is more. */
+.trail-window { scrollbar-width: none; }
+.trail-window::-webkit-scrollbar { display: none; }
+@keyframes map-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } 70% { transform: translateY(1px); } }
+.map-hop { animation: map-hop 300ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .map-walk { transition: none; } .map-hop { animation: none; } }
+.map-fly { transition: transform 300ms ease-in-out, width 300ms ease-in-out, opacity 150ms ease-out; }
 @keyframes layout-in { from { opacity: 0; } to { opacity: 1; } }
 .layout-in { animation: layout-in 300ms ease-out both; }
 /* The README card, once the workspace is up underneath it: it fades away over the editor. */
-@keyframes card-out { to { opacity: 0; } }
-.card-out { animation: card-out 200ms ease-in 300ms both; }
 /* Ivy on audio: the Tessera AI gradient (blue to purple), breathing; faster while she speaks. */
 @keyframes orb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-.ivy-orb { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); animation: orb 4s ease-in-out infinite; }
-.ivy-orb.is-speaking { animation-duration: 1.4s; }
 .focus-ring { box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring); }
 .line-band { background: var(--tsr-bg-accent); box-shadow: inset 4px 0 0 var(--tsr-interactive-primary); }
 
@@ -53,10 +60,35 @@ body { margin: 0; background: var(--tsr-bg-surface); color: var(--tsr-text-prima
 .ivy-crop { transition: transform 300ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 54% 34%; }
 .ivy-crop.is-face { transform: translate(-4%, 16%) scale(2.3); }
 /* The call tile: its place and size change as the session moves from the conversation to the code. */
-.ivy-tile { transition: left 300ms cubic-bezier(0.2, 0.8, 0.3, 1), top 300ms cubic-bezier(0.2, 0.8, 0.3, 1), width 300ms cubic-bezier(0.2, 0.8, 0.3, 1), height 300ms cubic-bezier(0.2, 0.8, 0.3, 1), border-radius 300ms cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 200ms ease-out; }
 
-/* Ivy's avatar: the Tessera AI gradient, round. */
-.ivy-avatar { background: linear-gradient(135deg, var(--tsr-ai-blue), var(--tsr-ai-purple)); }
+/* The pictures of how to turn a blocked device on: the control to press sends out a ring, and the switch turns
+   itself on. Both stand still for anyone who asks for less motion. */
+.help-press::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--tsr-interactive-link); opacity: 0; animation: help-ring 1.6s ease-out infinite; pointer-events: none; }
+@keyframes help-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes help-switch { 0%, 35% { background: var(--tsr-border-primary); } 50%, 100% { background: var(--tsr-interactive-primary); } }
+@keyframes help-knob { 0%, 35% { transform: translateX(0); } 50%, 100% { transform: translateX(12px); } }
+.help-switch { animation: help-switch 2.4s ease-in-out infinite; }
+.help-knob { animation: help-knob 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .help-press::after { animation: none; opacity: 0.7; } .help-switch { animation: none; background: var(--tsr-interactive-primary); } .help-knob { animation: none; transform: translateX(12px); } }
+/* The outline of where the face goes, in the camera check. It grows brighter and gains a soft ring with movement
+   in the picture (--seen, 0 to 1), so the candidate can tell Ivy is watching. */
+.setup-guide { --seen: 0; border-color: rgb(255 255 255 / calc(0.55 + 0.45 * var(--seen))); box-shadow: 0 0 0 calc(6px * var(--seen)) rgb(255 255 255 / 0.28); transition: opacity 300ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out; }
+/* The readiness check's stage in hand: an arc that turns round its circle. */
+@keyframes readiness-turn { to { transform: rotate(360deg); } }
+.readiness-turn { animation: readiness-turn 900ms linear infinite; }
+/* The word Ivy is on, marked as a selection would be. The mark moves from word to word with her voice. */
+.spoken-now { background: var(--tsr-bg-accent-elevated); border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 0.12em; margin: 0 -0.12em; }
+/* Ivy's words as a subtitle over the workspace, before the chat is open: the same large type, on a fade of the
+   page's own colour so it reads over whatever is under it. It arrives from where her line was, in the middle. */
+.subtitle { background: linear-gradient(to top, var(--tsr-bg-surface) 70%, color-mix(in srgb, var(--tsr-bg-surface) 0%, transparent)); animation: subtitle-in 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes subtitle-in { from { opacity: 0; transform: translateY(-32vh); } }
+.subtitle.is-top { background: linear-gradient(to bottom, var(--tsr-bg-surface) 70%, color-mix(in srgb, var(--tsr-bg-surface) 0%, transparent)); animation: fade-in 200ms ease-out both; }
+/* The chat before Ivy has brought it in: its header and thread are not there yet; the tile and controls are. */
+.chat-out { opacity: 0; visibility: hidden; }
+.chat-in { animation: fade-in 300ms ease-out both; }
+/* Ivy's line in the set-up: Tessera H2 on a phone, H1 from 640 wide. */
+.setup-line { font-family: var(--tsr-font); font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+@media (min-width: 640px) { .setup-line { font-size: 1.875rem; line-height: 2.375rem; } }
 /* Every button gets the Tessera focus ring (gap 2, ring 2) unless it carries its own. */
 button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) { outline: none; box-shadow: 0 0 0 2px var(--tsr-bg-surface), 0 0 0 4px var(--tsr-ring-gray); }
 
@@ -65,7 +97,7 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
    the layout does not jump when a part clears. A child marked part-frame keeps its own frame the same way.
    part-rv blurs a whole element, frame and all. */
 .part > *, .part > .part-frame > *, .part-rv { transition: opacity 300ms ease-out, filter 300ms ease-out; }
-.part-off > :not(.part-frame), .part-off > .part-frame > *, .part-rv-off { opacity: 0.55; filter: blur(5px); pointer-events: none; }
+.part-off > :not(.part-frame):not(.part-keep), .part-off > .part-frame > *, .part-rv-off { opacity: 0.55; filter: blur(5px); pointer-events: none; }
 
 /* A step that is running: the arrows turn. */
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -101,3 +133,114 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 
 /* Lobby icons are fixed dark glyphs from Figma; flip them on the dark theme. */
 :root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }
+/* From the landing page to Ivy: slow, and a fade more than a move. The landing page fades away while it drifts a
+   little to the left, its picture drifting further; Ivy's screen fades in behind it, settling from a little to
+   the right. 900 ms from the press to the end, which is slower than Tessera's 300 ms on purpose: it was asked for.
+   --entrance-x stretches it, for looking at it in Storybook. */
+@keyframes page-out { to { opacity: 0; transform: translateX(-6%); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(4%); } }
+@keyframes picture-out { to { transform: translateX(-18%); } }
+.page-out { animation: page-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; pointer-events: none; }
+.page-in { animation: page-in calc(650ms * var(--entrance-x, 1)) cubic-bezier(0.2, 0.7, 0.2, 1) calc(250ms * var(--entrance-x, 1)) both; }
+.page-out [data-landing-picture] > * { animation: picture-out calc(600ms * var(--entrance-x, 1)) cubic-bezier(0.4, 0, 0.2, 1) both; }
+
+/* Ivy's own pointer: bigger than the candidate's, in her colour, with her name on it. It goes where she points,
+   and where she presses a ring goes out before the thing happens. */
+.ivy-ptr { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none; transition: transform var(--ptr-ms, 700ms) cubic-bezier(0.45, 0, 0.25, 1); will-change: transform; animation: ptr-in 200ms ease-out; }
+@keyframes ptr-in { from { opacity: 0; } }
+.ivy-ptr-tag { position: absolute; left: 20px; top: 26px; white-space: nowrap; border-radius: 6px; padding: 1px 8px; background: var(--tsr-ai-purple); color: var(--tsr-text-on-primary); font: 500 0.75rem/1.25rem var(--tsr-font); }
+.ivy-ptr-tag.is-up { top: -24px; }
+.ivy-ptr-click { position: absolute; left: -18px; top: -18px; height: 36px; width: 36px; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple); animation: ptr-click 500ms ease-out both; }
+
+/* The presenter's strip: under the app, never over it. Dark in both modes, so it is not taken for the product. */
+.presenter { background: var(--tsr-zinc-950, #09090b); }
+
+/* The tooltip comes and goes in 200, ease in and out. */
+.tsr-tip { animation: tip-in 200ms ease-in-out both; }
+@keyframes tip-in { from { opacity: 0; } }
+
+
+/* The chat pane, brought in by Ivy: it comes from the right, and the workspace gives it the room. */
+.chat-pane-in { animation: panel-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+/* The typing indicator of the chat (Livy / Typing indicator): three dots, each lifted in turn. */
+.chat-typing i { width: 6px; height: 6px; border-radius: 9999px; background: var(--tsr-border-strong); animation: chat-typing 1.2s ease-in-out infinite; }
+.chat-typing i:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.6; } 30% { transform: translateY(-3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .chat-typing i { animation: none; } }
+
+/* The loader of the page between the landing page and Ivy's screen: an editor window whose code writes itself. */
+.entering-win { display: flex; flex-direction: column; width: 176px; height: 128px; border: 1px solid var(--tsr-border-primary); border-radius: 10px; background: var(--tsr-bg-surface); overflow: hidden; }
+.entering-top { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 10px; border-bottom: 1px solid var(--tsr-border-subtle); background: var(--tsr-bg-muted); flex-shrink: 0; }
+.entering-top i { width: 6px; height: 6px; border-radius: 9999px; background: var(--tsr-border-primary); }
+.entering-code { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 14px 0; }
+.entering-code b { display: block; height: 6px; width: var(--w); border-radius: 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-code b.is-key { background: var(--tsr-interactive-primary); }
+.entering-code em { display: block; width: 2px; height: 10px; margin-top: -2px; border-radius: 1px; background: var(--tsr-text-primary); opacity: 0; animation: entering-caret 900ms steps(1) var(--at) infinite; }
+@keyframes entering-line { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes entering-caret { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .entering-code b { animation: none; } .entering-code em { animation: none; opacity: 1; } }
+/* The whiteboard's loader (v241): three boxes drawn in one after another, an arrow growing between each. */
+.entering-board { display: flex; flex: 1; align-items: center; justify-content: center; gap: 0; padding: 0 12px; }
+.entering-board b { display: block; width: 30px; height: 22px; border: 1.5px solid var(--tsr-border-strong); border-radius: 4px; animation: entering-box 240ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-board b.is-key { border-color: var(--tsr-interactive-primary); }
+.entering-board s { position: relative; display: block; width: 18px; height: 1.5px; margin: 0 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-board s::after { content: ''; position: absolute; right: -1px; top: -3px; border: 3.75px solid transparent; border-left: 5px solid var(--tsr-border-strong); border-right: 0; }
+@keyframes entering-box { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* The spreadsheet's loader (v241): a grid of four by four, the header row grey, the cells filling in row by row,
+   the last column (the totals) in the primary colour. */
+.entering-sheet { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; }
+.entering-sheet i { display: flex; align-items: center; padding: 0 6px; border-right: 1px solid var(--tsr-border-subtle); border-bottom: 1px solid var(--tsr-border-subtle); }
+.entering-sheet i:nth-child(4n) { border-right: 0; }
+.entering-sheet i:nth-last-child(-n + 4) { border-bottom: 0; }
+.entering-sheet i.is-head { background: var(--tsr-bg-muted); }
+.entering-sheet b { display: block; width: 70%; height: 5px; border-radius: 3px; background: var(--tsr-border-strong); transform-origin: left; animation: entering-line 220ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--at) both; }
+.entering-sheet b.is-key { background: var(--tsr-interactive-primary); }
+@media (prefers-reduced-motion: reduce) { .entering-board b, .entering-board s, .entering-sheet b { animation: none; } }
+
+
+/* Leave comes into the top bar when the assessment starts: it opens from nothing, and the candidate's picture
+   and its controls move left to give it room. */
+.leave-in { overflow: hidden; animation: leave-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes leave-in { from { max-width: 0; opacity: 0; margin-left: -12px; } to { max-width: 160px; opacity: 1; margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .leave-in { animation: none; } }
+
+/* The consent step on a short window (under 640 high): its list and note in Tessera's P2 instead of P1, so the
+   step fits with no scrolling (v222). */
+@media (max-height: 640px) {
+  [data-landing-captures] li,
+  [data-consent-note] { font-size: 0.875rem; line-height: 1.25rem; }
+}
+
+
+/* v253: a workspace pane kept mounted behind another tab (WorkTabs KeptPane): nothing in it shows, even what sets
+   itself visible (Excalidraw's zoom buttons). */
+[data-kept-hidden] * {
+  visibility: hidden !important;
+}
+
+/* v254: the intro's cards on the call come in with a short rise and fade; nothing moves after that. */
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-in {
+  animation: intro-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-in {
+    animation: none;
+  }
+}
+
+/* Coding 3 (v277): the Secure Browser's shell. Grey behind the work's card, the chat's card and under the column;
+   in dark a shade below the cards' surface. */
+.shell-bg { background: #f4f4f5; }
+:root.dark .shell-bg, [data-theme='dark'] .shell-bg { background: #0e0e10; }

@@ -1,29 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { TsrButton, TsrCheckbox, TsrMenu, TsrMenuItem } from './tessera'
-import { SelfVideo } from './Stage'
-import { ROLE } from './task'
+import { useEffect, useRef, useState } from 'react'
+import { TsrMenu, TsrMenuItem } from './tessera'
 import icVideo from './assets/lobby/video-regular.svg'
 import icMic from './assets/lobby/microphone-regular.svg'
 import icVolume from './assets/lobby/volume-regular.svg'
 import icChevron from './assets/lobby/chevron-down.svg'
-import icMicSolid from './assets/lobby/microphone-solid.svg'
-import icMicOff from './assets/lobby/microphone-lines-slash-regular.svg'
-import icVideoSolid from './assets/lobby/video-solid.svg'
-import icVideoOff from './assets/lobby/video-slash-regular.svg'
-import icSparkle16 from './assets/lobby/sparkle-solid-16.svg'
 
-// The lobby: the candidate checks camera, microphone and speaker, agrees to the recording, and joins.
-// Built from the Interview Rooms lobby in Figma (Pre-Joining, card state Recording consent).
+// The candidate's devices: the lists the browser knows, the microphone's live level, a test sound, one field per
+// device, and the three together as the session's Settings. Ivy's set-up (Setup.tsx) uses the pieces one at a
+// time, when the candidate needs them. The fields come from the Interview Rooms device card in Figma.
 
 // Bars are 8 wide with a 5 gap, as drawn; 23 of them fill the 300 wide device column.
-const BARS = 23
+export const BARS = 23
 
 type Kind = 'videoinput' | 'audioinput' | 'audiooutput'
 const NAME: Record<Kind, string> = { videoinput: 'Camera', audioinput: 'Microphone', audiooutput: 'Speaker' }
 
 // The devices the browser knows about. Names are blank until the candidate allows the camera or the
 // microphone, so the list is read again each time a stream arrives.
-function useDevices(tick: unknown) {
+export function useDevices(tick: unknown) {
   const [list, setList] = useState<MediaDeviceInfo[]>([])
   useEffect(() => {
     const md = navigator.mediaDevices
@@ -36,8 +30,21 @@ function useDevices(tick: unknown) {
   return list
 }
 
+// Whether someone is speaking into the microphone, from its level (`lit` of BARS). A voice counts from a few
+// bars up, and is held for a moment after it drops, so a breath between words does not end it.
+export function useVoiced(lit: number, on = true) {
+  const [voiced, setVoiced] = useState(false)
+  const loud = on && lit >= 5
+  useEffect(() => {
+    if (loud) return setVoiced(true)
+    const t = window.setTimeout(() => setVoiced(false), on ? 900 : 0)
+    return () => window.clearTimeout(t)
+  }, [loud, on])
+  return voiced && on
+}
+
 // How loud the microphone is right now, as a number of lit bars.
-function useMicLevel(on: boolean, deviceId: string, onStream: () => void) {
+export function useMicLevel(on: boolean, deviceId: string, onStream: () => void) {
   const [lit, setLit] = useState(0)
   useEffect(() => {
     if (!on || !navigator.mediaDevices?.getUserMedia) return setLit(0)
@@ -90,7 +97,7 @@ function useMicLevel(on: boolean, deviceId: string, onStream: () => void) {
 }
 
 // A short two-note chime on the chosen speaker.
-async function chime(sinkId: string) {
+export async function chime(sinkId: string) {
   const ctx = new AudioContext()
   const sink = ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> }
   if (sinkId && sinkId !== 'default' && sink.setSinkId) await sink.setSinkId(sinkId).catch(() => {})
@@ -134,7 +141,7 @@ function useDismiss(open: boolean, close: () => void) {
 const Icon = ({ src, size = 20, className = '' }: { src: string; size?: number; className?: string }) => <img src={src} alt="" width={size} height={size} className={`lobby-icon shrink-0 ${className}`} />
 
 // One device field: label, then the chosen device with its icon; the list opens under it.
-function DeviceSelect({ kind, icon, devices, value, onChange }: { kind: Kind; icon: string; devices: MediaDeviceInfo[]; value: string; onChange: (id: string) => void }) {
+export function DeviceSelect({ kind, icon, devices, value, onChange }: { kind: Kind; icon: string; devices: MediaDeviceInfo[]; value: string; onChange: (id: string) => void }) {
   const [open, setOpen] = useState(false)
   const ref = useDismiss(open, () => setOpen(false))
   const items = devices.filter((d) => d.kind === kind)
@@ -171,20 +178,8 @@ function DeviceSelect({ kind, icon, devices, value, onChange }: { kind: Kind; ic
   )
 }
 
-// Icon button with its label under it: Mic, Camera.
-function Control({ icon, label, title, pressed, onClick }: { icon: string; label: string; title: string; pressed?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" title={title} aria-pressed={pressed} onClick={onClick} className="group flex flex-col items-center gap-1 rounded-lg outline-none">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--tsr-border-subtle)] transition-colors duration-200 group-hover:bg-[var(--tsr-border-primary)] group-focus-visible:shadow-[0_0_0_2px_var(--tsr-bg-surface),0_0_0_4px_var(--tsr-ring)]">
-        <Icon src={icon} />
-      </span>
-      <span className="t-p3 text-[var(--tsr-text-secondary)]">{label}</span>
-    </button>
-  )
-}
-
-// The device settings: camera, microphone with its live level, speaker with a test sound. The lobby shows them
-// beside the preview; in the session they open from the Settings control.
+// The device settings: camera, microphone with its live level, speaker with a test sound. In the session they
+// open from the Settings control.
 export function DeviceSettings({ stream, micOn, camId, onCamId }: { stream: MediaStream | null; micOn: boolean; camId: string; onCamId: (id: string) => void }) {
   const [micId, setMicId] = useState('')
   const [speakerId, setSpeakerId] = useState('')
@@ -217,58 +212,4 @@ export function DeviceSettings({ stream, micOn, camId, onCamId }: { stream: Medi
   )
 }
 
-export function Lobby({ stream, camOn, micOn, camId, onCam, onMic, onCamId, onJoin }: { stream: MediaStream | null; camOn: boolean; micOn: boolean; camId: string; onCam: (on: boolean) => void; onMic: (on: boolean) => void; onCamId: (id: string) => void; onJoin: () => void }) {
-  const [agreed, setAgreed] = useState(false)
-
-  return (
-    <div data-lobby className="absolute inset-0 z-40 flex overflow-auto bg-[var(--tsr-bg-muted)] px-6 py-8" style={{ backgroundImage: 'radial-gradient(ellipse 55.6% 41.7% at 50% 79%, var(--tsr-bg-accent), var(--tsr-bg-muted))' }}>
-      <div className="m-auto flex w-[928px] max-w-full flex-col items-center gap-8">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <h1 className="t-h3 text-[var(--tsr-text-primary)]">Interview for {ROLE}</h1>
-          <p className="t-p1 text-[var(--tsr-text-body)]">Choose your video and audio settings</p>
-        </div>
-
-        <div className="flex w-full gap-7 rounded-2xl bg-[var(--tsr-bg-surface-muted)] p-5 shadow-[0_16px_20px_rgb(0_0_0/0.14),0_2px_3px_rgb(0_0_0/0.06)] max-[820px]:flex-col-reverse">
-          <Group className="w-[300px] shrink-0 gap-6 max-[820px]:w-full">
-            <DeviceSettings stream={stream} micOn={micOn} camId={camId} onCamId={onCamId} />
-          </Group>
-
-          <Group className="min-w-0 flex-1 gap-2">
-            <div data-preview className="aspect-[560/388] w-full overflow-hidden rounded-lg bg-[var(--tsr-bg-elevated)]">
-              <SelfVideo stream={camOn ? stream : null} />
-            </div>
-            <button type="button" role="checkbox" aria-checked={agreed} onClick={() => setAgreed((v) => !v)} className="flex items-start gap-2 rounded text-left outline-none">
-              <span className="mt-px flex">
-                <TsrCheckbox on={agreed} />
-              </span>
-              <span className="t-p3 text-[var(--tsr-text-primary)]">I agree to this interview being recorded. It helps the interviewer review my answers. I can change this later.</span>
-            </button>
-            <div className="flex items-start justify-between">
-              <div className="flex gap-4">
-                <Control icon={micOn ? icMicSolid : icMicOff} label="Mic" title={micOn ? 'Mute the microphone' : 'Unmute the microphone'} pressed={micOn} onClick={() => onMic(!micOn)} />
-                <Control icon={camOn ? icVideoSolid : icVideoOff} label="Camera" title={camOn ? 'Turn the camera off' : 'Turn the camera on'} pressed={camOn} onClick={() => onCam(!camOn)} />
-              </div>
-              <span data-join>
-                <TsrButton type="primary" disabled={!agreed} onClick={onJoin}>
-                  Join Interview
-                </TsrButton>
-              </span>
-            </div>
-          </Group>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="t-p2 text-[var(--tsr-text-subtle)]">Trouble with your devices?</span>
-          <button type="button" className="t-l1 t-focus flex h-9 items-center gap-2 rounded-lg border border-[var(--tsr-ai-blue)] px-3 transition-colors duration-200 hover:bg-[var(--tsr-bg-accent)]">
-            <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'linear-gradient(168.5deg, var(--tsr-ai-blue), var(--tsr-ai-purple))' }}>
-              Ask Alvy
-            </span>
-            <img src={icSparkle16} alt="" width={16} height={16} className="shrink-0" />
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const Group = ({ className, children }: { className: string; children: ReactNode }) => <div className={`flex flex-col ${className}`}>{children}</div>
+export const DEVICE_ICON = { videoinput: icVideo, audioinput: icMic, audiooutput: icVolume } as const
