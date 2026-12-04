@@ -111,6 +111,9 @@ export type Walk = 'chat' | 'big'
 const WALK_FILES = 'On the left are the project files. The README is the brief; everything you need is in it.'
 const WALK_SRC = 'src holds the app. You will work in App dot jsx, and the tests are in App dot test dot jsx.'
 const WALK_HELP = 'help has short pages on how to install, run, preview, test and submit. Press Command K to find the right one.'
+// v307 (Aswin: "add progress in walkthrough. ivy currently is not giving walthroguh of the progress trail"): Coding 4's
+// stop at the trail, right after the chat comes in (the trail is under it).
+const WALK_TRAIL = 'Under the chat is your progress trail. Each circle is a step, and your avatar walks along it as you finish them, turning the trail green. Point at any circle to see what it is.'
 const WALK_RUN = 'Run tests is at the end of the tabs, and Submit will be at the top right. Start with npm install in the Terminal.'
 // The walkthrough is over, and Ivy says so: the assessment starts with this line, with nothing to press.
 const WALK_BEGUN = 'That is the workspace. The assessment begins now. The timer and the recording have started. I will check in after each step.'
@@ -132,6 +135,7 @@ const LINES = [
   BRIEF_OPEN,
   ...BRIEF.map((b) => b.say),
   BRIEF_MAP,
+  WALK_TRAIL,
   ...Object.values(PATH_SAY),
   CAMERA_ASK,
   CAMERA_THANKS,
@@ -1228,7 +1232,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       { key: 'help', kind: 'spot', spot: 'dir:help', say: WALK_HELP },
       { key: 'run', kind: 'spot', spot: 'run', say: WALK_RUN },
     ]
-    return [{ key: 'open', kind: 'open', say: BRIEF_OPEN }, ...BRIEF.map((x, i): WalkStop => ({ key: 'brief:' + i, kind: 'brief', brief: i, say: x.say })), ...(walk === 'chat' ? [chat, ...tour] : [...tour, chat])]
+    // Coding 4 (v307): the trail is shown and explained just after the chat, whichever way the walk goes.
+    const trail: WalkStop[] = KIND === 'coding4' ? [{ key: 'progress', kind: 'spot', spot: 'tasks', say: WALK_TRAIL }] : []
+    return [{ key: 'open', kind: 'open', say: BRIEF_OPEN }, ...BRIEF.map((x, i): WalkStop => ({ key: 'brief:' + i, kind: 'brief', brief: i, say: x.say })), ...(walk === 'chat' ? [chat, ...trail, ...tour] : [...tour, chat, ...trail])]
   })()
   const [walkAt, setWalkAt] = useState(0)
   const [walkRun, setWalkRun] = useState(0)
@@ -1327,7 +1333,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           await land(part.group)
           if (!on) return
           // The first time something lands, Ivy says where it went.
-          if (!mapTold.current) ((mapTold.current = true), await say(BRIEF_MAP))
+          // Not in Coding 4 (v307): its trail is under the chat, which is not in yet; the trail's own stop says it.
+          if (!mapTold.current && KIND !== 'coding4') ((mapTold.current = true), await say(BRIEF_MAP))
         }
       } else if (stop.kind === 'chat') {
         // The chat comes in when she introduces it: after the brief, or at the very end (see WALKS).
