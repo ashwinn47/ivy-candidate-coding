@@ -13,6 +13,7 @@ import { IvyOrb, ORB_TWO_LINES } from './alt/IvyOrb'
 import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
+import { ProgressTrail } from './ProgressTrail'
 import { GuardBell, GuardStrip, PATH_SAY, guardEvent, guardFor, guardTip, type Guard, type GuardKind } from './OffPath'
 import { DeviceSettings, useMicLevel, useVoiced } from './Devices'
 import { Setup, type SetupControl } from './Setup'
@@ -2005,7 +2006,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // it starts empty and fills a group at a time.
   const progress = (
     <div data-spot="tasks" className={`flex min-h-0 flex-col ${mapFolded ? '' : 'flex-1'} ${fr('steps')}`}>
-      <ProjectMap badge={myAvatar} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
+      {/* Coding 4 (v304): the trail the avatar walks, in place of the bar and the list. */}
+      {KIND === 'coding4' ? (
+        <ProgressTrail avatar={myAvatar} initials={CANDIDATE.initials} waiting={!started} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} />
+      ) : (
+        <ProjectMap badge={myAvatar} map={mapShown ? PROJECT_MAP.filter((g) => mapShown.includes(g.id)) : PROJECT_MAP} done={mapDone} marks={mapMarks} wanted={guard?.step} wantedTip={guard ? guardTip(guard) : undefined} fresh={mapShown ? mapFresh : null} folded={mapFolded} onFold={setMapFolded} />
+      )}
     </div>
   )
   const locked = phase !== 'coding' || submitted || !started
