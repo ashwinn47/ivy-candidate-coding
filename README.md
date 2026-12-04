@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Trail edges fade into the card (v319)
+
+Prompt: "add this type of shadow in trail in progress" (the tab strip's fade)
+
+- The trail's scroll edges no longer have a dark shadow: as in the tab strip, the trail fades into the card's surface colour over 40px along the edge that has more of it (top once scrolled, bottom while there is more below).
+
 ## Status chip right-aligned with the switch (v318)
 
 Prompt: "left align chip with switch" then "I mean right align"

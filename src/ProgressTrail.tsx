@@ -130,9 +130,10 @@ function Window({ top, at, children }: { top: (width: number) => number; at: unk
       <div ref={scroller} data-trail-window onScroll={look} className="trail-window h-full overflow-y-auto overflow-x-hidden">
         <div className="relative">{children}</div>
       </div>
-      {/* The shades: a soft shadow along the edge that has more of the trail behind it. */}
-      <span data-trail-more-up={more.up ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-black/10 to-transparent transition-opacity duration-150 ${more.up ? 'opacity-100' : 'opacity-0'}`} />
-      <span data-trail-more-down={more.down ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-black/10 to-transparent transition-opacity duration-150 ${more.down ? 'opacity-100' : 'opacity-0'}`} />
+      {/* The shades: the trail fades into the card along the edge that has more of it (v319, Aswin: "add this type of
+          shadow", the tab strip's fade), in place of a dark shadow. */}
+      <span data-trail-more-up={more.up ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-[var(--tsr-bg-surface)] to-transparent transition-opacity duration-150 ${more.up ? 'opacity-100' : 'opacity-0'}`} />
+      <span data-trail-more-down={more.down ? '' : undefined} aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 h-10 bg-linear-to-t from-[var(--tsr-bg-surface)] to-transparent transition-opacity duration-150 ${more.down ? 'opacity-100' : 'opacity-0'}`} />
     </div>
   )
 }
