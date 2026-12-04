@@ -19,7 +19,7 @@ export type MapMark = 'skipped' | 'na'
 // `hand` (v313, Coding 4's list view, Aswin: "when a task is in progress, show the candidate avatar to its icon"):
 // the candidate's avatar in place of the in-progress mark of the subtask in hand, and on its group's ring while that
 // group is closed. `word={false}`: no Progress word on the line (the card says it already).
-export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', badge, hand, word = true, ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string; badge?: ReactNode; hand?: ReactNode; word?: boolean } & Record<`data-${string}`, string | undefined>) {
+export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this first', fresh, folded = false, onFold, className = '', badge, hand, word = true, line = true, ...rest }: { map: MapGroup[]; done: Record<string, boolean>; marks?: Record<string, MapMark>; wanted?: string | null; wantedTip?: string; fresh?: string | null; folded?: boolean; onFold?: (folded: boolean) => void; className?: string; badge?: ReactNode; hand?: ReactNode; word?: boolean; line?: boolean } & Record<`data-${string}`, string | undefined>) {
   const all = map.flatMap((g) => g.items)
   const count = all.filter((it) => done[it.id]).length
   const settled = (id: string) => !!done[id] || !!marks[id]
@@ -43,7 +43,8 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
     <div data-map {...(folded ? { 'data-folded': '' } : {})} className={`flex min-h-0 flex-col bg-[var(--tsr-bg-surface)] ${className}`} {...rest}>
       {/* The whole task in one line: a piece per group, filled as far as that group has got. The line is also the
           handle: a click folds the map down to it, another opens the map again. */}
-      <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
+      {/* `line={false}` (v315, Coding 4's list, Aswin: "no need for this"): no line at the top, the list alone. */}
+      {line && <Bar onFold={onFold} folded={folded} label={all.length ? `Progress: ${count} of ${all.length} done` : 'Progress'}>
         {/* The candidate's avatar in place of the word (v299, Aswin: "replace progress text with candidate avatar");
             the word when no avatar was chosen. The line's label still says Progress for screen readers. */}
         {!badge && word && <span className="font-medium">Progress</span>}
@@ -63,7 +64,7 @@ export function ProjectMap({ map, done, marks = {}, wanted, wantedTip = 'Do this
             </span>
           )}
         </span>
-      </Bar>
+      </Bar>}
       {!folded && (
       <ol className="min-h-0 flex-1 overflow-auto">
         {map.map((g, gi) => {

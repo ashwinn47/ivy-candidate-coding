@@ -209,7 +209,7 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar
         // v313 (Aswin: "use the same list view for progress as before"): the list the other versions have, with the
         // candidate's avatar on the subtask in hand.
         <div data-progress-list className="mt-2 flex min-h-0 flex-col" style={{ aspectRatio: `${W} / ${VIEW + 92}` }}>
-          <ProjectMap map={map.map((g) => (g.id === 'setup' ? { ...g, title: 'Task' } : g))} done={done} marks={marks} wanted={wanted} wantedTip={wantedTip} word={false} hand={avatar ?? <TsrAvatar name={name} initials={initials} small />} className="min-h-0 flex-1" />
+          <ProjectMap map={map.map((g) => (g.id === 'setup' ? { ...g, title: 'Task' } : g))} done={done} marks={marks} wanted={wanted} wantedTip={wantedTip} word={false} line={false} hand={avatar ?? <TsrAvatar name={name} initials={initials} small />} className="min-h-0 flex-1" />
         </div>
       )}
     </div>

@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 list without the progress line (v315)
+
+Prompt: "no need for this" (the grey line of pieces at the top of the list)
+
+- Coding 4's list view has no line at the top: the Progress header, then the groups. ProjectMap gets `line` (default on); other versions unchanged.
+
 ## Coding 4 list numbers under the group ring (v314)
 
 Prompt: "align the numbers with top icon"
