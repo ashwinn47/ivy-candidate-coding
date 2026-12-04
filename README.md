@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 progress: trail or list (v312)
+
+Prompt: "add a switch in progress to switch between trail view and list view / in list view move the avatar the same way"
+
+- The progress card has a header: "Progress" and a Tessera icon switch (Pill Tabs with icons): Trail view (new `o-trail` glyph) or List view. The choice is kept in localStorage (`ivy-progress-view`).
+- List view: a line down the left, a circle per subtask with its words beside it, under its group's name. The avatar (32px) walks down the line to the subtask in hand in 600 ms, eased, as on the trail; behind it the line is green and finished subtasks get a green tick (skipped ones a dash). The subtask in hand is in bold. Pointing at a row shows it in the header, as pointing at a circle does on the trail. The window keeps the trail's height and scrolls the part in hand into view, with the same edge shades.
+- ProgressTrail.tsx: shared `useWalk`, `Window` and `Walker`; `TrailView` and `ListView`.
+
 ## Coding 4 landing shows its own Ivy face (v311)
 
 Prompt: "update this in coding 4" (the "With Ivy" face on the landing page)
