@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 questions after Submit on Ivy's full-screen call (v309)
+
+Prompt: "once the code is submitted, let ivy take the whole screen just like how it is in the beginning and ask further questions after the coding"
+
+- Coding 4 only (FULL_WRAP in Session.tsx). After Submit, the opening's full-screen call comes back over the workspace: side nav folded to the strip, Ivy's orb, her line, the turn status, heading "About your work".
+- She asks the four questions there (what changed, tools used, how it was verified, what next); the candidate answers by voice or typing, as on the opening call. Then the feedback form, then the spoken ending of v308.
+- The call screen opens empty and shows her first question as she starts it, not the last line from the workspace.
+
 ## Coding 4 ends in a spoken conversation with Ivy (v308)
 
 Prompts: "i want this to be verbal conversation with ivy" (the Done card: Well done, What went well, What happens next) and "add a divider in between" (the progress trail header).

@@ -103,6 +103,9 @@ const BRIEF_MAP = `That part is on your map now, under the ${SHELL ? 'chat' : 'f
 const VOICE_CHAT = KIND === 'coding2' || SHELL
 // Coding 4 (v308): the ending is spoken with Ivy in place of the end card.
 const VERBAL_END = KIND === 'coding4'
+// Coding 4 (v309, Aswin: "once the code is submitted, let ivy take the whole screen just like how it is in the beginning"):
+// the questions after Submit are asked on the full-screen call of the opening, not in the workspace.
+const FULL_WRAP = KIND === 'coding4'
 const CHAT_INTRO =
   VOICE_CHAT
     ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
@@ -240,6 +243,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [endOver, setEndOver] = useState(false)
   // Lines before the spoken ending began (the wrap, a walkthrough) do not show under her on the end screen.
   const [endOn, setEndOn] = useState(false)
+  const [wrapOn, setWrapOn] = useState(false)
   const [submitted, setSubmitted] = useState(start >= 12)
   const [confirm, setConfirm] = useState(false)
   // For the project map: the candidate has had the running app in front of them, and the tasks a test run was made on.
@@ -1420,6 +1424,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ;(async () => {
       await wait(800)
       if (!on) return
+      setWrapOn(true)
       await say(timedOut.current ? WRAP_OPEN_TIMED : WRAP_OPEN)
       await listen('Three changes in src/App.jsx. Search now lower cases and trims the query and checks the author as well as the title. Favorites return a new array instead of mutating state, and a second click removes the book. And there is a Sort select that orders a copy of the visible books by title, year or rating.', 5600)
       if (!on) return
@@ -2115,7 +2120,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // in the bar (Aswin: "no need to show camera icon in collapsed view").
   const barControls = <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
-  const onCall = joined && phase === 'hello'
+  const onCall = joined && (phase === 'hello' || (FULL_WRAP && phase === 'wrap'))
   // What the top bar says, beside the candidate's picture, about that picture and the sound: a camera that is off (and, once Ivy has asked
   // for it, that the session waits on it), a microphone that is muted while she waits for an answer.
   const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
@@ -2317,7 +2322,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     <div className={`flex min-h-0 flex-1 text-[var(--tsr-text-primary)] ${side ? 'shell-bg' : 'bg-[var(--tsr-bg-surface)]'}`}>
       {/* The side nav is there from the first hello (v294, Aswin: "maintain this side nav in the conversation flow as
           well"): folded on the call, open or folded in the workspace. */}
-      {side && (phase === 'hello' ? sideStrip : sideOpen ? sideColumn : sideStrip)}
+      {side && (phase === 'hello' || onCall ? sideStrip : sideOpen ? sideColumn : sideStrip)}
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
@@ -2520,21 +2525,22 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             // Opened past the set-up with the candidate already in (Previous in the flow control, a story): the
             // screen comes up as the set-up leaves it, all three checks done and the camera on. A link that
             // jumps ahead (`?at=`) still starts with the set-up itself.
-            start={joined && start >= 1 ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
+            start={joined && (start >= 1 || phase !== 'hello') ? { step: 'ready', mic: 'heard', cam: 'on' } : undefined}
             // Before the call starts the corner already has the controls.
             dock={{ controls: callControls, barControls, camOn, micOn, shell: side }}
             call={
               onCall
                 ? {
-                    line: caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
+                    line: phase === 'wrap' && !wrapOn ? '' : caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
                     full: saying,
                     ivy: paused ? 'quiet' : ivy,
                     you: youSpeak && !paused,
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
-                    show: introEl,
-                    pane: choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} /> : undefined,
+                    title: phase === 'wrap' ? 'About your work' : undefined,
+                    show: phase === 'hello' ? introEl : undefined,
+                    pane: phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,

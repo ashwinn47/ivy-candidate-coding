@@ -110,6 +110,8 @@ export type SetupCall = {
   // A card of the intro under Ivy's line (v254): the company, the candidate's picture, the questions, the track.
   // With one up, the orb sits small beside her line, as in a set-up step with something to show.
   show?: ReactNode
+  // The call's heading, when it is not the opening's (v309: the questions after Submit).
+  title?: string
   // A push pane on the right of the call (v267: the avatars to choose from). It pushes the call over, it does not
   // cover it.
   pane?: ReactNode
@@ -776,7 +778,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         )}
         {orb ? (
           <>
-            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.show || call?.pane ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview'}</h1>
+            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.title ?? (call?.show || call?.pane ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview')}</h1>
             {/* Side by side, the orb sits at the top of the row: a line of three rows grows downward, the orb stays. */}
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
