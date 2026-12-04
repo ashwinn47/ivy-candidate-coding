@@ -27,6 +27,8 @@ const CHIP: Record<State, ChipColor> = { done: 'green', now: 'blue', todo: 'gray
 // the rest is a scroll away, with a shade at the edge that has more.
 const W = 300, L = 28, R = 272, TURN = 22, START = 26, TOP = 80, GAP = 76, SLOTS = 5
 const VIEW = 2 * GAP + 24
+// The trail view's header (the subtask in hand), in the trail's units: the body of the card is VIEW + this high.
+const BODY_HEAD = 84
 const slotX = (k: number) => L + 36 + (k * (R - L - 72)) / (SLOTS - 1)
 const QUARTER = (Math.PI * TURN) / 2
 
@@ -124,8 +126,8 @@ function Window({ top, at, children }: { top: (width: number) => number; at: unk
     return () => ro.disconnect()
   }, [])
   return (
-    <div className="relative min-h-0">
-      <div ref={scroller} data-trail-window onScroll={look} className="trail-window overflow-y-auto overflow-x-hidden" style={{ aspectRatio: `${W} / ${VIEW}` }}>
+    <div className="relative min-h-0 flex-1">
+      <div ref={scroller} data-trail-window onScroll={look} className="trail-window h-full overflow-y-auto overflow-x-hidden">
         <div className="relative">{children}</div>
       </div>
       {/* The shades: a soft shadow along the edge that has more of the trail behind it. */}
@@ -184,6 +186,9 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar
         <TsrIconTabs tabs={VIEWS} value={view} onChange={(k) => setView(k)} label="Progress view" />
       </div>
       {/* What the trail is on: the subtask in hand, or the one pointed at. The list (v313) says it on its own rows. */}
+      {/* One height for both views (v316, Aswin: "keep the progress card ht fixed when switched"): the body is as tall
+          as the trail's header and two rows of the trail, and each view fills it, scrolling for the rest. */}
+      <div data-progress-body className="flex min-h-0 flex-col" style={{ aspectRatio: `${W} / ${VIEW + BODY_HEAD}` }}>
       {view === 'trail' && <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-2" aria-live="polite">
         {shown === null ? (
           <>
@@ -208,10 +213,11 @@ export function ProgressTrail({ map, done, marks = {}, wanted, wantedTip, avatar
       ) : (
         // v313 (Aswin: "use the same list view for progress as before"): the list the other versions have, with the
         // candidate's avatar on the subtask in hand.
-        <div data-progress-list className="mt-2 flex min-h-0 flex-col" style={{ aspectRatio: `${W} / ${VIEW + 92}` }}>
+        <div data-progress-list className="mt-2 flex min-h-0 flex-1 flex-col">
           <ProjectMap map={map.map((g) => (g.id === 'setup' ? { ...g, title: 'Task' } : g))} done={done} marks={marks} wanted={wanted} wantedTip={wantedTip} word={false} line={false} hand={avatar ?? <TsrAvatar name={name} initials={initials} small />} className="min-h-0 flex-1" />
         </div>
       )}
+      </div>
     </div>
   )
 }

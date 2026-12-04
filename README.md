@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 progress card keeps one height in both views (v316)
+
+Prompt: "keep the progress card ht fixed when switched"
+
+- The card's body (under the Progress header and switch) has one aspect ratio, `W / (VIEW + BODY_HEAD)`: the trail's header plus two rows of the trail. The trail's window and the list each fill it and scroll for the rest, so switching views (or opening and closing groups) never changes the card's height. Checked at 1440x900 (322px both) and 1280x720 (297px both).
+
 ## Coding 4 list without the progress line (v315)
 
 Prompt: "no need for this" (the grey line of pieces at the top of the list)
