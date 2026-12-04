@@ -139,7 +139,7 @@ export function ProgressTrail({ map, done, marks = {}, wanted, avatar, initials,
   return (
     <div data-trail className="flex min-h-0 flex-col">
       {/* What the trail is on: the subtask in hand, or the one pointed at. */}
-      <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 px-4 pb-1 pt-3" aria-live="polite">
+      <div data-trail-head={hover !== null ? 'hover' : 'current'} className="shrink-0 border-b border-[var(--tsr-border-subtle)] px-4 pb-3 pt-3" aria-live="polite">
         {shown === null ? (
           <>
             <div className="flex items-center justify-between gap-2">

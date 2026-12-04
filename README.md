@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 ends in a spoken conversation with Ivy (v308)
+
+Prompts: "i want this to be verbal conversation with ivy" (the Done card: Well done, What went well, What happens next) and "add a divider in between" (the progress trail header).
+
+- Coding 4 only. After the feedback form, the Done card is replaced by Ivy on a call: her orb, her line under it, and whether she is speaking or listening.
+- She says what went well (tasks solved, tests passing, minutes spent), asks how it felt and answers that, says what happens next (three working days), asks for questions and promises to pass one on, then says goodbye. Only then does the call end (Tavus ends after the goodbye, not on the Done screen).
+- A question asked at "Any questions for me?" is taken as the answer, not sent to her help answerer.
+- Lines from before the ending do not show on the end screen; "You can close this window now." is said once.
+- The wrap line in Coding 4 now leads into the form instead of saying goodbye.
+- Progress trail: a hairline divider sits between the header (task and status) and the path.
+
 ## Coding 4 walkthrough stops at the progress trail (v307)
 
 Prompt: "add progress in walkthrough. ivy currently is not giving walthroguh of the progress trail". In Coding 4 the walkthrough has a stop at the trail, right after Ivy brings the chat in (the trail is under it; with the "Large text to the end" walk it comes after the chat at the end): the Progress card is ringed, her pointer goes to it and she says "Under the chat is your progress trail. Each circle is a step, and your avatar walks along it as you finish them, turning the trail green. Point at any circle to see what it is." Her old line after the first brief part ("That part is on your map now, under the chat...") is not said in Coding 4, since the chat and the trail are not in yet at that point. Other versions are unchanged. Checked headless, muted, Tavus blocked: stepping through with the presenter's Next, the stop comes after the chat stop with the line in her caption and the ring on the Progress card.

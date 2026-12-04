@@ -10,6 +10,7 @@ import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
 import { Spoken } from './Ivy'
 import { IvyOrb, ORB_TWO_LINES } from './alt/IvyOrb'
+import { TwoLines } from './alt/TwoLines'
 import { TimeLeft } from './TimeLeft'
 import { ChatHeader, ChatInput, ChatLine, ChatNote, ChatTyping, SpokenNote, isQuestion, ivyAnswer } from './Chat'
 import { ProjectMap, type MapMark } from './ProjectMap'
@@ -100,6 +101,8 @@ const BRIEF_MAP = `That part is on your map now, under the ${SHELL ? 'chat' : 'f
 // Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line. Coding 3 has the same chat (v279,
 // Aswin: "make the chat section as it is coding 2 with avatar").
 const VOICE_CHAT = KIND === 'coding2' || SHELL
+// Coding 4 (v308): the ending is spoken with Ivy in place of the end card.
+const VERBAL_END = KIND === 'coding4'
 const CHAT_INTRO =
   VOICE_CHAT
     ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
@@ -233,6 +236,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [spot, setSpot] = useState<Spot>(null)
   // At the end, feedback is asked for once, before the closing page: given or skipped.
   const [fed, setFed] = useState(false)
+  // Coding 4 (v308): the ending is a conversation with Ivy, not a card; over once she has said goodbye.
+  const [endOver, setEndOver] = useState(false)
+  // Lines before the spoken ending began (the wrap, a walkthrough) do not show under her on the end screen.
+  const [endOn, setEndOn] = useState(false)
   const [submitted, setSubmitted] = useState(start >= 12)
   const [confirm, setConfirm] = useState(false)
   // For the project map: the candidate has had the running app in front of them, and the tasks a test run was made on.
@@ -304,10 +311,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Ivy on video (v255): the Tavus call ends with the session (left, or done), a moment after her last line, so it
   // stops costing minutes; closing the page ends it too (tavus.ts).
   useEffect(() => {
-    if (phase !== 'done') return
+    if (phase !== 'done' || (VERBAL_END && !endOver)) return
     const t = window.setTimeout(endTavus, 6000)
     return () => window.clearTimeout(t)
-  }, [phase])
+  }, [phase, endOver])
   // The played candidate does not cut Ivy short; a real one can (v248).
   useEffect(() => {
     setBargeIn(!demo)
@@ -320,6 +327,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const partial = useRef('')
   // The next line of the candidate's comes from their voice (v273).
   const spokenNext = useRef(false)
+  // At the end (v308) Ivy asks for questions: a question then is the answer, not something for her to look up.
+  const takeQuestion = useRef(false)
   const sendVoice = (text: string) => {
     spokenNext.current = true
     window.clearTimeout(voiceTimer.current)
@@ -327,7 +336,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     talkRef.current = false
     heardCount.current++
     // An answer that stops mid-sentence: she asks them to go on, once, and takes the two parts as one answer.
-    if (listenResolve.current && text !== 'Answered by voice.' && !isQuestion(text)) {
+    if (listenResolve.current && text !== 'Answered by voice.' && (takeQuestion.current || !isQuestion(text))) {
       if (trailsOff(text) && !partial.current) {
         partial.current = text
         add('you', text)
@@ -350,7 +359,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     }
     // Said while Ivy waits for an answer. If it asks something instead, she answers it (and points, if it asks
     // where something is) and goes back to waiting, as she does for a typed question.
-    if (isQuestion(text) && text !== 'Answered by voice.') return askRef.current(text, 'voice')
+    if (isQuestion(text) && text !== 'Answered by voice.' && !takeQuestion.current) return askRef.current(text, 'voice')
     track('Answered By Voice', { phase: where.current.phase, words: text.split(/\s+/).length })
     listenResolve.current(text)
   }
@@ -1423,13 +1432,55 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await say('And what would you improve next, and why?')
       await listen('Task four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
       if (!on) return
-      await say(`That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. [warmly] Thanks, ${CANDIDATE.first}, and good luck!`)
+      await say(VERBAL_END ? `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. One quick form, and then we wrap up.` : `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. [warmly] Thanks, ${CANDIDATE.first}, and good luck!`)
       if (on) setPhase('done')
     })()
     return () => {
       on = false
     }
   }, [phase, joined, say, listen])
+
+  // The ending in Coding 4 (v308, Aswin: "i want this to be verbal conversation with ivy", of the end card with
+  // What went well and What happens next): after the feedback form Ivy talks it through. What went well, from what
+  // the candidate did; how it felt, and she answers that; what happens next; any questions, which she passes on;
+  // goodbye. Then only "You can close this window now" stays under her.
+  useEffect(() => {
+    if (!VERBAL_END || phase !== 'done' || !fed) return
+    let on = true
+    ;(async () => {
+      await wait(700)
+      if (!on) return
+      const ran = run && !run.error ? run : null
+      const pass = ran ? ran.tests.filter((t) => t.pass).length : 0
+      const solved = ran ? TASKS.filter((_t, i) => taskPass(ran, i)).length : 0
+      const mins = Math.max(1, Math.round(elapsed / 60))
+      const well = solved ? `You solved ${solved} of ${TASKS.length} tasks${ran ? `, and ${pass} of ${ran.tests.length} tests pass` : ''}.` : ran ? `${pass} of ${ran.tests.length} tests pass.` : 'You set the project up and found your way around it.'
+      setEndOn(true)
+      await say(`[warmly] Well done, ${CANDIDATE.first}! ${well} And you kept at it for ${mins} minute${mins === 1 ? '' : 's'}.`)
+      if (!on) return
+      await say('Before you go, how did that feel?')
+      const felt = await listen('Good, thanks. Task two took me the longest, but it was fun.', 3600)
+      if (!on) return
+      await say(felt ? '[warmly] Thanks for telling me. That helps the team see how you work.' : 'That is fine.')
+      if (!on) return
+      await say(`Here is what happens next. The ${COMPANY} team reviews your work and my notes, and you will hear back within three working days.`)
+      if (!on) return
+      await say('Any questions for me before you go?')
+      takeQuestion.current = true
+      const q = (await listen('No, that is all. Thank you!', 3000))?.trim() ?? ''
+      takeQuestion.current = false
+      if (!on) return
+      const none = !q || /^(no|nope|nothing|none|not really|that'?s (all|it)|i'?m good|all good)\b/i.test(q)
+      if (!none) await say(`Good question. I will pass it to the ${COMPANY} team, and they will answer it when they get in touch.`)
+      if (!on) return
+      await say(`[warmly] Thanks, ${CANDIDATE.first}, and good luck! You can close this window now.`)
+      if (on) setEndOver(true)
+    })()
+    return () => {
+      on = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, fed])
 
   // A tick so the elapsed clock moves.
   const [, force] = useState(0)
@@ -1997,13 +2048,25 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           </button>
         </div>
       )
+  // Coding 4's ending (v308): Ivy, large, and her line, as on the set-up; under it whose turn it is, and at the
+  // end that the window can be closed.
+  const endCall = (
+    <div data-end-call={endOver ? 'over' : 'talk'} className="flex min-h-full flex-col items-center justify-center gap-[clamp(1rem,3vh,2rem)] px-6 py-10 text-center">
+      <h1 className="t-h1 text-[var(--tsr-text-primary)]">Well done, {CANDIDATE.first}</h1>
+      <IvyOrb turn={ivy === 'listening' ? 'you' : endOver ? 'done' : 'ivy'} speaking={ivy === 'speaking' && !paused} size={240} />
+      <TwoLines data-end-line lh={45} className="t-n1 w-full max-w-[900px] text-[var(--tsr-text-tertiary)]">
+        {!endOn ? '' : ivy === 'speaking' && saying ? <Spoken text={saying} upto={caption.length} /> : caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''}
+      </TwoLines>
+      <p data-end-status className="t-p2 h-5 text-[var(--tsr-text-body)]">{endOver ? '' : ivy === 'listening' ? 'Listening to you' : ivy === 'speaking' ? 'Ivy is speaking' : ''}</p>
+    </div>
+  )
   // After every hook: the end screen replaces the workspace.
   if (phase === 'done')
     return (
       <div className="flex h-full flex-col">
         {/* The assessment's top bar stays to the end; the time is over, so it has the logo alone. */}
         <SessionBar className="bg-[var(--tsr-bg-surface)]" />
-        <div className="min-h-0 flex-1 overflow-auto">{fed ? <Done run={run} used={elapsed} avatar={myAvatar} avatarName={myAvatarName} /> : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
+        <div className="min-h-0 flex-1 overflow-auto">{fed ? (VERBAL_END ? endCall : <Done run={run} used={elapsed} avatar={myAvatar} avatarName={myAvatarName} />) : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
         {barEl}
       </div>
     )
