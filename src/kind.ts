@@ -6,7 +6,7 @@ import { LIVE } from './mode'
 // The presenter picks one from the dropdown in the strip that opens on v; the choice is kept in this browser and
 // in the address (`?kind=`), and the page opens again from the start of that version. The application link has
 // no presenter and is always the coding session.
-export type Kind = 'coding' | 'coding2' | 'coding3' | 'conversation' | 'whiteboard' | 'spreadsheet'
+export type Kind = 'coding' | 'coding2' | 'coding3' | 'coding4' | 'conversation' | 'whiteboard' | 'spreadsheet'
 
 export type KindMeta = {
   // In the presenter's dropdown.
@@ -46,6 +46,15 @@ export const KINDS: Record<Kind, KindMeta> = {
     minutes: 60,
     ready: (first) => `You are all set, ${first}. Recording starts after I have shown you the workspace.`,
   },
+  // Coding 3 with Ivy as a Tavus video of another face (v303, Aswin: "heres the face id from tavus - r6aee61efd1c,
+  // apply it for ivy in coding 4"). Always the video look.
+  coding4: {
+    label: 'Coding 4',
+    role: 'Front-end developer',
+    title: 'Front-end developer coding assessment',
+    minutes: 60,
+    ready: (first) => `You are all set, ${first}. Recording starts after I have shown you the workspace.`,
+  },
   conversation: {
     label: 'Conversation only',
     role: 'Front-end developer',
@@ -69,7 +78,7 @@ export const KINDS: Record<Kind, KindMeta> = {
   },
 }
 
-export const KIND_ORDER: Kind[] = ['coding', 'coding2', 'coding3', 'conversation', 'whiteboard', 'spreadsheet']
+export const KIND_ORDER: Kind[] = ['coding', 'coding2', 'coding3', 'coding4', 'conversation', 'whiteboard', 'spreadsheet']
 const KEY = 'ivy-kind'
 const isKind = (v: string | null): v is Kind => !!v && v in KINDS
 
@@ -88,6 +97,10 @@ function readKind(): Kind {
 
 export const KIND: Kind = readKind()
 export const META = KINDS[KIND]
+// The Secure Browser shell (v277): Coding 3, and Coding 4 in it (v303).
+export const SHELL = KIND === 'coding3' || KIND === 'coding4'
+// The Tavus face Ivy wears, by id, when it is not the stock one (v303: Coding 4's). The server takes only ids it knows.
+export const TAVUS_FACE: string | null = KIND === 'coding4' ? 'r6aee61efd1c' : null
 
 // How Ivy is drawn (v254, Mani on 1 Dec: test the ball against an avatar "with some animations"): the orb, or an
 // animated avatar of her. One look for the whole session, wherever she shows. The application has the orb.
@@ -97,6 +110,7 @@ export type Look = 'orb' | 'avatar' | 'video'
 const LOOK_KEY = 'ivy-look'
 function readLook(): Look {
   if (LIVE) return 'orb'
+  if (KIND === 'coding4') return 'video'
   const asked = new URLSearchParams(window.location.search).get('look')
   // An old link or kept choice of the drawn avatar now opens the Tavus one (v256).
   if (asked === 'avatar') return 'video'
@@ -127,6 +141,7 @@ export const VERSIONS: Version[] = [
   // v277 ("build it in new version and add the version in presenter toggle dropdown"): the Secure Browser shell.
   { kind: 'coding3', look: 'orb', label: 'Coding 3 with orb' },
   { kind: 'coding3', look: 'video', label: 'Coding 3 with avatar' },
+  { kind: 'coding4', look: 'video', label: 'Coding 4 with avatar' },
   { kind: 'conversation', look: 'orb', label: 'Conversation only' },
 ]
 export const VERSION_NOW: Version | undefined = VERSIONS.find((v) => v.kind === KIND && (v.look === LOOK || KIND === 'conversation'))

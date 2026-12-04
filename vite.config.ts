@@ -80,6 +80,10 @@ function tts(env: Record<string, string>): Plugin {
 // call's address. POST /api/tavus/end {id}: ends it, so it stops costing minutes.
 const TAVUS = 'https://tavusapi.com/v2'
 const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
+// v303 (Aswin: "heres the face id from tavus - r6aee61efd1c, apply it for ivy in coding 4"): the faces a page may ask
+// for by id; anything else gets the stock Ivy.
+const FACES = [IVY_FACE, 'r6aee61efd1c']
+const faceOf = (asked: unknown) => (typeof asked === 'string' && FACES.includes(asked) ? asked : IVY_FACE)
 const PAL_NAME = 'Ivy candidate app (echo)'
 function tavus(env: Record<string, string>): Plugin {
   const key = env.TAVUS_API_KEY
@@ -118,15 +122,15 @@ function tavus(env: Record<string, string>): Plugin {
           // The Ivy face's own preview clip and image addresses, if Tavus gives them (v272: a still of her for the
           // landing page). Addresses only; no key.
           if (req.method === 'GET' && url.startsWith('/face')) {
-            const r = await call(`/replicas/${IVY_FACE}?verbose=true`)
+            const r = await call(`/replicas/${faceOf(new URLSearchParams(url.split('?')[1] ?? '').get('face'))}?verbose=true`)
             const j = (r.j ?? {}) as Record<string, unknown>
             const pick = Object.fromEntries(Object.entries(j).filter(([k, v]) => typeof v === 'string' && /(thumbnail|image|video_url|preview)/i.test(k)))
             return res.end(JSON.stringify({ ok: r.ok, ...pick }))
           }
           if (req.method === 'POST' && url.startsWith('/start')) {
-            const opts = JSON.parse((await body(req)) || '{}') as { test?: boolean }
+            const opts = JSON.parse((await body(req)) || '{}') as { test?: boolean; face?: string }
             const pal_id = await findPal()
-            const r = await call('/conversations', { method: 'POST', body: JSON.stringify({ pal_id, face_id: IVY_FACE, conversation_name: 'Ivy candidate session', test_mode: !!opts.test, properties: { max_call_duration: 3600, participant_left_timeout: 20, participant_absent_timeout: 90 } }) })
+            const r = await call('/conversations', { method: 'POST', body: JSON.stringify({ pal_id, face_id: faceOf(opts.face), conversation_name: 'Ivy candidate session', test_mode: !!opts.test, properties: { max_call_duration: 3600, participant_left_timeout: 20, participant_absent_timeout: 90 } }) })
             res.statusCode = r.ok ? 200 : 502
             return res.end(JSON.stringify(r.ok ? { id: r.j?.conversation_id, url: r.j?.conversation_url, status: r.j?.status } : { error: r.status, detail: JSON.stringify(r.j).slice(0, 300) }))
           }

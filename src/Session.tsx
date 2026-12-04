@@ -4,7 +4,7 @@ import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
 import { counted, taskPass, RUN_MS } from './testrun'
 import { KindSwitch } from './KindSwitch'
-import { KIND, META, PRESENTER_OPEN } from './kind'
+import { KIND, META, PRESENTER_OPEN, SHELL } from './kind'
 import { CompanyMark } from './Brand'
 import { SelfVideo } from './SelfVideo'
 import { Feedback } from './Feedback'
@@ -94,11 +94,11 @@ function callbackLine(answers: string[]): string {
   return answers.length ? 'You told me what you work with day to day. A lot of it shows up in this project.' : 'This is a small React app; take a look around before you start.'
 }
 // Coding 3 has the map under the chat (v289).
-const BRIEF_MAP = `That part is on your map now, under the ${KIND === 'coding3' ? 'chat' : 'files'}. The map fills as we read, and ticks off as you work.`
+const BRIEF_MAP = `That part is on your map now, under the ${SHELL ? 'chat' : 'files'}. The map fills as we read, and ticks off as you work.`
 // Until Ivy brings the chat in, her words are a subtitle over the workspace. This is the line that brings it in.
 // Coding 2 (v240) has no chat history on the right, only Ivy's orb and her line. Coding 3 has the same chat (v279,
 // Aswin: "make the chat section as it is coding 2 with avatar").
-const VOICE_CHAT = KIND === 'coding2' || KIND === 'coding3'
+const VOICE_CHAT = KIND === 'coding2' || SHELL
 const CHAT_INTRO =
   VOICE_CHAT
     ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
@@ -435,7 +435,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Coding 3 (v277): the Secure Browser's shell. A column on the left holds what the top bar held (the time,
   // Submit, the camera, settings) with Ivy, Files and Progress; the work is a card; the chat is a column on the
   // right. Nothing in it collapses. `filesHost` is where the workspace draws its files pane.
-  const side = KIND === 'coding3'
+  const side = SHELL
   const [filesHost, setFilesHost] = useState<HTMLElement | null>(null)
   // v279 (Aswin: "make the left side pane collapsible"): the column folds to a strip of icons and opens again.
   const [sideOpen, setSideOpen] = useState(true)

@@ -1,5 +1,6 @@
 import Daily, { type DailyCall } from '@daily-co/daily-js'
 import { api } from './api'
+import { TAVUS_FACE } from './kind'
 
 // Ivy as a live Tavus video (v255: "whole session"). The dev server starts a conversation with the stock "Ivy" face
 // on an echo PAL (/api/tavus/start): she says only what this page sends her, in Tavus's own voice and lip-sync; no
@@ -28,7 +29,7 @@ export function startTavus(): Promise<boolean> {
   if (ready) return ready
   ready = (async () => {
     // Plain text, so the Storybook site needs no preflight (v269).
-    const r = await fetch(api('/api/tavus/start'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: '{}' })
+    const r = await fetch(api('/api/tavus/start'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(TAVUS_FACE ? { face: TAVUS_FACE } : {}) })
     if (!r.ok) return false
     const j = (await r.json()) as { id?: string; url?: string }
     if (!j.id || !j.url) return false

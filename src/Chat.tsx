@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
-import { KIND } from './kind'
+import { SHELL } from './kind'
 // Where Progress is: under the files, or under the chat in Coding 3 (v289).
-const MAP_UNDER = KIND === 'coding3' ? 'chat' : 'files'
+const MAP_UNDER = SHELL ? 'chat' : 'files'
 import { HELP_TOPICS, INVITE, STARTER } from './task'
 import { IvyOrb, ORB_MARK } from './alt/IvyOrb'
 
