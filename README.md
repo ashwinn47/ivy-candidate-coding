@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Side strip without workspace buttons after Submit (v310)
+
+Prompt: "remove files from the side strip after the coding test"
+
+- On the call after Submit the folded side strip shows only the company mark, theme, settings and the candidate's picture, as on the opening call. The panel toggle, Files and Help centre are gone there: all three led into the workspace, which is hidden then.
+
 ## Coding 4 questions after Submit on Ivy's full-screen call (v309)
 
 Prompt: "once the code is submitted, let ivy take the whole screen just like how it is in the beginning and ask further questions after the coding"

@@ -2227,22 +2227,25 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   )
   // Folded (v279): a strip of icons, as the Secure Browser's collapsed column. The toggle opens it again; the time
   // and Submit stay; Files opens the column; help and the camera keep their place at the foot.
+  // The workspace's own buttons (panel, files, help) only while the workspace is up: not on the opening call, nor on
+  // the call after Submit (v310, Aswin: "remove files from the side strip after the coding test").
+  const atWork = phase !== 'hello' && !onCall
   const sideStrip = (
     <aside data-side-column="collapsed" className="flex w-11 shrink-0 flex-col items-center gap-2 py-2">
-      {phase !== 'hello' && (
+      {atWork && (
         <span data-act="side-toggle" className="flex">
           <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
         </span>
       )}
       <CompanyMark size={24} />
-      {phase !== 'hello' && (
+      {atWork && (
         <>
           <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
           <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
         </>
       )}
       <span className="flex-1" />
-      {phase !== 'hello' && <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />}
+      {atWork && <TsrIconButton icon="o-question-mark-circle" title="Help centre" onClick={() => (track('Help Centre Opened'), setActive('help/index.md'))} />}
       <TsrIconButton icon={dark ? 'o-sun' : 'o-moon'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setTheme(!dark)} />
       {/* Settings, out of the call's top right corner (v294, Aswin: "video and setting are in top right corner just
           move it to side nav"). */}
