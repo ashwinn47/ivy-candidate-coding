@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Trail connects to the divider (v321)
+
+Prompt: "connect the trail to the divider"
+
+- A straight lead-in runs from the top of the trail (the divider under the task header) down to where the walk starts, so the trail comes out of the divider instead of beginning in mid-air. Green once the walk has begun, gray before.
+
 ## Trail edges: black fade (v320)
 
 Prompt: "make it black shadow in progress"

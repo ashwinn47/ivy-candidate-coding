@@ -242,6 +242,9 @@ function TrailView({ spots, d, height, goal, row, stateOf, marks, wantedId, hove
   return (
     <Window at={row} top={(w) => (row <= 0 ? 0 : (TOP + row * GAP - 44) * (w / W))}>
       <svg data-trail-map viewBox={`0 0 ${W} ${height}`} className="block h-auto w-full" role="list" aria-label="Your progress">
+        {/* The trail comes down from the divider above it (v321, Aswin: "connect the trail to the divider"): a straight
+            lead-in from the top edge to where the walk starts, green once the walk has begun. */}
+        <path data-trail-lead d={`M ${L} 0 V ${START}`} fill="none" stroke={dist > 0 ? 'var(--tsr-success-strong)' : 'var(--tsr-border-subtle)'} strokeWidth={6} />
         <path ref={pathRef} d={d} fill="none" stroke="var(--tsr-border-subtle)" strokeWidth={6} strokeLinecap="round" />
         {dist > 0 && <path d={d} fill="none" stroke="var(--tsr-success-strong)" strokeWidth={6} strokeLinecap="round" strokeDasharray={`${dist} 100000`} />}
         {spots.map((s, i) => {
