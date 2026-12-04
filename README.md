@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Coding 4 landing shows its own Ivy face (v311)
+
+Prompt: "update this in coding 4" (the "With Ivy" face on the landing page)
+
+- The landing's "With Ivy, an AI agent" row in Coding 4 shows the Coding 4 Tavus face (public/ivy-face-coding4.jpg, a 128px square cut from the face's Tavus still), not the stock Ivy. Other versions on video keep /ivy-face.webp.
+
 ## Side strip without workspace buttons after Submit (v310)
 
 Prompt: "remove files from the side strip after the coding test"
