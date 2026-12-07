@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Allow buttons back, Ivy points to them (v325)
+
+Prompt: "undo"
+
+- v324 undone: the microphone and camera steps have their Allow buttons again. Ivy's lines now match them: "Press Allow microphone, then choose Allow when your browser asks." (and the same for the camera).
+
 ## No Allow button in the set-up (v324)
 
 Prompts: "ivy says your browser will ask permission. but gives me allow button at the bottom", then "i dont want the allow buttom"

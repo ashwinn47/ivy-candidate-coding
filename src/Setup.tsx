@@ -51,7 +51,7 @@ const written = (at: SetupAt): string => {
   if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
-    if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Your browser is asking for it: choose Allow.'
+    if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Press Allow microphone, then choose Allow when your browser asks.'
     if (at.mic === 'blocked') return 'The microphone is blocked for this page. Here is how to turn it on.'
     if (at.mic === 'none') return 'I cannot find a microphone. Connect one, then try again.'
     if (at.mic === 'listen') return 'Say a few words. Tell me your name.'
@@ -63,7 +63,7 @@ const written = (at: SetupAt): string => {
     return 'I can hear you clearly.'
   }
   if (at.step === 'camera') {
-    if (at.cam === 'idle' || at.cam === 'asking') return 'Now your camera. Your browser is asking for it: choose Allow.'
+    if (at.cam === 'idle' || at.cam === 'asking') return 'Now your camera. Press Allow camera, then choose Allow when your browser asks.'
     if (at.cam === 'blocked') return 'The camera is blocked for this page. Here is how to turn it on.'
     if (at.cam === 'none') return 'I cannot find a camera. Connect one, then try again.'
     if (at.look === 'wait') return '[laughs softly] There you are! Wave at me.'
@@ -242,7 +242,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at.step, at.sound])
 
-  // Microphone: one ask, as the step opens. Then the level is read while Ivy listens.
+  // Microphone: one ask, on the candidate's press. Then the level is read while Ivy listens.
   const askMic = async () => {
     go({ mic: 'asking' })
     try {
@@ -306,7 +306,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at.step, at.mic, said])
 
-  // Camera: one ask, as the step opens; the picture stays up for the rest of the set-up.
+  // Camera: one ask, on the candidate's press; the picture stays up for the rest of the set-up.
   const askCam = async (id = camId) => {
     go({ cam: 'asking' })
     try {
@@ -317,14 +317,6 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       go({ cam: refused(e) })
     }
   }
-  // No Allow button (v324): the browser asks for the microphone, then the camera, as soon as Ivy gets to each.
-  // Only the browser's own prompt is left to press. The played demo asks through `forward` instead.
-  useEffect(() => {
-    if (auto) return
-    if (at.step === 'mic' && at.mic === 'idle') void askMic()
-    if (at.step === 'camera' && at.cam === 'idle') void askCam()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at.step, at.mic, at.cam])
   // A story that opens with the camera already on takes the picture as it mounts.
   useEffect(() => {
     if (start?.cam === 'on' && !callRef.current) void askCam()
@@ -625,10 +617,24 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
           </TsrButton>
         </Actions>
       )}
+      {at.step === 'mic' && (at.mic === 'idle' || at.mic === 'asking') && (
+        <Actions>
+          <TsrButton type="primary" icon="o-microphone" data-act="setup-mic" disabled={at.mic === 'asking'} onClick={() => void askMic()}>
+            {at.mic === 'asking' ? 'Waiting for your browser' : 'Allow microphone'}
+          </TsrButton>
+        </Actions>
+      )}
       {at.step === 'mic' && (at.mic === 'blocked' || at.mic === 'none') && (
         <Actions>
           <TsrButton type="primary" icon="o-arrow-path" data-act="setup-mic" onClick={() => void askMic()}>
             Try again
+          </TsrButton>
+        </Actions>
+      )}
+      {at.step === 'camera' && (at.cam === 'idle' || at.cam === 'asking') && (
+        <Actions>
+          <TsrButton type="primary" icon="o-video-camera" data-act="setup-cam" disabled={at.cam === 'asking'} onClick={() => void askCam()}>
+            {at.cam === 'asking' ? 'Waiting for your browser' : 'Allow camera'}
           </TsrButton>
         </Actions>
       )}
