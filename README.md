@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Choose your Ivy right after Start (v323)
+
+Prompt: "when clicked on start in landing page i want the next screen for selecting the ivy persona then continue the flow"
+
+- Coding 4: Start opens "Choose your Ivy" straight away. Continue then goes on as before: the consent page if it is needed, otherwise into the call with the chosen Ivy.
+
 ## Change Ivy or your avatar, camera avatars, choose your Ivy (v322)
 
 Prompt: "do 4 to 6" (UX-1356 items 4, 5 and 6)

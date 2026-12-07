@@ -57,10 +57,8 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     keepIvy(ivy)
     setTavusFace(IVYS.find((v) => v.id === ivy)!.face)
     track('Ivy Chosen', { ivy })
-    onStart()
+    proceed()
   }
-  // Past the agreements: the choice of Ivy first where there is one.
-  const enter = () => (PICK_IVY ? go('ivy') : onStart())
   const [turning, setTurning] = useState(false)
   const go = (v: typeof view) => (setTurning(true), window.setTimeout(() => (setView(v), setTurning(false)), 200))
   const [bio, setBio] = useState(false)
@@ -72,11 +70,13 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     trackOnce('Landing Viewed', { expired: closedDays !== undefined, prior_biometric_consent: !!prior })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const start = () => {
+  // Start opens the choice of Ivy first where there is one (Coding 4, v323), then the agreements, then the call.
+  const start = () => (PICK_IVY ? go('ivy') : proceed())
+  const proceed = () => {
     if (asksBiometric) return (track('Biometric Consent Asked'), go('biometric'))
     track('Terms Agreed')
     track('Assessment Started', { biometric_consent: 'given before' })
-    enter()
+    onStart()
   }
   const consent = () => {
     if (!bio) return
@@ -88,7 +88,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     } catch {
       // A private window may refuse storage; consent is then asked again next time.
     }
-    enter()
+    onStart()
   }
   const act = view === 'invite' ? { label: 'Start', hook: 'landing-start', press: start, off: false } : view === 'biometric' ? { label: 'Accept and Continue', hook: 'landing-continue', press: consent, off: !bio } : view === 'ivy' ? { label: 'Continue', hook: 'landing-ivy-continue', press: chooseIvy, off: false } : null
   const button = act && (
