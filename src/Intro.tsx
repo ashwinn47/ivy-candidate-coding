@@ -5,6 +5,7 @@ import { Fa, type FaName } from './tessera'
 import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { AvatarArt, type AvatarId, type AvatarOption } from './YouAvatars'
+import { askChange } from './ivys'
 
 // The opening call, built up on screen as Ivy talks (v254, Mani on 1 Dec: "put some visualization in front of
 // them ... this is who we are ... take the candidate's photo, make it stylised ... icebreaker ... I have your CV
@@ -67,7 +68,7 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
       </figure>
       <Fa name="o-arrows-right-left" size={16} className="text-[var(--tsr-text-subtle)]" />
       <figure className="flex flex-col items-center gap-2">
-        <span data-you-avatar={you} className="intro-in flex h-[110px] w-[110px] items-center justify-center overflow-hidden rounded-full border-[3px] border-[#a5b4fc]">
+        <span data-you-avatar={you} data-change="you" title="Double-click to change your avatar" onDoubleClick={() => askChange('you')} className="intro-in flex h-[110px] w-[110px] cursor-pointer items-center justify-center overflow-hidden rounded-full border-[3px] border-[#a5b4fc]">
           <AvatarArt id={you} photo={picture} />
         </span>
         <figcaption className="t-l2 text-[var(--tsr-text-primary)]">You</figcaption>
@@ -79,14 +80,21 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
 // The push pane of avatars (v267): Ivy asks the candidate to choose one for themselves; the pane comes in from the
 // right and pushes the call over (it does not cover it), a card per avatar, two to a row. A card is pressed, or its
 // name (or place) said. The chosen one is marked.
-export function AvatarPane({ options, chosen, onPick }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void }) {
+// v322 (UX-1356 item 5): `camera`, the block that makes an avatar from the candidate's camera, over the characters;
+// `bare`, no heading (the dialog that changes it later has its own title).
+export function AvatarPane({ options, chosen, onPick, camera, bare }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; bare?: boolean }) {
   return (
     <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 px-5 pb-3 pt-5">
-        <h2 className="t-h5 text-[var(--tsr-text-primary)]">Choose your avatar</h2>
-        <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its name, or pick one.</p>
-      </div>
-      <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-auto px-5 pb-5">
+      {!bare && (
+        <div className="shrink-0 px-5 pb-3 pt-5">
+          <h2 className="t-h5 text-[var(--tsr-text-primary)]">Choose your avatar</h2>
+          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its name, or pick one.</p>
+        </div>
+      )}
+      <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 ${bare ? '' : 'px-5'}`}>
+      {camera}
+      {camera && <h3 className="t-l2 -mb-1 text-[var(--tsr-text-body)]">Characters</h3>}
+      <ul className="grid grid-cols-2 content-start gap-3">
         {options.map((a, i) => {
           const on = chosen === a.id
           return (
@@ -109,6 +117,7 @@ export function AvatarPane({ options, chosen, onPick }: { options: AvatarOption[
           )
         })}
       </ul>
+      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Fa, TsrButton, TsrIconButton, TsrModal, TsrPillTabs } from './tessera'
 import { Workspace, TESTS, PREVIEW, TERMINAL, type Hand } from './Workspace'
 import { TestsPane, type Running } from './Tests'
@@ -24,7 +24,10 @@ import { runTests } from './sandbox'
 import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMuted, setPaused, speak, stopSpeaking, wait } from './speech'
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
-import { endTavus } from './tavus'
+import { endTavus, switchTavusFace, tavusFace } from './tavus'
+import { IVYS, PICK_IVY, askChange, changeAsked, keepIvy, onChange as onChangeAsked, readIvy, type IvyId } from './ivys'
+import { IvyCards } from './IvyChoice'
+import { CameraAvatars, styleFrom, useCameraAvatars } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, trackFrom } from './Intro'
@@ -56,6 +59,9 @@ const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
 const PICK_AGAIN = 'I did not catch which one. Say a name, like Theo, or pick one on the right.'
+// v322: what a press on one of the camera's pictures answers with, and the choice it makes.
+const PHOTO = '__photo__'
+const PHOTO_PICK: AvatarOption = { id: 'photo', name: 'You', words: /$^/ }
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
 const TO_CODING = 'Now to the coding part. It is one small project with three tasks.'
@@ -468,12 +474,20 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The intro's card on the call (v254): the picture made of the candidate. (The questions' and the track's cards
   // went in v260, the company's in v266; all are said, not shown.)
   const [intro, setIntro] = useState<'you' | null>(null)
-  const [picture] = useState<string | null>(null)
+  // v322 (UX-1356 item 5): their avatar made from their camera, when they chose one of those.
+  const [picture, setPicture] = useState<string | null>(null)
   // 4 (v298): the icebreaker answers, kept for Ivy to bring back once the work starts.
   const icebreak = useRef<string[]>([])
   // The avatars on offer while the pane is open (null when it is not), and the one chosen (v267).
   const [choices, setChoices] = useState<AvatarOption[] | null>(null)
   const [chosen, setChosen] = useState<AvatarId | null>(null)
+  // v322: the avatars made from the camera (six styles, by OpenAI's image model through /api/avatar).
+  const cam = useCameraAvatars(selfView)
+  const camRef = useRef(cam)
+  camRef.current = cam
+  // Double-click to change (v322, UX-1356 item 4): which picker a double click asked for, if any.
+  const change = useSyncExternalStore(onChangeAsked, changeAsked)
+  const [ivyNow, setIvyNow] = useState<IvyId>(() => readIvy().id)
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -1049,6 +1063,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       setIvy('quiet')
     })
   }
+  // v322 (UX-1356 items 4 and 6): Ivy in another face, chosen by a double click on her. The call with her old face
+  // ends and one with the new face starts; once she is back she says so.
+  const changeIvy = async (id: IvyId) => {
+    askChange(null)
+    const v = IVYS.find((x) => x.id === id)!
+    if (v.face === tavusFace()) return
+    keepIvy(id)
+    setIvyNow(id)
+    track('Ivy Changed', { ivy: id })
+    stopSpeaking()
+    if (await switchTavusFace(v.face)) cheer('[warmly] Still me, Ivy, in a new look. Let us carry on.')
+  }
   // 2: milestones are celebrated in Ivy's voice (v299, Aswin: "don't need this. let ivy celebrate verbally"): her
   // check-in for a task and her first line after Submit open with it. There is no toast and no chime.
   // 1: Ivy reacts to the work itself: when a test goes green that was red, she names it. Not when a whole task
@@ -1093,8 +1119,13 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, started, submitted, demo])
   // 3: the chosen avatar, drawn small wherever the candidate is (Progress, their messages, the end screen).
-  const myAvatar = chosen ? <AvatarArt id={chosen} photo={picture} /> : undefined
-  const myAvatarName = chosen ? AVATARS.find((a) => a.id === chosen)?.name : undefined
+  // v322 (UX-1356 item 4): a double click on it, wherever it is, opens the picker to change it.
+  const myAvatar = chosen ? (
+    <span data-change="you" title="Double-click to change your avatar" onDoubleClick={() => askChange('you')} className="block h-full w-full cursor-pointer">
+      <AvatarArt id={chosen} photo={picture} />
+    </span>
+  ) : undefined
+  const myAvatarName = chosen === 'photo' ? 'You' : chosen ? AVATARS.find((a) => a.id === chosen)?.name : undefined
   // The presenter's Delight menu: each of the seven, on demand.
   const [delightOpen, setDelightOpen] = useState(false)
   const DELIGHT: [string, () => void][] = [
@@ -1138,7 +1169,11 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           setHelloAt('ask')
           const said = await listen(`${shown[1].name}, please.`, 3400)
           if (!on) return
-          pick = said ? avatarFrom(said, shown) : null
+          // v322: their picture from the camera, pressed (PHOTO) or named by its style ("the anime one").
+          const style = said && said !== PHOTO ? styleFrom(said) : null
+          const styled = style ? camRef.current.pics[style] : null
+          if (styled) setPicture(styled)
+          pick = said === PHOTO || styled ? PHOTO_PICK : said ? avatarFrom(said, shown) : null
           setHelloAt('greet')
           if (!pick && i === 0) await say(PICK_AGAIN)
         }
@@ -2543,7 +2578,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     stream: selfStream,
                     title: phase === 'wrap' ? 'About your work' : undefined,
                     show: phase === 'hello' ? introEl : undefined,
-                    pane: phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} /> : undefined,
+                    pane: phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} camera={<CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} />} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
@@ -2602,6 +2637,28 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </div>
       )}
 
+      {/* Double-click to change (v322, UX-1356 item 4). The candidate's avatar: the same cards as on the call. */}
+      {change === 'you' && (
+        <TsrModal title="Change your avatar" onClose={() => askChange(null)} width={440}>
+          <div data-change-avatar className="flex max-h-[min(70vh,640px)] flex-col">
+            <AvatarPane
+              bare
+              options={AVATARS}
+              chosen={chosen}
+              onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
+              camera={<CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), setChosen('photo'), track('Avatar Changed', { avatar: 'photo' }), askChange(null))} />}
+            />
+          </div>
+        </TsrModal>
+      )}
+      {/* Ivy (Coding 4): another face. Her call restarts with it, so she is away for a few seconds, then says so. */}
+      {change === 'ivy' && PICK_IVY && (
+        <TsrModal title="Change Ivy" onClose={() => askChange(null)} width={560}>
+          <div className="pb-1">
+            <IvyCards chosen={ivyNow} onPick={(id) => void changeIvy(id)} />
+          </div>
+        </TsrModal>
+      )}
       {settings && (
         <TsrModal title="Settings" onClose={() => setSettings(false)} width={340}>
           <div className="flex flex-col gap-6 pb-1">

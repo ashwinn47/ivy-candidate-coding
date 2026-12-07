@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Change Ivy or your avatar, camera avatars, choose your Ivy (v322)
+
+Prompt: "do 4 to 6" (UX-1356 items 4, 5 and 6)
+
+- Double-click Ivy on the call to change her (Coding 4 only): a "Change Ivy" dialog with the five faces. Picking one ends the Tavus call and starts a new one with that face and its voice; Ivy says she is still Ivy in a new look. Her name stays Ivy.
+- Double-click your avatar (trail, chat, intro card) to change it: a "Change your avatar" dialog with the camera block and the characters.
+- Avatars from your camera: the avatar pane leads with "From your camera". One still from the camera is sent to the OpenAI image model (`gpt-image-1`, `/api/avatar`) in six styles (anime, cartoon, woodcut, comic, watercolour, clay) and the results show as tiles. Needs `OPENAI_API_KEY` in `.env.local` (and in Vercel for the link); without it the block says it is not set up. Each style is one paid image.
+- Choose your Ivy (Coding 4): after consent the landing asks the candidate to pick one of five Ivys (Ivy, Olivia, Anna, Raj, Benjamin), each a Tavus face with its own voice. Kept in localStorage `ivy-face`.
+
 ## Trail connects to the divider (v321)
 
 Prompt: "connect the trail to the divider"

@@ -4,7 +4,8 @@
 export const TAVUS = 'https://tavusapi.com/v2'
 export const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
 // v303: the faces a page may ask for by id (Coding 4's is r6aee61efd1c); anything else gets the stock Ivy.
-export const FACES = [IVY_FACE, 'r6aee61efd1c']
+// v322: and the four stock faces Coding 4 offers beside it (Olivia, Anna, Raj, Benjamin).
+export const FACES = [IVY_FACE, 'r6aee61efd1c', 'rc2146c13e81', 'r6ae5b6efc9d', 'ra066ab28864', 'r1a4e22fa0d9']
 export const faceOf = (asked) => (typeof asked === 'string' && FACES.includes(asked) ? asked : IVY_FACE)
 export const PAL_NAME = 'Ivy candidate app (echo)'
 export const key = () => process.env.TAVUS_API_KEY

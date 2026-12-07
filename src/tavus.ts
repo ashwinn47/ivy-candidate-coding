@@ -1,6 +1,7 @@
 import Daily, { type DailyCall } from '@daily-co/daily-js'
 import { api } from './api'
 import { TAVUS_FACE } from './kind'
+import { PICK_IVY, readIvy } from './ivys'
 
 // Ivy as a live Tavus video (v255: "whole session"). The dev server starts a conversation with the stock "Ivy" face
 // on an echo PAL (/api/tavus/start): she says only what this page sends her, in Tavus's own voice and lip-sync; no
@@ -16,6 +17,13 @@ let stream: MediaStream | null = null
 let audio: HTMLAudioElement | null = null
 const watchers = new Set<() => void>()
 const tell = () => watchers.forEach((w) => w())
+// The face she wears: Coding 4's, or since v322 the one the candidate chose (src/ivys.ts).
+let face: string | null = PICK_IVY ? readIvy().face : TAVUS_FACE
+export const tavusFace = () => face
+// Before the call starts: the face it starts with.
+export function setTavusFace(id: string) {
+  face = id
+}
 // Her picture and voice, once they have arrived (null before).
 export const tavusStream = () => stream
 export const onTavus = (fn: () => void) => (watchers.add(fn), () => void watchers.delete(fn))
@@ -29,7 +37,7 @@ export function startTavus(): Promise<boolean> {
   if (ready) return ready
   ready = (async () => {
     // Plain text, so the Storybook site needs no preflight (v269).
-    const r = await fetch(api('/api/tavus/start'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(TAVUS_FACE ? { face: TAVUS_FACE } : {}) })
+    const r = await fetch(api('/api/tavus/start'), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(face ? { face } : {}) })
     if (!r.ok) return false
     const j = (await r.json()) as { id?: string; url?: string }
     if (!j.id || !j.url) return false
@@ -100,6 +108,27 @@ export function tavusInterrupt() {
   if (!call) return
   send('conversation.interrupt')
   current?.stopped(true)
+}
+
+// A new face mid-session (v322, double-click Ivy): the call with the old face ends and one with the new face starts.
+// Her picture goes blank while the new one joins (a few seconds). Resolves true once the new face is in.
+export async function switchTavusFace(id: string): Promise<boolean> {
+  face = id
+  if (!ready) return startTavus()
+  const old = call
+  current?.stopped(true)
+  endTavus()
+  call = null
+  ready = null
+  stream = null
+  tell()
+  try {
+    await old?.leave()
+    await old?.destroy()
+  } catch {
+    // Already gone.
+  }
+  return startTavus()
 }
 
 export function endTavus() {

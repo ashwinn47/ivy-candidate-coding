@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { onTavus, tavusStream } from '../tavus'
+import { PICK_IVY, askChange } from '../ivys'
 import { useMicLevel, useVoiceLevel, type OrbTurn } from './IvyOrb'
 
 // Ivy as a live Tavus video (v255), in the orb's box at the orb's sizes, so she shows wherever the orb did. Her voice
@@ -54,7 +55,13 @@ export function IvyVideo(p: Props) {
   const level = still ? 0 : eased.current
   const spin = (t * (18 + level * 50)) % 360
   return (
-    <span data-ivy-video={live ? p.turn : 'waiting'} className="relative flex shrink-0 items-center justify-center" style={{ width: box, height: box }}>
+    <span
+      data-ivy-video={live ? p.turn : 'waiting'}
+      // v322 (UX-1356 item 4): in Coding 4 a double click on her opens the faces to change to.
+      {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change Ivy', onDoubleClick: () => askChange('ivy') } : {})}
+      className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`}
+      style={{ width: box, height: box }}
+    >
       <Aura turn={p.turn} level={level} face={face} small={small} spin={spin} />
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No

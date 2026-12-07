@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { makeAvatar } from './api/_avatar.js'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -82,7 +83,8 @@ const TAVUS = 'https://tavusapi.com/v2'
 const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
 // v303 (Aswin: "heres the face id from tavus - r6aee61efd1c, apply it for ivy in coding 4"): the faces a page may ask
 // for by id; anything else gets the stock Ivy.
-const FACES = [IVY_FACE, 'r6aee61efd1c']
+// v322 (UX-1356, pick your Ivy): the four stock faces Coding 4 offers beside it (Olivia, Anna, Raj, Benjamin).
+const FACES = [IVY_FACE, 'r6aee61efd1c', 'rc2146c13e81', 'r6ae5b6efc9d', 'ra066ab28864', 'r1a4e22fa0d9']
 const faceOf = (asked: unknown) => (typeof asked === 'string' && FACES.includes(asked) ? asked : IVY_FACE)
 const PAL_NAME = 'Ivy candidate app (echo)'
 function tavus(env: Record<string, string>): Plugin {
@@ -151,6 +153,33 @@ function tavus(env: Record<string, string>): Plugin {
   }
 }
 
+// The candidate's avatar from their camera (v322, UX-1356 item 5): GET /api/avatar says whether the image model is set
+// up (OPENAI_API_KEY), POST {image, style} answers {image}, one style a call. The key stays here. See api/_avatar.js.
+function avatar(env: Record<string, string>): Plugin {
+  const key = env.OPENAI_API_KEY
+  return {
+    name: 'ivy-avatar',
+    configureServer(server) {
+      server.middlewares.use('/api/avatar', async (req, res) => {
+        res.setHeader('content-type', 'application/json')
+        if (req.method === 'GET') return res.end(JSON.stringify({ ready: !!key }))
+        if (!key) return ((res.statusCode = 503), res.end(JSON.stringify({ error: 'The image model is not set up' })))
+        let raw = ''
+        for await (const c of req) raw += c
+        try {
+          const { image, style } = JSON.parse(raw || '{}') as { image?: string; style?: string }
+          const out = await makeAvatar(key, image, style, env.OPENAI_IMAGE_MODEL)
+          if (!out.image) res.statusCode = out.status ?? 502
+          res.end(JSON.stringify(out.image ? { image: out.image } : { error: out.error }))
+        } catch (e) {
+          res.statusCode = 502
+          res.end(JSON.stringify({ error: String(e).slice(0, 300) }))
+        }
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
@@ -165,7 +194,7 @@ export default defineConfig(({ mode }) => {
       __POSTHOG_KEY__: JSON.stringify(env.VITE_POSTHOG_KEY || env.POSTHOG_KEY || ''),
       __POSTHOG_HOST__: JSON.stringify(env.VITE_POSTHOG_HOST || env.POSTHOG_HOST || ''),
     },
-    plugins: [react(), tailwindcss(), tts(env), tavus(env)],
+    plugins: [react(), tailwindcss(), tts(env), tavus(env), avatar(env)],
     server: { port: 4212, strictPort: true },
   }
 })
