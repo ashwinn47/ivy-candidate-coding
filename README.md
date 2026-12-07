@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Allow button in the set-up (v324)
+
+Prompts: "ivy says your browser will ask permission. but gives me allow button at the bottom", then "i dont want the allow buttom"
+
+- The microphone and camera steps no longer show an Allow button. The browser asks for each device as soon as Ivy gets to it, and she says "Your browser is asking for it: choose Allow." If access is blocked or there is no device, Try again stays.
+
 ## Choose your Ivy right after Start (v323)
 
 Prompt: "when clicked on start in landing page i want the next screen for selecting the ivy persona then continue the flow"
