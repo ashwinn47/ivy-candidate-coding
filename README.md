@@ -149,6 +149,13 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## See and hear each Ivy before choosing (v328)
+
+Prompt: "play the video as well"
+
+- Pressing a card on "Choose your Ivy" now plays her video in the card, with its sound, for 7 seconds, then her picture comes back. Pressing another stops the first.
+- The clips are the first 7 seconds of each face's Tavus preview clip, cut to 640 wide with macOS `avconvert` into `public/ivys/clip/<id>.mp4` (about 1.5 MB each). They replace v327's audio files (`public/ivys/voice`, removed). Each video is started inside the press so browsers let it play with sound.
+
 ## Hear each Ivy before choosing (v327)
 
 Prompt: "when I click on each avatar play a sample audio of each"
