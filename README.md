@@ -149,6 +149,18 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy offers her looks on the call (v330)
+
+Prompt: "do 1, 2, 4 and 5" (Mani, 8 Dec review: points 1, 2, 4, 5)
+
+- **Ivy first, then the offer.** The landing page is back to v321: Start, consent, the call. No picker before Ivy. Once she has greeted the candidate and said she is an AI, she says she can look different (a person, a character, or just her voice), that it changes nothing in the assessment, and to pick one on the right or say keep. The pane "How I look" pushes in beside her; a press (even while she is still talking), or what is said ("the robot", "just your voice", "keep"). Anything else keeps her. Asked once; then the candidate's own avatar pick follows as before.
+- **Two people, six characters, voice only.** People: Ivy as she is, a woman, a man (Tavus Olivia and Raj). Characters: dinosaur, robot, fox, owl, alien, cat, from Microsoft Fluent Emoji 3D (MIT, 256 px, `public/ivys/avatar/`). Voice only: a speaker on her disc.
+- **No names.** Every option is Ivy. Cards have no labels (the label is for screen readers only, "Ivy as a robot"); she says "Still me, Ivy, in a new look."
+- **One voice source: Tavus.** Each character keeps a Tavus face for its voice (the video is hidden behind the picture), so a pick still costs Tavus minutes. Voice only keeps Ivy's own call. The picked look lives for the session only.
+- The double click on Ivy opens the same cards in a dialog, "How Ivy looks".
+- Gone: the named landing picker, the five intro clips (`public/ivys/clip/`), Anna and Benjamin.
+- Not checked: how the character voices sound, and Safari.
+
 ## Each Ivy introduces herself (v329)
 
 Prompt: "make it like the avatars are introducing themselves"

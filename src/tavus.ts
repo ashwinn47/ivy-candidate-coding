@@ -1,7 +1,6 @@
 import Daily, { type DailyCall } from '@daily-co/daily-js'
 import { api } from './api'
 import { TAVUS_FACE } from './kind'
-import { PICK_IVY, readIvy } from './ivys'
 
 // Ivy as a live Tavus video (v255: "whole session"). The dev server starts a conversation with the stock "Ivy" face
 // on an echo PAL (/api/tavus/start): she says only what this page sends her, in Tavus's own voice and lip-sync; no
@@ -17,8 +16,9 @@ let stream: MediaStream | null = null
 let audio: HTMLAudioElement | null = null
 const watchers = new Set<() => void>()
 const tell = () => watchers.forEach((w) => w())
-// The face she wears: Coding 4's, or since v322 the one the candidate chose (src/ivys.ts).
-let face: string | null = PICK_IVY ? readIvy().face : TAVUS_FACE
+// The face she wears: Coding 4's, or since v322 the one the candidate chose (src/ivys.ts; since v330 chosen on the
+// call, so every call starts with her own).
+let face: string | null = TAVUS_FACE
 export const tavusFace = () => face
 // Before the call starts: the face it starts with.
 export function setTavusFace(id: string) {

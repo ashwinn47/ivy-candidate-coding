@@ -2,9 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { track, trackOnce } from './analytics'
 import { COMPANY, INVITE, inviteDay } from './task'
 import { LOOK, META, TAVUS_FACE } from './kind'
-import { IVYS, PICK_IVY, keepIvy, readIvy, type IvyId } from './ivys'
-import { IvyCards } from './IvyChoice'
-import { setTavusFace } from './tavus'
 import { IvyMark } from './Ivy'
 import { Fa, TsrButton, TsrCheckbox, TsrModal, type FaName } from './tessera'
 
@@ -49,16 +46,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     return () => ro.disconnect()
   }, [])
 
-  const [view, setView] = useState<'invite' | 'biometric' | 'declined' | 'ivy'>('invite')
-  // Pick your Ivy (v322, UX-1356 item 6): in Coding 4 the candidate chooses her face before the call starts, so she
-  // joins as that face and nothing reconnects.
-  const [ivy, setIvy] = useState<IvyId>(() => readIvy().id)
-  const chooseIvy = () => {
-    keepIvy(ivy)
-    setTavusFace(IVYS.find((v) => v.id === ivy)!.face)
-    track('Ivy Chosen', { ivy })
-    proceed()
-  }
+  const [view, setView] = useState<'invite' | 'biometric' | 'declined'>('invite')
   const [turning, setTurning] = useState(false)
   const go = (v: typeof view) => (setTurning(true), window.setTimeout(() => (setView(v), setTurning(false)), 200))
   const [bio, setBio] = useState(false)
@@ -70,9 +58,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     trackOnce('Landing Viewed', { expired: closedDays !== undefined, prior_biometric_consent: !!prior })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  // Start opens the choice of Ivy first where there is one (Coding 4, v323), then the agreements, then the call.
-  const start = () => (PICK_IVY ? go('ivy') : proceed())
-  const proceed = () => {
+  const start = () => {
     if (asksBiometric) return (track('Biometric Consent Asked'), go('biometric'))
     track('Terms Agreed')
     track('Assessment Started', { biometric_consent: 'given before' })
@@ -90,7 +76,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
     }
     onStart()
   }
-  const act = view === 'invite' ? { label: 'Start', hook: 'landing-start', press: start, off: false } : view === 'biometric' ? { label: 'Accept and Continue', hook: 'landing-continue', press: consent, off: !bio } : view === 'ivy' ? { label: 'Continue', hook: 'landing-ivy-continue', press: chooseIvy, off: false } : null
+  const act = view === 'invite' ? { label: 'Start', hook: 'landing-start', press: start, off: false } : view === 'biometric' ? { label: 'Accept and Continue', hook: 'landing-continue', press: consent, off: !bio } : null
   const button = act && (
     <TsrButton type="primary" data-act={act.hook} disabled={act.off} onClick={act.press}>
       {act.label}
@@ -137,7 +123,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
               lower one, so the words stay level with the picture. */}
           <section className="flex flex-1 basis-1/2 flex-col border-l border-[var(--tsr-border-subtle)] py-6 [@media(max-height:640px)]:py-3 pr-12 pl-[clamp(3rem,6cqw,6rem)] @max-[819px]:border-l-0 @max-[819px]:border-t @max-[819px]:px-5 @max-[819px]:py-6">
             <div aria-hidden className="min-h-14 flex-1 [@media(max-height:640px)]:min-h-2 @max-[819px]:hidden" />
-            <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' || view === 'ivy' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
+            <div className={`w-full transition-opacity duration-200 ease-out ${view === 'biometric' ? 'max-w-[560px]' : 'max-w-[480px]'} ${turning ? 'opacity-0' : 'opacity-100'}`}>
               {closed ? (
                 <>
                   <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{META.title}</h1>
@@ -152,7 +138,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   <h1 className={`${narrow ? 't-h2' : 't-h1'} text-[var(--tsr-text-primary)]`}>{META.title}</h1>
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
                     {/* In the avatar versions, her face (v272, a still of the Tavus "Ivy" face: no call is started for it). */}
-                    {LOOK === 'video' ? <img data-landing-ivy-face src={PICK_IVY ? `/ivys/${readIvy().id}.jpg` : TAVUS_FACE ? '/ivy-face-coding4.jpg' : '/ivy-face.webp'} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover" /> : <IvyMark size={24} />}
+                    {LOOK === 'video' ? <img data-landing-ivy-face src={TAVUS_FACE ? '/ivy-face-coding4.jpg' : '/ivy-face.webp'} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover" /> : <IvyMark size={24} />}
                     With Ivy, an AI agent
                   </p>
                   {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line
@@ -176,15 +162,6 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                     {!narrow && button}
                   </div>
                 </>
-              ) : view === 'ivy' ? (
-                <div data-landing-ivy-choice className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-1">
-                    <h1 className="t-h3 text-[var(--tsr-text-primary)]">Choose your Ivy</h1>
-                    <p className="t-p2 text-[var(--tsr-text-body)]">Each has a voice of their own. Double-click Ivy later to change.</p>
-                  </div>
-                  <IvyCards chosen={ivy} onPick={setIvy} cols={narrow ? 2 : 3} sample />
-                  {!narrow && <div>{button}</div>}
-                </div>
               ) : view === 'biometric' ? (
                 // On a short window (under 640 high) the consent is tighter, so it fits with no scrolling (v222).
                 <div data-landing-consent className="flex flex-col gap-4 [@media(max-height:640px)]:gap-2">
