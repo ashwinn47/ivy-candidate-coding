@@ -11,7 +11,6 @@ const GROUPS: { title: string; kind: IvyOption['kind'] }[] = [
 ]
 
 export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId) => void }) {
-  let n = 0
   return (
     <div data-ivy-cards role="radiogroup" aria-label="How Ivy looks" className="flex flex-col gap-4">
       {GROUPS.map((g) => (
@@ -20,7 +19,7 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
           <ul className="grid grid-cols-3 gap-3">
             {IVYS.filter((v) => v.kind === g.kind).map((v) => {
               const on = chosen === v.id
-              const i = n++
+              const i = IVYS.indexOf(v)
               return (
                 <li key={v.id} className={`intro-in ${v.kind === 'voice' ? 'col-span-3' : ''}`} style={{ animationDelay: `${i * 40}ms` }}>
                   <button
