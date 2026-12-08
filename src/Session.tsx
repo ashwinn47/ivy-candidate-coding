@@ -27,7 +27,7 @@ import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
 import { IVYS, PICK_IVY, askChange, changeAsked, keepIvy, onChange as onChangeAsked, readIvy, type IvyId } from './ivys'
 import { IvyCards } from './IvyChoice'
-import { CameraAvatars, styleFrom, useCameraAvatars } from './CameraAvatars'
+import { CameraAvatars, camUsable, styleFrom, useCameraAvatars } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, trackFrom } from './Intro'
@@ -59,6 +59,11 @@ const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
 const PICK_AGAIN = 'I did not catch which one. Say a name, like Theo, or pick one on the right.'
+// v326: with the camera drawing on, she offers it too, and says what happens once they ask for it.
+const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a name, pick one on the right, or say camera and I will draw you from your camera.'
+const CAM_DRAWING = 'Drawing you now, in six styles. It takes about half a minute. Say the style you like, or pick one.'
+const DRAW = '__draw__'
+const CAMERA_WORDS = /\b(camera|photo|picture|draw|myself)\b/i
 // v322: what a press on one of the camera's pictures answers with, and the choice it makes.
 const PHOTO = '__photo__'
 const PHOTO_PICK: AvatarOption = { id: 'photo', name: 'You', words: /$^/ }
@@ -159,6 +164,8 @@ const LINES = [
   AI_NOTE,
   PICK_ASK,
   PICK_AGAIN,
+  PICK_ASK_CAM,
+  CAM_DRAWING,
   ...PICKED_LINES,
   TRACK_FULL,
   TRACK_FOCUS,
@@ -1163,14 +1170,26 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         const shown = AVATARS
         setChoices(shown)
         setChosen(null)
-        await say(PICK_ASK)
+        await say(camUsable(camRef.current.state) ? PICK_ASK_CAM : PICK_ASK)
         let pick: AvatarOption | null = null
+        let drew = false
         for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
           setHelloAt('ask')
           const said = await listen(`${shown[1].name}, please.`, 3400)
           if (!on) return
-          // v322: their picture from the camera, pressed (PHOTO) or named by its style ("the anime one").
+          // v326: "camera" said, or the camera card pressed (DRAW): she starts drawing, says so, and asks again.
+          if (said === DRAW || (!drew && camUsable(camRef.current.state) && said && said !== PHOTO && CAMERA_WORDS.test(said) && !styleFrom(said) && !avatarFrom(said, shown))) {
+            drew = true
+            if (said !== DRAW && camRef.current.state !== 'making') camRef.current.make()
+            setHelloAt('greet')
+            await say(CAM_DRAWING)
+            i--
+            continue
+          }
+          // v322: their picture from the camera, pressed (PHOTO) or named by its style ("the anime one"). Named while
+          // still drawing: she waits for that style (up to 45 s).
           const style = said && said !== PHOTO ? styleFrom(said) : null
+          for (let w = 0; style && camRef.current.pics[style] === undefined && camRef.current.state === 'making' && w < 90 && on; w++) await wait(500)
           const styled = style ? camRef.current.pics[style] : null
           if (styled) setPicture(styled)
           pick = said === PHOTO || styled ? PHOTO_PICK : said ? avatarFrom(said, shown) : null
@@ -2578,7 +2597,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     stream: selfStream,
                     title: phase === 'wrap' ? 'About your work' : undefined,
                     show: phase === 'hello' ? introEl : undefined,
-                    pane: phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} camera={<CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} />} /> : undefined,
+                    pane: phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
@@ -2646,7 +2665,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               options={AVATARS}
               chosen={chosen}
               onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
-              camera={<CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), setChosen('photo'), track('Avatar Changed', { avatar: 'photo' }), askChange(null))} />}
+              camera={camUsable(cam.state) ? <CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), setChosen('photo'), track('Avatar Changed', { avatar: 'photo' }), askChange(null))} /> : undefined}
             />
           </div>
         </TsrModal>

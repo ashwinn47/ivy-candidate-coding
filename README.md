@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Camera avatars: only when they work, and Ivy offers them (v326)
+
+Prompt: "this looks broken. and ivy doesn't mention about it" (the greyed "From your camera / Not set up yet" card)
+
+- The camera card shows only when it can be used: the camera is on and the server has the image model key. Otherwise the avatar pane is the characters alone, as before v322.
+- When it can be used, the card is "Draw me from my camera" with the candidate's live picture in it, not a grey icon.
+- Ivy offers it: "Say a name, pick one on the right, or say camera and I will draw you from your camera." Saying camera (or photo, picture, draw, myself) or pressing the card starts the drawing, and she says "Drawing you now, in six styles. It takes about half a minute. Say the style you like, or pick one." A style named while still drawing is waited for.
+
 ## Allow buttons back, Ivy points to them (v325)
 
 Prompt: "undo"

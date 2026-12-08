@@ -22,7 +22,9 @@ export const styleFrom = (said: string) => STYLES.find((s) => new RegExp(`\\b${s
 // Off: no camera. Unset: the image model has no key. Ready: can be made. Making: on its way. Made: the pictures are in
 // (a style that failed has none). Failed: none came.
 export type CamState = 'checking' | 'off' | 'unset' | 'ready' | 'making' | 'made' | 'failed'
-export type CamAvatars = { state: CamState; pics: Partial<Record<StyleId, string | null>>; make: () => void }
+export type CamAvatars = { state: CamState; pics: Partial<Record<StyleId, string | null>>; make: () => void; stream: MediaStream | null }
+// Shown only when it can be used (v326: the greyed "Not set up yet" card looked broken): no camera, no key, no card.
+export const camUsable = (s: CamState) => s === 'ready' || s === 'making' || s === 'made' || s === 'failed'
 
 // One square still from the middle of the camera's picture, as a JPEG, 512 across.
 async function still(stream: MediaStream): Promise<string | null> {
@@ -97,7 +99,7 @@ export function useCameraAvatars(stream: MediaStream | null): CamAvatars {
     setState(got.some(Boolean) ? 'made' : 'failed')
   }
   const shown: CamState = unset === null ? 'checking' : !live ? 'off' : unset ? 'unset' : state === 'idle' ? 'ready' : state
-  return { state: shown, pics, make: () => void make() }
+  return { state: shown, pics, make: () => void make(), stream: live ? stream : null }
 }
 
 // The block over the characters in the avatar pane: one wide card to make them, then a row of six as they come.
@@ -105,7 +107,7 @@ export function useCameraAvatars(stream: MediaStream | null): CamAvatars {
 export function CameraAvatars({ cam, chosen, onPick }: { cam: CamAvatars; chosen: string | null; onPick: (pic: string) => void }) {
   const { state, pics } = cam
   const off = state === 'off' || state === 'unset' || state === 'checking'
-  const note = state === 'off' ? 'Turn your camera on to use it' : state === 'unset' ? 'Not set up yet' : state === 'failed' ? 'Could not make them. Try again.' : state === 'making' ? 'Making six styles, about half a minute' : 'Six styles from one picture'
+  const note = state === 'off' ? 'Turn your camera on to use it' : state === 'unset' ? 'Not set up yet' : state === 'failed' ? 'Could not make them. Try again.' : state === 'making' ? 'Drawing you in six styles, about half a minute' : state === 'made' ? 'Pick a style below' : 'Drawn in six styles, from one picture'
   const tiles = state === 'making' || state === 'made'
   return (
     <div data-camera-avatars={state} className="flex flex-col gap-3">
@@ -117,11 +119,15 @@ export function CameraAvatars({ cam, chosen, onPick }: { cam: CamAvatars; chosen
         title={state === 'unset' ? 'Needs the image model key (OPENAI_API_KEY) on the server' : undefined}
         className="t-focus group flex items-center gap-3 rounded-xl p-3 text-left ring-1 ring-[var(--tsr-border-subtle)] transition-shadow duration-150 enabled:hover:ring-[var(--tsr-border-primary)] disabled:cursor-default"
       >
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${off ? 'bg-[var(--tsr-bg-muted)] text-[var(--tsr-text-subtle)]' : 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]'}`}>
-          <Fa name={state === 'failed' ? 'o-arrow-path' : 'o-video-camera'} size={16} />
-        </span>
+        {cam.stream && state !== 'failed' ? (
+          <Thumb stream={cam.stream} />
+        ) : (
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${off ? 'bg-[var(--tsr-bg-muted)] text-[var(--tsr-text-subtle)]' : 'bg-[var(--tsr-bg-accent)] text-[var(--tsr-interactive-link)]'}`}>
+            <Fa name={state === 'failed' ? 'o-arrow-path' : 'o-video-camera'} size={16} />
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className={`t-l1 ${off ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-primary)]'}`}>{state === 'made' ? 'Make them again' : 'From your camera'}</span>
+          <span className={`t-l1 ${off ? 'text-[var(--tsr-text-subtle)]' : 'text-[var(--tsr-text-primary)]'}`}>{state === 'made' ? 'Draw me again' : 'Draw me from my camera'}</span>
           <span className={`t-p3 ${state === 'failed' ? 'text-[var(--tsr-destructive-primary)]' : 'text-[var(--tsr-text-body)]'}`}>{note}</span>
         </span>
       </button>
@@ -153,4 +159,13 @@ export function CameraAvatars({ cam, chosen, onPick }: { cam: CamAvatars; chosen
       )}
     </div>
   )
+}
+
+// The candidate's own camera, live and mirrored, where the card's icon would be: the card is plainly about them.
+function Thumb({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream
+  }, [stream])
+  return <video ref={ref} autoPlay muted playsInline disablePictureInPicture className="h-10 w-10 shrink-0 rounded-lg object-cover [transform:scaleX(-1)]" />
 }
