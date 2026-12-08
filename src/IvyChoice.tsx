@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { IVYS, type IvyId } from './ivys'
 import { Fa } from './tessera'
 
-// A few seconds of each Ivy, seen and heard (v327 voice, v328 "play the video as well"): the first 7 s of the face's
-// own Tavus preview clip (thumbnail_video_url), cut small with avconvert into public/ivys/clip. It plays over her
-// picture in the card, with its sound. The clips were recorded at different levels, so each has its own volume.
-const LEVEL: Record<IvyId, number> = { ivy: 0.55, olivia: 1, anna: 0.7, raj: 0.85, benjamin: 0.5 }
+// Each Ivy introduces herself (v327 voice, v328 video, v329 "make it like the avatars are introducing themselves"):
+// a 5 s clip made with the Tavus video API from the face itself, saying "Hi, I'm <name>. I'll be with you for your
+// coding assessment today. Pick me, and let's get started." (made once, Dec 8 2026; cut to 640 wide with avconvert
+// into public/ivys/clip). It plays over her picture in the card, with its sound. Volumes even out the clips' levels.
+const LEVEL: Record<IvyId, number> = { ivy: 0.38, olivia: 1, anna: 0.7, raj: 0.74, benjamin: 1 }
 
 // The Ivys to choose from (v322, UX-1356 item 6), a card each: her picture filling it and the name on its foot, as
 // the candidate's own avatar cards are drawn (Intro.tsx AvatarPane). The chosen one is ringed. Used on the landing

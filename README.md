@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Each Ivy introduces herself (v329)
+
+Prompt: "make it like the avatars are introducing themselves"
+
+- The card videos are now each face saying "Hi, I'm <name>. I'll be with you for your coding assessment today. Pick me, and let's get started." (about 5 s). Made once with the Tavus video API (`POST /v2/videos`, replica id + script, fast mode) from the same five faces, so the voice is the face's own Tavus voice; cut to 640 wide with `avconvert` into `public/ivys/clip/<id>.mp4` (about 1.1 MB each), replacing v328's preview-clip cuts. Volumes per clip even out their levels.
+
 ## See and hear each Ivy before choosing (v328)
 
 Prompt: "play the video as well"
