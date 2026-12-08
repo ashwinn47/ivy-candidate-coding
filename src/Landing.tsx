@@ -182,7 +182,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                     <h1 className="t-h3 text-[var(--tsr-text-primary)]">Choose your Ivy</h1>
                     <p className="t-p2 text-[var(--tsr-text-body)]">Each has a voice of their own. Double-click Ivy later to change.</p>
                   </div>
-                  <IvyCards chosen={ivy} onPick={setIvy} cols={narrow ? 2 : 3} />
+                  <IvyCards chosen={ivy} onPick={setIvy} cols={narrow ? 2 : 3} sample />
                   {!narrow && <div>{button}</div>}
                 </div>
               ) : view === 'biometric' ? (

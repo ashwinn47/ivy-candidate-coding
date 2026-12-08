@@ -149,6 +149,13 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Hear each Ivy before choosing (v327)
+
+Prompt: "when I click on each avatar play a sample audio of each"
+
+- On the landing page's "Choose your Ivy", pressing a card picks it and plays about 7 seconds of that Ivy's voice, with a speaker mark on the card while it plays. Pressing another stops the first. Not in the session's Change Ivy dialog, where she is already on the call.
+- The audio is the sound track of each face's own Tavus preview clip (`thumbnail_video_url`), cut to mono AAC in `public/ivys/voice/<id>.m4a` (about 200 KB each), with a volume per voice because the clips were recorded at different levels.
+
 ## Camera avatars: only when they work, and Ivy offers them (v326)
 
 Prompt: "this looks broken. and ivy doesn't mention about it" (the greyed "From your camera / Not set up yet" card)
