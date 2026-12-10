@@ -2,11 +2,10 @@ import { IVYS, type IvyId, type IvyOption } from './ivys'
 import { Fa } from './tessera'
 
 // The looks Ivy can take (v330), offered on the call after she has introduced herself, and again on a double click on
-// her. Three groups: people (her own face first, then a woman and a man), characters (six), and her voice alone. No
+// her. Two groups: people (her own face first, then a woman and a man) and her voice alone. No
 // names on the cards: every one of them is Ivy (Mani, 8 Dec). The chosen one is ringed.
 const GROUPS: { title: string; kind: IvyOption['kind'] }[] = [
   { title: 'People', kind: 'video' },
-  { title: 'Characters', kind: 'avatar' },
   { title: 'Voice only', kind: 'voice' },
 ]
 
@@ -30,10 +29,9 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
                     title={v.what}
                     data-act={`ivy-${v.id}`}
                     onClick={() => onPick(v.id)}
-                    className={`t-focus group relative flex w-full items-center justify-center overflow-hidden rounded-xl transition-shadow duration-150 ${v.kind === 'voice' ? 'h-14 gap-2' : 'aspect-square'} ${v.kind !== 'video' ? 'bg-[var(--tsr-bg-muted)]' : ''} ${on ? 'ring-2 ring-[var(--tsr-interactive-primary)] ring-offset-2 ring-offset-[var(--tsr-bg-surface)]' : 'ring-1 ring-[var(--tsr-border-subtle)] hover:ring-[var(--tsr-border-primary)]'}`}
+                    className={`t-focus group relative flex w-full items-center justify-center overflow-hidden rounded-xl transition-shadow duration-150 ${v.kind === 'voice' ? 'h-14 gap-2' : 'aspect-square'} ${v.kind === 'voice' ? 'bg-[var(--tsr-bg-muted)]' : ''} ${on ? 'ring-2 ring-[var(--tsr-interactive-primary)] ring-offset-2 ring-offset-[var(--tsr-bg-surface)]' : 'ring-1 ring-[var(--tsr-border-subtle)] hover:ring-[var(--tsr-border-primary)]'}`}
                   >
                     {v.kind === 'video' && <img src={v.pic} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]" />}
-                    {v.kind === 'avatar' && <img src={v.pic} alt="" draggable={false} className="h-[72%] w-[72%] object-contain transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-[1.06]" />}
                     {v.kind === 'voice' && (
                       <>
                         <Fa name="o-speaker-wave" size={16} className="text-[var(--tsr-text-body)]" />

@@ -84,7 +84,7 @@ const IVY_FACE = 'r991fc9af2be' // the stock face named "Ivy"
 // v303 (Aswin: "heres the face id from tavus - r6aee61efd1c, apply it for ivy in coding 4"): the faces a page may ask
 // for by id; anything else gets the stock Ivy.
 // v322 (UX-1356, pick your Ivy): the four stock faces Coding 4 offers beside it (Olivia, Anna, Raj, Benjamin).
-const FACES = [IVY_FACE, 'r6aee61efd1c', 'rc2146c13e81', 'ra066ab28864', 'rf4703150052', 'rca8a38779a8', 'r9d30b0e55ac', 'r92debe21318', 'rdf61be0d4e1', 'r1af76e94d00']
+const FACES = [IVY_FACE, 'r6aee61efd1c', 'rc2146c13e81', 'ra066ab28864']
 const faceOf = (asked: unknown) => (typeof asked === 'string' && FACES.includes(asked) ? asked : IVY_FACE)
 const PAL_NAME = 'Ivy candidate app (echo)'
 function tavus(env: Record<string, string>): Plugin {

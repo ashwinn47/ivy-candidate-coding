@@ -58,11 +58,10 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 // v330: her other looks, offered once she has said who she is; why to choose and what it changes, in one line.
-const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. A person, a character, or just my voice. It changes nothing in your assessment. Pick one on the right, or say keep.'
+const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Pick one on the right, or say keep.'
 const LOOK_KEPT = 'Good, I will stay as I am.'
 const IVY_CHANGED: Record<IvyKind, string> = {
   video: '[warmly] Still me, Ivy, just a new look.',
-  avatar: '[laughs softly] Still me, Ivy, in a new look.',
   voice: 'Just my voice from here. Still me, Ivy.',
 }
 // A press in the pane reaches the listening loop as this, then the look's id; the chat shows it in words.
@@ -1189,7 +1188,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // Skipped ahead (the presenter's Next): straight to the questions.
       const skipped = () => (skip.current === 'greet' ? ((skip.current = null), true) : false)
       // v330 (Mani, 8 Dec: introduce yourself as Ivy, then say they can choose another; say why): once she has said
-      // who she is, Ivy offers her other looks in the pane. A press, or what is said ("the robot", "just your voice",
+      // who she is, Ivy offers her other looks in the pane. A press, or what is said ("the woman", "just your voice",
       // "keep"); anything else keeps her as she is. Asked once.
       if (PICK_IVY && start <= 2 && !skip.current && on) {
         ivyPressed.current = null

@@ -71,9 +71,6 @@ export function IvyVideo(p: Props) {
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
             picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}
-        {look.kind === 'avatar' && (
-          <img key={look.id} src={look.pic} alt={look.what} draggable={false} className="intro-in absolute left-[14%] top-[14%] h-[72%] w-[72%] object-contain" style={{ transform: `translateY(${(-(p.turn === 'ivy' ? level : 0) * 7).toFixed(1)}%) scale(${(1 + (p.turn === 'ivy' ? level : 0) * 0.06).toFixed(3)})` }} />
-        )}
         {look.kind === 'voice' && (
           <span role="img" aria-label="Ivy, voice only" className="absolute inset-0 flex items-center justify-center text-[var(--tsr-text-subtle)]">
             <Fa name="o-speaker-wave" size={Math.max(12, Math.round(face * 0.28))} />

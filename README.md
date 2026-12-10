@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No emoji characters (v331)
+
+Prompt: "remove the 3d emoji"
+
+- The six Fluent Emoji 3D characters (dinosaur, robot, fox, owl, alien, cat) are gone from the "How I look" pane, the double-click dialog and Ivy's disc, with their pictures (`public/ivys/avatar/`) and their Tavus faces in the server allowlist.
+- What is left: People (Ivy as she is, a woman, a man) and Voice only. Ivy's offer now says "Another face, or just my voice."
+- Mani's "about six avatars" (8 Dec) is open again until there is art for them.
+
 ## Ivy offers her looks on the call (v330)
 
 Prompt: "do 1, 2, 4 and 5" (Mani, 8 Dec review: points 1, 2, 4, 5)
