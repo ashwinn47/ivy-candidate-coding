@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Try a look, then Confirm (v336)
+
+Prompt: "add confirm button in ivy selection side pane. when I click on each ivy avatar including audio. The ivy avatar in the flow should switch without disrupting the conversation"
+
+- **A press tries the look on Ivy at once**, while she goes on talking: a person shows as their picture in her circle, voice only as the orb. Nothing she says is cut and the script does not move on.
+- **Confirm**, at the foot of the "How I look" pane, keeps the look and she says so. Pressed while she is still offering, it is taken when she finishes. Saying a look aloud still counts as confirming it; saying keep puts back the look she had.
+- **Her video call follows only after Confirm**, and only once she has finished the line she is on, so a new face never cuts her off. Until the new face joins, its picture stands in.
+- The double-click dialog works the same way, with Confirm in its footer; closing it puts back the look she had.
+- Not checked: the Tavus face switch with a real call (the pane's browser has no camera or microphone).
+
 ## Whose turn, as a pill; voice only is the orb (v335)
 
 Prompts: "Make this more visual" (the "Listening to you" line, bottom left of the call); "in voice add the orb"

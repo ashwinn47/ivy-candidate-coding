@@ -1,5 +1,6 @@
 import { IVYS, type IvyId, type IvyOption } from './ivys'
 import { OrbBall } from './alt/IvyOrb'
+import { TsrButton } from './tessera'
 
 // The looks Ivy can take (v330), offered on the call after she has introduced herself, and again on a double click on
 // her. Two groups: people (her own face first, then a woman and a man) and her voice alone. No
@@ -51,15 +52,22 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
 }
 
 // The same, as a push pane on the call (as the candidate's own avatar pane, Intro.tsx AvatarPane), with its heading.
-export function IvyPane({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId) => void }) {
+// v336 (Aswin: "add confirm button ... the Ivy avatar in the flow should switch without disrupting the conversation"):
+// a press tries the look on Ivy at once, while she goes on; Confirm keeps it.
+export function IvyPane({ chosen, onPick, onConfirm }: { chosen: IvyId; onPick: (id: IvyId) => void; onConfirm: () => void }) {
   return (
     <div data-ivy-pane className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-5 pb-3 pt-5">
         <h2 className="t-h5 text-[var(--tsr-text-primary)]">How I look</h2>
-        <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Pick one, say it, or say keep.</p>
+        <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Try one, then confirm. Or say keep.</p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-5 pb-5">
         <IvyCards chosen={chosen} onPick={onPick} />
+      </div>
+      <div className="flex shrink-0 justify-end border-t border-[var(--tsr-border-subtle)] px-5 py-4">
+        <TsrButton type="primary" data-act="ivy-confirm" onClick={onConfirm}>
+          Confirm
+        </TsrButton>
       </div>
     </div>
   )

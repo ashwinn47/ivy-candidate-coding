@@ -58,7 +58,7 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 // v330: her other looks, offered once she has said who she is; why to choose and what it changes, in one line.
-const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Pick one on the right, or say keep.'
+const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Try one on the right and confirm, or say keep.'
 const LOOK_KEPT = 'Good, I will stay as I am.'
 const IVY_CHANGED: Record<IvyKind, string> = {
   video: '[warmly] Still me, Ivy, just a new look.',
@@ -546,7 +546,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [ivyOffer, setIvyOffer] = useState(false)
   // A look pressed while she is still offering: kept until she listens.
   const ivyPressed = useRef<IvyId | null>(null)
-  const [ivyHeld, setIvyHeld] = useState<IvyId | null>(null)
   // v333: an avatar card pressed while she is still asking, kept until she listens (it was lost before).
   const avatarPressed = useRef<string | null>(null)
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
@@ -1126,20 +1125,28 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // v322 (UX-1356 items 4 and 6), v330: Ivy in another look. When the voice changes too, the call with the old face
   // ends and one with the new face starts (a few seconds); her own face to voice only keeps the call. True once done.
+  // v336: the look is shown the moment it is tried (setIvyLook); confirming it moves her call to its face, once she
+  // has finished the line she is on, so nothing she says is cut. True once the call has the new face.
   const applyIvy = async (id: IvyId): Promise<boolean> => {
     const v = ivyOf(id)
-    if (v.id === ivyLook().id) return false
     setIvyLook(id)
     track('Ivy Changed', { ivy: id })
     if (v.face === tavusFace()) return true
-    stopSpeaking()
+    while (lineOn.current > 0) await wait(200)
     return switchTavusFace(v.face)
   }
-  // A double click on her: the same looks in a dialog; once she is back she says so.
+  // A double click on her: the same looks in a dialog. A press tries one on her; Confirm keeps it and she says so;
+  // closing the dialog puts back the look she had.
+  const ivyBefore = useRef<IvyId>('ivy')
+  const tryIvy = (id: IvyId) => (setIvyLook(id), track('Ivy Tried', { ivy: id }))
   const changeIvy = async (id: IvyId) => {
     askChange(null)
+    if (id === ivyBefore.current) return
     if (await applyIvy(id)) cheer(`${IVY_CHANGED[ivyOf(id).kind]} Let us carry on.`)
   }
+  useEffect(() => {
+    if (change === 'ivy') ivyBefore.current = ivyLook().id
+  }, [change])
   // 2: milestones are celebrated in Ivy's voice (v299, Aswin: "don't need this. let ivy celebrate verbally"): her
   // check-in for a task and her first line after Submit open with it. There is no toast and no chime.
   // 1: Ivy reacts to the work itself: when a test goes green that was red, she names it. Not when a whole task
@@ -1226,18 +1233,19 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // "keep"); anything else keeps her as she is. Asked once.
       if (PICK_IVY && start <= 2 && !skip.current && on) {
         ivyPressed.current = null
-        setIvyHeld(null)
+        const before = ivyLook().id
         setIvyOffer(true)
         await say(LOOK_OFFER)
         setHelloAt('ask')
+        // Confirm pressed while she was still offering: taken now. A look said aloud counts as confirmed.
         const said = ivyPressed.current ? IVY_PICK + ivyPressed.current : await listen('Keep this one.', 3400)
         if (!on) return
         setHelloAt('greet')
         setIvyOffer(false)
         const pick = said?.startsWith(IVY_PICK) ? ivyOf(said.slice(IVY_PICK.length) as IvyId) : said ? ivyFrom(said) : null
-        track('Ivy Look Offered', { picked: pick?.id ?? 'ivy' })
-        if (pick && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
-        else await say(LOOK_KEPT)
+        track('Ivy Look Offered', { picked: pick?.id ?? before })
+        if (pick && pick.id !== before && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
+        else (setIvyLook(before), await say(LOOK_KEPT))
       }
       if (start <= 2 && !skipped() && on) {
         // The candidate chooses an avatar for themselves (v267, Mani on 1 Dec: "they can even select avatar"):
@@ -2728,7 +2736,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     stream: selfStream,
                     title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : undefined,
                     me: (phase === 'hello' || phase === 'wrap') && chosen && !choices ? myAvatar : undefined,
-                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={ivyHeld ?? look.id} onPick={(id) => (setIvyHeld(id), listenResolve.current ? listenResolve.current(IVY_PICK + id, pickSaid(id)) : ((ivyPressed.current = id), add('you', pickSaid(id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
+                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
@@ -2803,9 +2811,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       )}
       {/* Ivy (Coding 4): another face. Her call restarts with it, so she is away for a few seconds, then says so. */}
       {change === 'ivy' && PICK_IVY && (
-        <TsrModal title="How Ivy looks" onClose={() => askChange(null)} width={480}>
+        <TsrModal title="How Ivy looks" onClose={() => (setIvyLook(ivyBefore.current), askChange(null))} width={480} footer={<TsrButton type="primary" data-act="ivy-confirm" onClick={() => void changeIvy(look.id)}>Confirm</TsrButton>}>
           <div className="pb-1">
-            <IvyCards chosen={look.id} onPick={(id) => void changeIvy(id)} />
+            <IvyCards chosen={look.id} onPick={tryIvy} />
           </div>
         </TsrModal>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { onTavus, tavusStream } from '../tavus'
+import { onTavus, tavusFace, tavusStream } from '../tavus'
 import { PICK_IVY, askChange, ivyNow, onIvyLook } from '../ivys'
 import { OrbBall, useMicLevel, useVoiceLevel, type OrbTurn } from './IvyOrb'
 
@@ -31,6 +31,9 @@ export function IvyVideo(p: Props) {
     if (v && stream && v.srcObject !== stream) v.srcObject = stream
   })
   const live = look.kind === 'video' ? !!stream?.getVideoTracks().length : !!stream
+  // v336: a look tried in the pane, not yet confirmed, or one whose call is still joining: the person's still picture,
+  // so her face changes the moment it is picked while the call (and what she is saying) goes on as it was.
+  const stillPic = look.kind === 'video' && (!live || look.face !== tavusFace()) ? look.round : undefined
   const small = p.pulse ?? p.size <= 40
   const box = p.size * (small ? 1.35 : 1.1)
   const face = Math.round(p.size * (small ? 0.78 : 0.82))
@@ -78,7 +81,8 @@ export function IvyVideo(p: Props) {
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
             picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}
-        {live && look.kind === 'video' && (
+        {stillPic && <img key={look.id} src={stillPic} alt="" draggable={false} className="intro-in absolute inset-0 h-full w-full object-cover" />}
+        {live && look.kind === 'video' && !stillPic && (
           <span className="intro-in block h-full w-full">
             <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback aria-label={p.turn === 'ivy' ? 'Ivy is speaking' : p.turn === 'you' ? 'Ivy is listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
           </span>
