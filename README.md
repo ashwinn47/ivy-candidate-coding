@@ -149,6 +149,16 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## One Ivy, and whose turn in one place (v333)
+
+Prompt: "build On the call" (Mani, 8 Dec: speaking status in one place; one Ivy only)
+
+- **Whose turn, bottom left.** "Ivy is speaking", "Waiting for your answer" and "Listening to you" sit in one fixed spot, the call's bottom left, whatever else is on screen. They used to sit under her line and move with it (and were hidden while a card showed).
+- **One Ivy.** After the pick, the card with a second, small Ivy (an orb) beside the candidate's avatar is gone. The call is now Ivy and the candidate side by side at the centre, the same size, with the two-way arrows between them, for the rest of the opening (greeting to the coding). The aura is on whoever talks: warm round Ivy while she speaks, blue round the candidate's avatar, moving with their microphone, while she waits for them; nothing round the other. New `src/alt/YouDisc.tsx`; `quiet` on Ivy's video drops her aura.
+- The heading reads "Getting to know you" while the pair is up.
+- **Fixed:** an avatar card pressed while Ivy was still asking was lost; it is now kept and taken when she finishes (as the look pane does since v330).
+- Not done: the candidate's avatar from the camera still needs an OpenAI key. Not checked: the candidate's aura moving with a real microphone (the pane has none).
+
 ## Say a number to pick your avatar (v332)
 
 Prompt: "Number the characters in candidate avatar selection and ask the candidate to say a number or click"

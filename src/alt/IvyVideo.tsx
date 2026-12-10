@@ -18,7 +18,8 @@ const AURA: Record<OrbTurn, string[]> = {
   done: ['#4ade80', '#2dd4bf', '#a3e635', '#34d399'],
 }
 const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-type Props = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
+// `quiet` (v333): no aura, as the candidate beside her is the one talking (YouDisc).
+type Props = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean; quiet?: boolean }
 
 export function IvyVideo(p: Props) {
   const stream = useSyncExternalStore(onTavus, tavusStream)
@@ -67,7 +68,7 @@ export function IvyVideo(p: Props) {
       className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`}
       style={{ width: box, height: box }}
     >
-      <Aura turn={p.turn} level={level} face={face} small={small} spin={spin} />
+      {!p.quiet && <Aura turn={p.turn} level={level} face={face} small={small} spin={spin} />}
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
             picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}

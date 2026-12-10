@@ -30,7 +30,7 @@ import { IvyCards, IvyPane } from './IvyChoice'
 import { CameraAvatars, camUsable, styleFrom, useCameraAvatars } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { AvatarPane, ICEBREAKERS, IntroCard, IntroYou, trackFrom } from './Intro'
+import { AvatarPane, ICEBREAKERS, trackFrom } from './Intro'
 import { AVATARS, AvatarArt, PICKED_LINES, avatarFrom, pickedLine, type AvatarId, type AvatarOption } from './YouAvatars'
 import { remember, secondsSince, track } from './analytics'
 import { LIVE } from './mode'
@@ -495,7 +495,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // candidate's answer, held for a moment once it is in (it is in the thread by then).
   // The intro's card on the call (v254): the picture made of the candidate. (The questions' and the track's cards
   // went in v260, the company's in v266; all are said, not shown.)
-  const [intro, setIntro] = useState<'you' | null>(null)
   // v322 (UX-1356 item 5): their avatar made from their camera, when they chose one of those.
   const [picture, setPicture] = useState<string | null>(null)
   // 4 (v298): the icebreaker answers, kept for Ivy to bring back once the work starts.
@@ -515,6 +514,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // A look pressed while she is still offering: kept until she listens.
   const ivyPressed = useRef<IvyId | null>(null)
   const [ivyHeld, setIvyHeld] = useState<IvyId | null>(null)
+  // v333: an avatar card pressed while she is still asking, kept until she listens (it was lost before).
+  const avatarPressed = useRef<string | null>(null)
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -1212,12 +1213,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         const shown = AVATARS
         setChoices(shown)
         setChosen(null)
+        avatarPressed.current = null
         await say(camUsable(camRef.current.state) ? PICK_ASK_CAM : PICK_ASK)
         let pick: AvatarOption | null = null
         let drew = false
         for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
           setHelloAt('ask')
-          const said = await listen('Number two, please.', 3400)
+          const held: string | null = avatarPressed.current
+          avatarPressed.current = null
+          const said: string | null | undefined = held ?? (await listen('Number two, please.', 3400))
           if (!on) return
           // v326: "camera" said, or the camera card pressed (DRAW): she starts drawing, says so, and asks again.
           if (said === DRAW || (!drew && camUsable(camRef.current.state) && said && said !== PHOTO && CAMERA_WORDS.test(said) && !styleFrom(said) && !avatarFrom(said, shown))) {
@@ -1243,7 +1247,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         track('Avatar Chosen', { avatar: pick.id })
         await wait(400)
         setChoices(null)
-        setIntro('you')
         await say(pickedLine(pick.id))
       }
       skipped()
@@ -1251,7 +1254,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         // Three icebreakers; the answers set the track (Mani: "use that input to dynamically change your
         // questions"). Asked in conversation only (v260: "remove this visual and keep it conversational"): no list
         // of the questions and no CV card, only her line, with Ivy at full size.
-        setIntro(null)
         const answers: string[] = []
         for (let i = 0; i < ICEBREAKERS.length && on; i++) {
           await say(ICEBREAKERS[i].ask)
@@ -1275,7 +1277,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         await say(tr === 'full' ? TRACK_FULL : TRACK_FOCUS)
         skipped()
       }
-      setIntro(null)
       setHelloAt('brief')
       await say(THANKS)
       await say(TO_CODING)
@@ -2374,10 +2375,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // for the time under the last turn.
   // Whose turn it is, in words beside the orb (v248): speaking, waiting on the candidate, or hearing them.
 // The intro's card on the call, under Ivy's line (v254).
-  const introEl =
-    intro === 'you' ? (
-      <IntroCard key="you" id="you"><IntroYou you={chosen ?? AVATARS[0].id} picture={picture} /></IntroCard>
-    ) : undefined
     const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
     <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
@@ -2638,8 +2635,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     title: phase === 'wrap' ? 'About your work' : undefined,
-                    show: phase === 'hello' ? introEl : undefined,
-                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={ivyHeld ?? look.id} onPick={(id) => (setIvyHeld(id), listenResolve.current ? listenResolve.current(IVY_PICK + id, pickSaid(id)) : ((ivyPressed.current = id), add('you', pickSaid(id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => listenResolve.current?.(a.name)} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
+                    me: phase === 'hello' && chosen && !choices ? myAvatar : undefined,
+                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={ivyHeld ?? look.id} onPick={(id) => (setIvyHeld(id), listenResolve.current ? listenResolve.current(IVY_PICK + id, pickSaid(id)) : ((ivyPressed.current = id), add('you', pickSaid(id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,

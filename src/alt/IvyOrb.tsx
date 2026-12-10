@@ -56,7 +56,7 @@ const PALETTE: Record<OrbTurn, { deepColor: string; upperColor: string; lowerCol
 // `level`: the candidate's level from elsewhere (the set-up has its own microphone check, v221), instead of opening
 // the microphone here. `nod`: a number that changes each time Ivy takes in more of what the candidate says; each
 // change swells the orb for a moment, a nod that she is following (v225).
-type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean }
+type IvyProps = { turn: OrbTurn; speaking: boolean; size: number; level?: number; nod?: number; pulse?: boolean; quiet?: boolean }
 // Ivy wherever she shows: the orb, or her avatar in the avatar versions (v254), in the same box at the same sizes.
 export function IvyOrb(p: IvyProps) {
   return LOOK === 'video' ? <IvyVideo {...p} /> : LOOK === 'avatar' ? <IvyAvatar {...p} /> : <OrbBall {...p} />
