@@ -94,6 +94,8 @@ const FIVE_LEFT = 'Five minutes left. Submit when you are ready. When the time i
 const NEARLY_UP = 'The time is nearly up. When it is, your work is handed in as it stands.'
 // v299 (Aswin: "let ivy celebrate verbally"): Submit is celebrated in her voice, not with a toast.
 const WRAP_OPEN = '[excited] Well done, your work is in! Four short questions, then we are done. First: summarise the changes you made and the problem they address.'
+// v334: handed in with tasks still open (finishing early, or after asking to stop): no "well done".
+const WRAP_OPEN_EARLY = 'Thanks, your work is in as it stands. Four short questions, then we are done. First: summarise the changes you made and the problem they address.'
 const WRAP_OPEN_TIMED = `That is time, ${CANDIDATE.first}. Your work is handed in as it stands. Four short questions, then we are done. First: summarise the changes you made and the problem they address.`
 // The brief, a part at a time. Ivy scrolls the README to the part, lights it, says one line and waits for the
 // candidate to say they have read it. A part that is work to do then goes onto the project map as its group:
@@ -130,6 +132,24 @@ const VERBAL_END = KIND === 'coding4'
 // Coding 4 (v309, Aswin: "once the code is submitted, let ivy take the whole screen just like how it is in the beginning"):
 // the questions after Submit are asked on the full-screen call of the opening, not in the workspace.
 const FULL_WRAP = KIND === 'coding4'
+// Coding 4, the ending (v334, Mani on 8 Dec: "Ivy onboards you, Ivy should also offboard you"; "a debrief, not a
+// form ... nobody wants to click a button to give feedback"; "two questions, ignore the answer"). After the four
+// questions on the work, on the same call: two about how it went for them, then what happens next, any questions,
+// and goodbye. No feedback page. The answers are kept for the team, not scored.
+const WRAP_DONE = `That is all on your work. Your code, the runs and your answers are saved for the ${COMPANY} team.`
+const DEBRIEF = [
+  { ask: 'Now two questions about you, not the code. How did it go for you? What went well, and what would you do differently with more time?', demo: 'The search fix went quickly. I lost time on the favourites bug before I saw the state was mutated; next time I would read the failing test first.', thanks: '[warmly] Thanks. That is a fair read of it.' },
+  { ask: 'And how could we make this session better for the next person? Anything at all.', demo: 'Maybe say up front that the Preview updates on its own. I kept reloading it.', thanks: 'Thank you. I will pass that on.' },
+]
+const NEXT_STEPS = `Here is what happens next. The ${COMPANY} team reviews your work and my notes, and you will hear back within three working days.`
+const ANY_QUESTIONS = 'Any questions for me before you go?'
+const PASS_ON = `Good question. I will pass it to the ${COMPANY} team, and they will answer it when they get in touch.`
+const GOODBYE = `[warmly] Thanks, ${CANDIDATE.first}, and good luck! You can close this window now.`
+// Wanting out in the middle (v334, Mani: "model what happens if they go off the path, how Ivy steps in, how the exit
+// happens, the final submission"): said or typed, Ivy steps in once with the choices, and Submit opens with what is
+// still to do. Submitting from there is the exit; the closing call follows as for anyone.
+const EXIT_WORDS = /\b(quit|give up|giving up|leave (now|the (test|assessment|session))|i (want|need|have) to (go|leave|stop)|can i (go|leave|stop|end)|stop (here|now|the (test|assessment|session))|end (it|this|here|now|the (test|assessment|session))|i'?m (done|finished|out)|exit)\b/i
+const EXIT_SAY = `Before you go, ${CANDIDATE.first}: you can take a minute, ask me how something works, or hand in what you have now. Your work is saved either way. I have opened Submit for you, with what is still to do.`
 const CHAT_INTRO =
   VOICE_CHAT
     ? 'From here we talk on the right. Answer me out loud, or type under me. I check in after each step.'
@@ -172,6 +192,14 @@ const LINES = [
   TEN_LEFT,
   FIVE_LEFT,
   NEARLY_UP,
+  WRAP_OPEN_EARLY,
+  WRAP_DONE,
+  ...DEBRIEF.flatMap((d) => [d.ask, d.thanks]),
+  NEXT_STEPS,
+  ANY_QUESTIONS,
+  PASS_ON,
+  GOODBYE,
+  EXIT_SAY,
   WRAP_OPEN_TIMED,
   GREET,
   AI_NOTE,
@@ -272,7 +300,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // Lines before the spoken ending began (the wrap, a walkthrough) do not show under her on the end screen.
   const [endOn, setEndOn] = useState(false)
   const [wrapOn, setWrapOn] = useState(false)
+  // v334: the debrief and goodbye on the wrap call (Coding 4), and that the goodbye has been said there.
+  const [debriefOn, setDebriefOn] = useState(false)
+  const offboarded = useRef(false)
   const [submitted, setSubmitted] = useState(start >= 12)
+  const submittedRef = useRef(false)
+  submittedRef.current = submitted
   const [confirm, setConfirm] = useState(false)
   // For the project map: the candidate has had the running app in front of them, and the tasks a test run was made on.
   const [previewSeen, setPreviewSeen] = useState(start >= 8)
@@ -1522,7 +1555,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await wait(800)
       if (!on) return
       setWrapOn(true)
-      await say(timedOut.current ? WRAP_OPEN_TIMED : WRAP_OPEN)
+      const handed = lastRef.current?.result
+      await say(timedOut.current ? WRAP_OPEN_TIMED : !handed || TASKS.some((_t, i) => !taskPass(handed, i)) ? WRAP_OPEN_EARLY : WRAP_OPEN)
       await listen('Three changes in src/App.jsx. Search now lower cases and trims the query and checks the author as well as the title. Favorites return a new array instead of mutating state, and a second click removes the book. And there is a Sort select that orders a copy of the visible books by title, year or rating.', 5600)
       if (!on) return
       await say('Did you use any tool or assistant to get there? What did it produce that you kept, changed or rejected?')
@@ -1534,6 +1568,40 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       await say('And what would you improve next, and why?')
       await listen('Task four: the fetch has no error path, so a failed request leaves Loading on screen for good. I would add an error state with a retry, and key the list by book id instead of index so the read checkbox stays with its book when the order changes.', 4600)
       if (!on) return
+      if (VERBAL_END) {
+        // v334: the debrief and the goodbye, here on the call.
+        await say(WRAP_DONE)
+        if (!on) return
+        setDebriefOn(true)
+        for (let i = 0; i < DEBRIEF.length && on; i++) {
+          await say(DEBRIEF[i].ask)
+          if (!on) return
+          const a = await listen(DEBRIEF[i].demo, 4400)
+          if (!on) return
+          track('Debrief Answered', { question: i + 1, words: a ? a.split(/\s+/).length : 0 })
+          await say(a ? DEBRIEF[i].thanks : 'That is fine.')
+        }
+        if (!on) return
+        await say(NEXT_STEPS)
+        if (!on) return
+        await say(ANY_QUESTIONS)
+        takeQuestion.current = true
+        const q = (await listen('No, that is all. Thank you!', 3000))?.trim() ?? ''
+        takeQuestion.current = false
+        if (!on) return
+        const none = !q || /^(no|nope|nothing|none|not really|that'?s (all|it)|i'?m good|all good)\b/i.test(q)
+        if (!none) await say(PASS_ON)
+        if (!on) return
+        await say(GOODBYE)
+        if (!on) return
+        track('Session Completed', { submitted: true, debrief: true })
+        offboarded.current = true
+        setEndOn(true)
+        setEndOver(true)
+        setFed(true)
+        setPhase('done')
+        return
+      }
       await say(VERBAL_END ? `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. One quick form, and then we wrap up.` : `That is the end of the task. Your code, the runs and your answers are saved for the ${COMPANY} team. They will be in touch within three working days. [warmly] Thanks, ${CANDIDATE.first}, and good luck!`)
       if (on) setPhase('done')
     })()
@@ -1547,7 +1615,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // the candidate did; how it felt, and she answers that; what happens next; any questions, which she passes on;
   // goodbye. Then only "You can close this window now" stays under her.
   useEffect(() => {
-    if (!VERBAL_END || phase !== 'done' || !fed) return
+    if (!VERBAL_END || phase !== 'done' || !fed || offboarded.current) return
     let on = true
     ;(async () => {
       await wait(700)
@@ -1583,6 +1651,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, fed])
+
+  // v334: closing the tab while at work, before Submit, asks first (the browser's own "Leave site?"). The way out is
+  // Submit; this only catches the window being closed by mistake.
+  useEffect(() => {
+    if (demo || phase !== 'coding' || !started || submitted) return
+    const warn = (e: BeforeUnloadEvent) => (track('Leave Warned'), e.preventDefault())
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [demo, phase, started, submitted])
 
   // A tick so the elapsed clock moves.
   const [, force] = useState(0)
@@ -1816,6 +1893,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     ask(text, 'typed')
   }
   const ask = (text: string, how: 'typed' | 'voice') => {
+    // v334: wanting out, while at work. Ivy steps in once with the choices and opens Submit; after that the words
+    // just open Submit again.
+    if (where.current.phase === 'coding' && where.current.started && !submittedRef.current && EXIT_WORDS.test(text)) {
+      add('you', text)
+      track('Exit Asked', { how, again: pathSaid.current.has('exit') })
+      if (!pathSaid.current.has('exit')) {
+        pathSaid.current.add('exit')
+        pathSaid.current.add('submit-open')
+        add('event', 'Off the path · Noted: asked to stop before submitting', 'warn')
+        pathSay.current.push(EXIT_SAY)
+        nudge()
+      }
+      void askSubmit()
+      return
+    }
     const line = inFlight.current
     if (line && !line.kept && !skip.current && where.current.phase !== 'hello') ((line.kept = true), add('ivy', line.text), setCaption(''))
     add('you', text)
@@ -2154,7 +2246,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // end that the window can be closed.
   const endCall = (
     <div data-end-call={endOver ? 'over' : 'talk'} className="flex min-h-full flex-col items-center justify-center gap-[clamp(1rem,3vh,2rem)] px-6 py-10 text-center">
-      <h1 className="t-h1 text-[var(--tsr-text-primary)]">Well done, {CANDIDATE.first}</h1>
+      <h1 className="t-h1 text-[var(--tsr-text-primary)]">Thanks, {CANDIDATE.first}</h1>
       <IvyOrb turn={ivy === 'listening' ? 'you' : endOver ? 'done' : 'ivy'} speaking={ivy === 'speaking' && !paused} size={240} />
       <TwoLines data-end-line lh={45} className="t-n1 w-full max-w-[900px] text-[var(--tsr-text-tertiary)]">
         {!endOn ? '' : ivy === 'speaking' && saying ? <Spoken text={saying} upto={caption.length} /> : caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''}
@@ -2634,8 +2726,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
-                    title: phase === 'wrap' ? 'About your work' : undefined,
-                    me: phase === 'hello' && chosen && !choices ? myAvatar : undefined,
+                    title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : undefined,
+                    me: (phase === 'hello' || phase === 'wrap') && chosen && !choices ? myAvatar : undefined,
                     pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={ivyHeld ?? look.id} onPick={(id) => (setIvyHeld(id), listenResolve.current ? listenResolve.current(IVY_PICK + id, pickSaid(id)) : ((ivyPressed.current = id), add('you', pickSaid(id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
                     camOn,
                     micOn,

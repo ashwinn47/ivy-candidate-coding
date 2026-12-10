@@ -149,6 +149,17 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ending the session: exit, debrief, Ivy says goodbye (v334)
+
+Prompt: "Build Ending the session" (Mani, 8 Dec: off-path and exit; Ivy offboards; a debrief, not a form)
+
+- **Wanting out.** Said or typed while at work ("I want to stop here", "can I leave", "I give up", "I'm done"), Ivy steps in once: the candidate can take a minute, ask her how something works, or hand in what they have; the work is saved either way. Submit opens at once with the tasks still open (Submit anyway or Keep working). Said again, Submit just opens again. A note goes in the thread ("asked to stop before submitting"); tracked as Exit Asked.
+- **Closing the tab by mistake** while at work, before Submit: the browser asks "Leave site?" first (not in `?demo`).
+- **Final submission.** Submit (or the time running out) leads to the full-screen call as before, now with Ivy and the candidate's avatar side by side. Handed in with tasks open, Ivy no longer opens with "Well done": "Thanks, your work is in as it stands."
+- **Ivy offboards, on the same call** (Coding 4). After the four questions on the work, the heading turns to "How it went" and Ivy asks two debrief questions: how it went for them (what went well, what they would do differently with more time), and how the session could be better for the next person. A short thanks after each; the answers are kept for the team, not scored (tracked as word counts only). Then what happens next, any questions (passed on to the company), and goodbye. Last screen: "Thanks, <name>", Ivy, and "You can close this window now".
+- **No feedback form** in Coding 4 any more (the faces page). Other versions keep it.
+- Not checked: spoken answers (no microphone in the pane; tested with typed and presenter answers).
+
 ## One Ivy, and whose turn in one place (v333)
 
 Prompt: "build On the call" (Mani, 8 Dec: speaking status in one place; one Ivy only)
