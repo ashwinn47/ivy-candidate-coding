@@ -39,7 +39,10 @@ export function avatarFrom(said: string, shown: AvatarOption[]): AvatarOption | 
   const t = said.toLowerCase()
   const byName = shown.find((a) => a.words.test(t))
   if (byName) return byName
-  const i = ORDINALS.findIndex((o) => new RegExp(`\\b(${o})\\b`).test(t))
+  // v332: the number is the main way now ("three", "number 3"). "One" alone counts only when no other number is said,
+  // so "the second one" is the second.
+  const hits = ORDINALS.map((o, k) => (new RegExp(`\\b(${o})\\b`).test(t) ? k : -1)).filter((k) => k >= 0)
+  const i = hits.find((k) => k > 0 || !/\bone\b/.test(t) || hits.length === 1) ?? -1
   return i >= 0 && i < shown.length ? shown[i] : null
 }
 

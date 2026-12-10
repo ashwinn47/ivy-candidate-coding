@@ -70,10 +70,10 @@ const pickSaid = (id: IvyId) => {
   const v = ivyOf(id)
   return id === 'ivy' ? 'Keep this look.' : v.kind === 'voice' ? 'Just your voice, please.' : `${v.what.replace(/^Ivy as an? /, 'The ')}, please.`
 }
-const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. The options are on the right: say its name, or pick one.'
-const PICK_AGAIN = 'I did not catch which one. Say a name, like Theo, or pick one on the right.'
+const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. They are numbered on the right: say a number, or click one.'
+const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right.'
 // v326: with the camera drawing on, she offers it too, and says what happens once they ask for it.
-const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a name, pick one on the right, or say camera and I will draw you from your camera.'
+const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a number, click one on the right, or say camera and I will draw you from your camera.'
 const CAM_DRAWING = 'Drawing you now, in six styles. It takes about half a minute. Say the style you like, or pick one.'
 const DRAW = '__draw__'
 const CAMERA_WORDS = /\b(camera|photo|picture|draw|myself)\b/i
@@ -1217,7 +1217,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         let drew = false
         for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
           setHelloAt('ask')
-          const said = await listen(`${shown[1].name}, please.`, 3400)
+          const said = await listen('Number two, please.', 3400)
           if (!on) return
           // v326: "camera" said, or the camera card pressed (DRAW): she starts drawing, says so, and asks again.
           if (said === DRAW || (!drew && camUsable(camRef.current.state) && said && said !== PHOTO && CAMERA_WORDS.test(said) && !styleFrom(said) && !avatarFrom(said, shown))) {

@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Say a number to pick your avatar (v332)
+
+Prompt: "Number the characters in candidate avatar selection and ask the candidate to say a number or click"
+
+- Each card in "Choose your avatar" has its number, 1 to 9, in a small white disc top left; the name stays on its foot. The pane's line: "Say its number, or click one."
+- Ivy asks: "They are numbered on the right: say a number, or click one." If she does not catch it: "Say a number, like three, or click one on the right." With the camera card: "Say a number, click one on the right, or say camera ..."
+- Heard as a number: "three", "3", "number three", "the third", "the second one" (the second, not the first). A name still works.
+- Mani, 8 Dec, point 6 ("click or say the number").
+
 ## No emoji characters (v331)
 
 Prompt: "remove the 3d emoji"

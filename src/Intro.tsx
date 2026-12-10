@@ -88,7 +88,7 @@ export function AvatarPane({ options, chosen, onPick, camera, bare }: { options:
       {!bare && (
         <div className="shrink-0 px-5 pb-3 pt-5">
           <h2 className="t-h5 text-[var(--tsr-text-primary)]">Choose your avatar</h2>
-          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its name, or pick one.</p>
+          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its number, or click one.</p>
         </div>
       )}
       <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 ${bare ? '' : 'px-5'}`}>
@@ -103,12 +103,16 @@ export function AvatarPane({ options, chosen, onPick, camera, bare }: { options:
                 type="button"
                 data-act={`avatar-${a.id}`}
                 aria-pressed={on}
+                aria-label={`${i + 1}, ${a.name}`}
                 onClick={() => onPick(a)}
                 className={`t-focus group relative block aspect-[5/4] w-full overflow-hidden rounded-xl transition-shadow duration-150 ${on ? 'ring-2 ring-[var(--tsr-interactive-primary)] ring-offset-2 ring-offset-[var(--tsr-bg-surface)]' : 'ring-1 ring-[var(--tsr-border-subtle)] hover:ring-[var(--tsr-border-primary)]'}`}
               >
                 {/* v301 (Aswin: "fill the character image in the card but hide the gemini icon"): the picture fills
                     the card, cut short of the corner mark; the name sits on its foot. */}
                 <img src={`/avatars/card/${a.id}.jpg`} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
+                {/* v332 (Aswin: "number the characters ... ask the candidate to say a number or click"): each card's
+                    number, top left, to say instead of the name. */}
+                <span data-avatar-number aria-hidden className="t-l2 absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[var(--tsr-bg-surface)] px-1.5 text-[var(--tsr-text-primary)] shadow-sm">{i + 1}</span>
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-6 text-left">
                   <span className="t-l2 text-white">{a.name}</span>
                 </span>
