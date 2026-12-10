@@ -149,6 +149,10 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Storybook link republished at v336
+
+The Storybook at https://ivy-candidate-stage-storybook.vercel.app is at v336 since 10 December 2026 (it was v272): 240 stories. Its voice and Tavus avatar still go through https://ivy-candidate-latest.vercel.app, which is also at v336.
+
 ## Try a look, then Confirm (v336)
 
 Prompt: "add confirm button in ivy selection side pane. when I click on each ivy avatar including audio. The ivy avatar in the flow should switch without disrupting the conversation"
