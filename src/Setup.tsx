@@ -887,7 +887,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
       )}
       {/* Whose turn it is, in one place (v333, Mani on 8 Dec: "Ivy speaking could be in the bottom left ... it can be
           a little distracting if you keep changing it"): the call's bottom left, whatever is on screen. */}
-      {orb && call && <TurnStatus turn={callTurn} className="absolute bottom-5 left-6 z-20" />}
+      {orb && call && <TurnStatus pill turn={callTurn} className="absolute bottom-5 left-6 z-20" />}
       {diag && <Diagnostics onClose={() => setDiag(false)} />}
       {/* The picture kept in the corner: where it is at the foot of the chat's column beside the workspace (bottom
           right, in a column 328 wide, 300 on a window under 1000), so it does not move when the workspace comes. */}

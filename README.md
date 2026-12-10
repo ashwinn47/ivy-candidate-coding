@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Whose turn, as a pill; voice only is the orb (v335)
+
+Prompts: "Make this more visual" (the "Listening to you" line, bottom left of the call); "in voice add the orb"
+
+- **Whose turn, bottom left of the call**, is now a pill with an icon: orange with a speaker while Ivy speaks (the colour of her aura), blue with a microphone while she waits for the candidate, the microphone filled once they are heard. Words as before. Only on the call (`TurnStatus pill`); the chat's status line is unchanged.
+- **Voice only is the orb**, as in the orb versions: on the "Just my voice" card, and as Ivy on the call once it is picked, moving with her voice, blue while she listens. The speaker icon is gone.
+- Not checked: dark mode, and the orb moving with a real voice (no audio in the pane).
+
 ## Ending the session: exit, debrief, Ivy says goodbye (v334)
 
 Prompt: "Build Ending the session" (Mani, 8 Dec: off-path and exit; Ivy offboards; a debrief, not a form)

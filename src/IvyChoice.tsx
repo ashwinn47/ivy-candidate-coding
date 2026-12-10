@@ -1,5 +1,5 @@
 import { IVYS, type IvyId, type IvyOption } from './ivys'
-import { Fa } from './tessera'
+import { OrbBall } from './alt/IvyOrb'
 
 // The looks Ivy can take (v330), offered on the call after she has introduced herself, and again on a double click on
 // her. Two groups: people (her own face first, then a woman and a man) and her voice alone. No
@@ -34,7 +34,8 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
                     {v.kind === 'video' && <img src={v.pic} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]" />}
                     {v.kind === 'voice' && (
                       <>
-                        <Fa name="o-speaker-wave" size={16} className="text-[var(--tsr-text-body)]" />
+                        {/* v335: the orb, as she looks in voice only. */}
+                        <OrbBall turn="ivy" speaking={false} size={30} />
                         <span className="t-l2 text-[var(--tsr-text-primary)]">Just my voice</span>
                       </>
                     )}

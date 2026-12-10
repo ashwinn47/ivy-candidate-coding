@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { onTavus, tavusStream } from '../tavus'
 import { PICK_IVY, askChange, ivyNow, onIvyLook } from '../ivys'
-import { Fa } from '../tessera'
-import { useMicLevel, useVoiceLevel, type OrbTurn } from './IvyOrb'
+import { OrbBall, useMicLevel, useVoiceLevel, type OrbTurn } from './IvyOrb'
 
 // Ivy as a live Tavus video (v255), in the orb's box at the orb's sizes, so she shows wherever the orb did. Her voice
 // plays elsewhere (one audio element for the call), so the picture here is silent. Her head is centred in the disc
@@ -59,6 +58,13 @@ export function IvyVideo(p: Props) {
   eased.current += (raw - eased.current) * (raw > eased.current ? 0.35 : 0.08)
   const level = still ? 0 : eased.current
   const spin = (t * (18 + level * 50)) % 360
+  // v335 (Aswin: "in voice add the orb"): voice only is the orb, as in the orb versions, moving with her voice.
+  if (look.kind === 'voice')
+    return (
+      <span data-ivy-video={p.turn} data-ivy-look="voice" {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change Ivy', onDoubleClick: () => askChange('ivy') } : {})} className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`} style={{ width: box, height: box }}>
+        <OrbBall turn={p.turn} speaking={p.speaking} size={p.size} level={p.level} nod={p.nod} pulse={p.pulse} />
+      </span>
+    )
   return (
     <span
       data-ivy-video={live ? p.turn : 'waiting'}
@@ -72,11 +78,6 @@ export function IvyVideo(p: Props) {
       <span className="relative overflow-hidden rounded-full bg-[var(--tsr-bg-muted)]" style={{ width: face, height: face }}>
         {/* The fade-in is on a wrapper: on the video itself its animation took the place of the zoom (v258). No
             picture-in-picture or cast button over her face (v261: "remove the picture in picture button"). */}
-        {look.kind === 'voice' && (
-          <span role="img" aria-label="Ivy, voice only" className="absolute inset-0 flex items-center justify-center text-[var(--tsr-text-subtle)]">
-            <Fa name="o-speaker-wave" size={Math.max(12, Math.round(face * 0.28))} />
-          </span>
-        )}
         {live && look.kind === 'video' && (
           <span className="intro-in block h-full w-full">
             <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback aria-label={p.turn === 'ivy' ? 'Ivy is speaking' : p.turn === 'you' ? 'Ivy is listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
