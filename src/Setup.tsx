@@ -14,7 +14,6 @@ import { CHAT_MAX } from './Chat'
 import { IvyOrb, ORB_SMALL, useOrbSize } from './alt/IvyOrb'
 import { TwoLines } from './alt/TwoLines'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
-import { YouDisc } from './alt/YouDisc'
 import { dictationSupported, useDictation } from './dictation'
 import { nameIn, named, sameName, setHeardName } from './names'
 import { natural } from './natural'
@@ -111,9 +110,6 @@ export type SetupCall = {
   // A card of the intro under Ivy's line (v254): the company, the candidate's picture, the questions, the track.
   // With one up, the orb sits small beside her line, as in a set-up step with something to show.
   show?: ReactNode
-  // The candidate's chosen avatar (v333): beside Ivy, one each, the aura on whoever talks. In place of the card with a
-  // second, small Ivy and their avatar under her line.
-  me?: ReactNode
   // The call's heading, when it is not the opening's (v309: the questions after Submit).
   title?: string
   // A push pane on the right of the call (v267: the avatars to choose from). It pushes the call over, it does not
@@ -782,24 +778,16 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
         )}
         {orb ? (
           <>
-            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.title ?? (call?.show || call?.pane || call?.me ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview')}</h1>
+            <h1 className="t-h1 text-[var(--tsr-text-primary)]">{call?.title ?? (call?.show || call?.pane ? 'Getting to know you' : at.step === 'ready' ? 'All set! Let’s begin' : 'Let’s get you ready for your interview')}</h1>
             {/* Side by side, the orb sits at the top of the row: a line of three rows grows downward, the orb stays. */}
             <div data-setup-head={busy ? 'row' : 'column'} className={busy ? 'mt-[clamp(0.5rem,3vh,1.5rem)] flex w-full max-w-[760px] items-center gap-6 text-left' : 'flex flex-col items-center'}>
               <div data-setup-orb className={`flex shrink-0 items-center justify-center ${busy ? '' : 'py-[clamp(0.25rem,2vh,1rem)]'}`}>
                 <span ref={orbEl} className="flex">
                 {/* On the call (coding's opening, v230) the orb is Ivy's: orange while she speaks, blue while she
                     listens, moving with the microphone (it opens its own level, the microphone being allowed). */}
-                {call?.me ? (
-                  // Ivy and the candidate, the two ends of the call (v333). Her aura while she speaks, theirs while
-                  // she listens; the arrows between say it goes both ways.
-                  <span data-call-pair className="flex items-center gap-[clamp(1rem,3vw,2.5rem)]">
-                    <IvyOrb turn="ivy" speaking={call.ivy === 'speaking'} quiet={call.ivy !== 'speaking'} size={busy ? ORB_SMALL : orbBig} />
-                    <Fa name="o-arrows-right-left" size={16} className="text-[var(--tsr-text-subtle)]" />
-                    <YouDisc size={busy ? ORB_SMALL : orbBig} live={call.ivy === 'listening' && call.state === 'listening'}>
-                      {call.me}
-                    </YouDisc>
-                  </span>
-                ) : call ? (
+                {/* Ivy alone, whatever the candidate chose for themselves (v339, Aswin: "no need to show candidate avatar
+                    during only conversation"; v333 to v338 had the two side by side). */}
+                {call ? (
                   <IvyOrb turn={call.ivy === 'speaking' ? 'ivy' : call.ivy === 'listening' ? 'you' : 'ivy'} speaking={call.ivy === 'speaking'} size={busy ? ORB_SMALL : orbBig} />
                 ) : (
                   <IvyOrb turn={at.step === 'ready' && !speaking ? 'done' : speaking ? 'ivy' : 'you'} speaking={speaking} level={listening ? lit / BARS : 0} size={busy ? ORB_SMALL : orbBig} />

@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Ivy alone in the conversation (v339)
+
+Prompt: "No need to show candidate avatar during only conversation"
+
+- On the screens that are only talk (the opening call, and "About your work" and "How it went" after Submit) Ivy is on her own again. The candidate's avatar beside her and the arrows between them, from v333, are gone, with `src/alt/YouDisc.tsx`.
+- Their avatar is still chosen on the opening call, and shows where they work: on the trail in Progress, in the chat history and, in the other versions, on the end page. A double click on it there changes it.
+- Trying a camera drawing on the opening call rings it in the pane; it no longer shows beside Ivy.
+
 ## The pickers are side panes, and voice is a square (v338)
 
 Prompt: "no need to categorize people and voice. Show voice as an orb in a square same as avatars / on double clicking the avatar open the avatars in the side panel. no need for modal"
