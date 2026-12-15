@@ -1,3 +1,4 @@
+import { PaneClose } from './IvyChoice'
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { LIVE } from './mode'
@@ -192,26 +193,26 @@ const TITLE: Record<Exclude<CamStep, 'closed'>, string> = { ready: 'Take your ph
 export const PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not used to assess you.'
 
 // The camera's view of the avatar pane: it takes the characters' place until it is confirmed or left. `at`: the
-// number on the picture in the count. `bare`: in the dialog, which has the title already.
+// number on the picture in the count. `onClose` (v338): the pane was opened by a double click, so it can be closed.
 export type CameraActs = { back: () => void; shoot: () => void; retake: () => void; use: () => void; pick: (pic: string) => void; confirm: () => void }
-export function CameraView({ cam, at, chosen, acts, bare }: { cam: CamAvatars; at: number; chosen: string | null; acts: CameraActs; bare?: boolean }) {
+export function CameraView({ cam, at, chosen, acts, onClose }: { cam: CamAvatars; at: number; chosen: string | null; acts: CameraActs; onClose?: () => void }) {
   const { step, state, pics, sample } = cam
   if (step === 'closed') return null
-  const px = bare ? '' : 'px-5'
   const failed = step === 'styles' && state === 'failed'
   return (
     <div data-camera-step={failed ? 'failed' : step} className="flex min-h-0 flex-1 flex-col">
-      <div className={`flex shrink-0 items-center gap-2 pb-3 ${bare ? '' : 'px-5 pt-5'}`}>
+      <div className="flex shrink-0 items-center gap-2 px-5 pb-3 pt-5">
         <button type="button" data-act="camera-back" aria-label="Back to the characters" title="Back to the characters" onClick={acts.back} className="t-focus -ml-2 flex h-8 w-8 items-center justify-center rounded-lg text-[var(--tsr-text-body)] transition-colors duration-150 hover:bg-[var(--tsr-bg-muted)]">
           <Fa name="o-chevron-left" size={12} />
         </button>
         <h2 className="t-h5 flex-1 text-[var(--tsr-text-primary)]">{failed ? 'That did not work' : TITLE[step]}</h2>
         {sample && step === 'styles' && <TsrChip color="gray">Sample pictures</TsrChip>}
+        {onClose && <PaneClose onClose={onClose} />}
       </div>
-      <div className={`flex min-h-0 flex-1 flex-col gap-3 overflow-auto pb-5 pt-0.5 ${px}`}>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-5 pb-5 pt-1">
         {step !== 'styles' && (
           <>
-            <div className={`relative mx-auto aspect-square shrink-0 overflow-hidden rounded-xl bg-[var(--tsr-bg-elevated)] ${bare ? 'w-[min(100%,38vh)]' : 'w-full'}`}>
+            <div className="relative mx-auto aspect-square shrink-0 overflow-hidden rounded-xl bg-[var(--tsr-bg-elevated)] w-full">
               {step === 'review' && cam.photo ? <img data-camera-photo src={cam.photo} alt="Your photo" draggable={false} className="intro-in h-full w-full object-cover" /> : <Live stream={cam.stream} />}
               {/* Where the face goes: a plain oval, gone once the photo is taken. */}
               {step !== 'review' && <span aria-hidden className="absolute left-1/2 top-[11%] h-[70%] w-[52%] -translate-x-1/2 rounded-[50%] border-2 border-dashed border-white/80" />}
@@ -259,7 +260,7 @@ export function CameraView({ cam, at, chosen, acts, bare }: { cam: CamAvatars; a
           </ul>
         )}
       </div>
-      <div className={`flex shrink-0 justify-end gap-2 border-t border-[var(--tsr-border-subtle)] ${bare ? 'pt-4' : 'px-5 py-4'}`}>
+      <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--tsr-border-subtle)] px-5 py-4">
         {step === 'ready' || step === 'count' ? (
           <TsrButton key="shoot" type="primary" icon="o-viewfinder-circle" data-act="camera-shoot" disabled={step === 'count'} onClick={acts.shoot}>
             Take photo

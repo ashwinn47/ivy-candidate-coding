@@ -6,6 +6,7 @@ import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { AvatarArt, type AvatarId, type AvatarOption } from './YouAvatars'
 import { askChange } from './ivys'
+import { PaneClose } from './IvyChoice'
 
 // The opening call, built up on screen as Ivy talks (v254, Mani on 1 Dec: "put some visualization in front of
 // them ... this is who we are ... take the candidate's photo, make it stylised ... icebreaker ... I have your CV
@@ -81,19 +82,20 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
 // right and pushes the call over (it does not cover it), a card per avatar, two to a row. A card is pressed, or its
 // name (or place) said. The chosen one is marked.
 // v322 (UX-1356 item 5): `camera`, the block that makes an avatar from the candidate's camera, over the characters;
-// `bare`, no heading (the dialog that changes it later has its own title). `view` (v337): the camera's steps, in place
-// of all of it while they are open.
-export function AvatarPane({ options, chosen, onPick, camera, view, bare }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; view?: ReactNode; bare?: boolean }) {
+// `view` (v337): the camera's steps, in place of all of it while they are open. `onClose` (v338): opened by a double
+// click to change it, so it can be closed.
+export function AvatarPane({ options, chosen, onPick, camera, view, onClose }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; view?: ReactNode; onClose?: () => void }) {
   if (view) return <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">{view}</div>
   return (
     <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
-      {!bare && (
-        <div className="shrink-0 px-5 pb-3 pt-5">
-          <h2 className="t-h5 text-[var(--tsr-text-primary)]">Choose your avatar</h2>
-          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its number, or click one.</p>
+      <div className="flex shrink-0 items-start gap-2 px-5 pb-3 pt-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{onClose ? 'Change your avatar' : 'Choose your avatar'}</h2>
+          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{onClose ? 'Click one.' : 'Say its number, or click one.'}</p>
         </div>
-      )}
-      <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-0.5 ${bare ? '' : 'px-5'}`}>
+        {onClose && <PaneClose onClose={onClose} />}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-5 pb-5 pt-1">
       {camera}
       {camera && <h3 className="t-l2 -mb-1 text-[var(--tsr-text-body)]">Characters</h3>}
       <ul className="grid grid-cols-2 content-start gap-3">

@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## The pickers are side panes, and voice is a square (v338)
+
+Prompt: "no need to categorize people and voice. Show voice as an orb in a square same as avatars / on double clicking the avatar open the avatars in the side panel. no need for modal"
+
+- **Ivy's looks** are one set of four squares, two to a row: her own face, a woman, a man, and the orb for voice only. The People and Voice only headings and the "Just my voice" label are gone; the squares keep their names for screen readers and on hover (`src/IvyChoice.tsx`).
+- **A double click** on Ivy or on the candidate's avatar opens a pane on the right that pushes the page over (`changePane` in `src/Session.tsx`), on the set-up, the calls, the workspace and the end screen. Both dialogs are gone.
+- Trying and Confirm work as before. The cross or Escape closes the pane and puts back what they had; a double click on the other one turns the pane over.
+- **In the workspace** the files column folds while the pane is open on a window under 1600 wide, and comes back when it closes. Ivy, the trail, the time and Submit stay in view.
+
 ## Draw me from my camera, step by step (v337)
 
 Prompt: "go ahead and build it with sample pictures" (Mani, 8 Dec: the candidate's avatar from their camera)

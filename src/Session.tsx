@@ -25,8 +25,8 @@ import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMute
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
-import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, type IvyId, type IvyKind } from './ivys'
-import { IvyCards, IvyPane } from './IvyChoice'
+import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, type Change, type IvyId, type IvyKind } from './ivys'
+import { IvyPane } from './IvyChoice'
 import { CameraCard, CameraView, camUsable, drawnFrom, useCameraAvatars, type CameraActs } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
@@ -353,8 +353,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const startedAt = useRef(t0 ?? Date.now() - gone)
   // Below 1100px the files pane goes; the tree is reachable through the tabs.
   const [narrow, setNarrow] = useState(window.innerWidth < 1100)
+  // Room for a fourth column beside the files, the work and the chat (v338, the avatar pane).
+  const [roomy, setRoomy] = useState(window.innerWidth >= 1600)
   useEffect(() => {
-    const on = () => setNarrow(window.innerWidth < 1100)
+    const on = () => (setNarrow(window.innerWidth < 1100), setRoomy(window.innerWidth >= 1600))
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
@@ -536,6 +538,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const [filesHost, setFilesHost] = useState<HTMLElement | null>(null)
   // v279 (Aswin: "make the left side pane collapsible"): the column folds to a strip of icons and opens again.
   const [sideOpen, setSideOpen] = useState(true)
+  const changeEl = useRef<HTMLElement>(null)
   // v279 (Aswin: "add theme toggle right of settings button"): light or dark, for the whole page.
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
   const setTheme = (d: boolean) => (document.documentElement.classList.toggle('dark', d), setDark(d), track('Theme Changed', { dark: d }))
@@ -1188,15 +1191,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     while (lineOn.current > 0) await wait(200)
     return switchTavusFace(v.face)
   }
-  // A double click on her: the same looks in a dialog. A press tries one on her; Confirm keeps it and she says so;
-  // closing the dialog puts back the look she had.
-  // v337: the candidate's own, the same way: a drawing is tried on in the dialog and Confirm keeps it; closing the
-  // dialog puts back the avatar they had.
+  // A double click on her: the same looks in a pane on the right (a dialog until v338; Aswin: "open the avatars in the
+  // side panel. no need for modal"). A press tries one on her; Confirm keeps it and she says so; closing the pane puts
+  // back the look she had.
+  // v337: the candidate's own, the same way: a drawing is tried on and Confirm keeps it; closing the pane puts back
+  // the avatar they had.
   const youBefore = useRef<{ chosen: AvatarId | null; picture: string | null }>({ chosen: null, picture: null })
   const stopCount = () => window.clearTimeout(countTimer.current)
-  const closeYou = () => (stopCount(), cam.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture), askChange(null))
-  const dialogActs: CameraActs = {
-    back: () => (stopCount(), cam.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture)),
+  const putYouBack = () => (stopCount(), camRef.current.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture))
+  const paneActs: CameraActs = {
+    back: putYouBack,
     shoot: () => {
       cam.count()
       void countDown().then(() => camRef.current.shoot())
@@ -1206,11 +1210,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     pick: tryDrawing,
     confirm: () => (track('Avatar Changed', { avatar: 'photo' }), cam.close(), askChange(null)),
   }
-  useEffect(() => {
-    if (change === 'you') youBefore.current = { chosen, picture }
-    // Only as the dialog opens: what is tried in it must not count as what they had.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [change])
   const ivyBefore = useRef<IvyId>('ivy')
   const tryIvy = (id: IvyId) => (setIvyLook(id), track('Ivy Tried', { ivy: id }))
   const changeIvy = async (id: IvyId) => {
@@ -1218,9 +1217,30 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     if (id === ivyBefore.current) return
     if (await applyIvy(id)) cheer(`${IVY_CHANGED[ivyOf(id).kind]} Let us carry on.`)
   }
+  const closeChange = () => (change === 'you' ? putYouBack() : setIvyLook(ivyBefore.current), askChange(null))
+  // As the pane opens, what they had is kept (what is tried in it must not count). A double click on the other one
+  // while it is open turns the pane over, and what was only tried goes back. While Ivy herself is offering the same
+  // choice on the call, that pane is already there.
+  const filesShown = sideOpen && (roomy || !change)
+  const changeWas = useRef<Change>(null)
   useEffect(() => {
+    const was = changeWas.current
+    changeWas.current = change
+    if (was === change) return
+    if ((change === 'ivy' && (ivyOffer || !PICK_IVY)) || (change === 'you' && choices)) return askChange(null)
+    if (was && change) (was === 'you' ? putYouBack() : setIvyLook(ivyBefore.current))
+    if (change === 'you') youBefore.current = { chosen, picture }
     if (change === 'ivy') ivyBefore.current = ivyLook().id
+    if (change) changeEl.current?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [change])
+  // Escape closes it, as it did the dialog; not while a dialog is over it.
+  useEffect(() => {
+    if (!change) return
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role="dialog"]') && closeChange()
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
   // 2: milestones are celebrated in Ivy's voice (v299, Aswin: "don't need this. let ivy celebrate verbally"): her
   // check-in for a task and her first line after Submit open with it. There is no toast and no chime.
   // 1: Ivy reacts to the work itself: when a test goes green that was red, she names it. Not when a whole task
@@ -1307,6 +1327,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // "keep"); anything else keeps her as she is. Asked once.
       if (PICK_IVY && start <= 2 && !skip.current && on) {
         ivyPressed.current = null
+        // Her looks were open from a double click: that pane gives way to this one, with nothing kept from it.
+        if (changeAsked() === 'ivy') (setIvyLook(ivyBefore.current), askChange(null))
         const before = ivyLook().id
         setIvyOffer(true)
         await say(LOOK_OFFER)
@@ -2398,13 +2420,44 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <p data-end-status className="t-p2 h-5 text-[var(--tsr-text-body)]">{endOver ? '' : ivy === 'listening' ? 'Listening to you' : ivy === 'speaking' ? 'Ivy is speaking' : ''}</p>
     </div>
   )
+  // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
+  const onCall = joined && (phase === 'hello' || (FULL_WRAP && phase === 'wrap'))
+  // The pane a double click opens (v338), the last column of the page, pushing the rest over. On the call it is the
+  // pane the call has; beside the workspace a card, as the columns there are, and where the window has no room for a
+  // fourth column the files give way until it closes: Ivy, the candidate on the trail, the time and Submit stay.
+  const card = joined && side && phase !== 'hello' && phase !== 'done' && !onCall
+  const changePane = change && (
+    <aside
+      ref={changeEl}
+      tabIndex={-1}
+      data-push-pane
+      data-change-pane={change}
+      className={`intro-in relative z-10 flex shrink-0 flex-col bg-[var(--tsr-bg-surface)] outline-none ${card ? 'my-2 mr-2 w-[320px] overflow-hidden rounded-[10px] border' : 'w-[400px] border-l max-[900px]:w-[320px]'} border-[var(--tsr-border-subtle)]`}
+    >
+      {change === 'ivy' ? (
+        <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => void changeIvy(look.id)} onClose={closeChange} />
+      ) : (
+        <AvatarPane
+          options={AVATARS}
+          chosen={chosen}
+          onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
+          camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={cam.open} /> : undefined}
+          view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={paneActs} onClose={closeChange} /> : undefined}
+          onClose={closeChange}
+        />
+      )}
+    </aside>
+  )
   // After every hook: the end screen replaces the workspace.
   if (phase === 'done')
     return (
       <div className="flex h-full flex-col">
         {/* The assessment's top bar stays to the end; the time is over, so it has the logo alone. */}
         <SessionBar className="bg-[var(--tsr-bg-surface)]" />
-        <div className="min-h-0 flex-1 overflow-auto">{fed ? (VERBAL_END ? endCall : <Done run={run} used={elapsed} avatar={myAvatar} avatarName={myAvatarName} />) : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
+        <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-auto">{fed ? (VERBAL_END ? endCall : <Done run={run} used={elapsed} avatar={myAvatar} avatarName={myAvatarName} />) : <Feedback onDone={(given) => (given ? track('Feedback Sent', { rating: given.rating + 1, issues: given.issues, comment: given.text.trim().slice(0, 1000) || null }) : track('Feedback Skipped'), track('Session Completed', { submitted }), setFed(true))} />}</div>
+        {changePane}
+        </div>
         {barEl}
       </div>
     )
@@ -2452,8 +2505,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // In the top bar, beside the small picture, only Settings: the camera button is on the tile in the corner, not
   // in the bar (Aswin: "no need to show camera icon in collapsed view").
   const barControls = <TsrIconButton icon="o-cog-6-tooth" title="Settings" onClick={() => (track('Settings Opened'), setSettings(true))} />
-  // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
-  const onCall = joined && (phase === 'hello' || (FULL_WRAP && phase === 'wrap'))
   // What the top bar says, beside the candidate's picture, about that picture and the sound: a camera that is off (and, once Ivy has asked
   // for it, that the session waits on it), a microphone that is muted while she waits for an answer.
   const callNotice: CallNotice | null = camHold ? { tone: 'error', icon: 'o-video-camera-slash', text: 'Turn your camera on to continue' } : !camOn ? { tone: 'warning', icon: 'o-video-camera-slash', text: 'Your camera is off' } : ivy === 'listening' && !micOn && !demo ? { tone: 'warning', icon: 'o-microphone-slash', text: 'You are muted' } : null
@@ -2563,18 +2614,19 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The workspace's own buttons (panel, files, help) only while the workspace is up: not on the opening call, nor on
   // the call after Submit (v310, Aswin: "remove files from the side strip after the coding test").
   const atWork = phase !== 'hello' && !onCall
+  const openFiles = () => (setSideOpen(true), change && !roomy && closeChange())
   const sideStrip = (
     <aside data-side-column="collapsed" className="flex w-11 shrink-0 flex-col items-center gap-2 py-2">
       {atWork && (
         <span data-act="side-toggle" className="flex">
-          <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), setSideOpen(true))} />
+          <TsrIconButton icon="o-sidebar" title="Open the panel" onClick={() => (track('Side Panel Opened'), openFiles())} />
         </span>
       )}
       <CompanyMark size={24} />
       {atWork && (
         <>
           <span className="h-px w-5 bg-[var(--tsr-border-primary)]" />
-          <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={() => setSideOpen(true)} />
+          <TsrIconButton icon="o-document-duplicate" title="Files and progress" onClick={openFiles} />
         </>
       )}
       <span className="flex-1" />
@@ -2654,7 +2706,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     <div className={`flex min-h-0 flex-1 text-[var(--tsr-text-primary)] ${side ? 'shell-bg' : 'bg-[var(--tsr-bg-surface)]'}`}>
       {/* The side nav is there from the first hello (v294, Aswin: "maintain this side nav in the conversation flow as
           well"): folded on the call, open or folded in the workspace. */}
-      {side && (phase === 'hello' || onCall ? sideStrip : sideOpen ? sideColumn : sideStrip)}
+      {side && (phase === 'hello' || onCall ? sideStrip : filesShown ? sideColumn : sideStrip)}
 
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* The session's top bar, over the workspace: the recording timer, the name of the assessment, Leave.
@@ -2692,7 +2744,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             running={!!running}
             locked={locked}
             canRun={canRun}
-            showFiles={side ? sideOpen : !narrow}
+            showFiles={side ? filesShown : !narrow && (roomy || !change)}
             filesHost={side ? filesHost : undefined}
             installed={installed}
             devRunning={devRunning}
@@ -2872,7 +2924,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     stream: selfStream,
                     title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : undefined,
                     me: (phase === 'hello' || phase === 'wrap') && chosen && !choices ? myAvatar : choices && cam.step === 'styles' && picture ? <AvatarArt id="photo" photo={picture} /> : undefined,
-                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} /> : undefined} /> : undefined,
+                    pane: change ? undefined : phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
@@ -2891,6 +2943,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
           />
         )}
       </div>
+      {changePane}
 
       <Spotlight sel={spot ? `[data-spot="${spot}"]` : pointSel} />
       <IvyPointer at={ivyAt} click={ivyClick} />
@@ -2931,29 +2984,6 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         </div>
       )}
 
-      {/* Double-click to change (v322, UX-1356 item 4). The candidate's avatar: the same cards as on the call. */}
-      {change === 'you' && (
-        <TsrModal title="Change your avatar" onClose={closeYou} width={440}>
-          <div data-change-avatar className="flex max-h-[min(64vh,640px)] flex-col">
-            <AvatarPane
-              bare
-              options={AVATARS}
-              chosen={chosen}
-              onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
-camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={cam.open} /> : undefined}
-              view={cam.step !== 'closed' ? <CameraView bare cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={dialogActs} /> : undefined}
-            />
-          </div>
-        </TsrModal>
-      )}
-      {/* Ivy (Coding 4): another face. Her call restarts with it, so she is away for a few seconds, then says so. */}
-      {change === 'ivy' && PICK_IVY && (
-        <TsrModal title="How Ivy looks" onClose={() => (setIvyLook(ivyBefore.current), askChange(null))} width={480} footer={<TsrButton type="primary" data-act="ivy-confirm" onClick={() => void changeIvy(look.id)}>Confirm</TsrButton>}>
-          <div className="pb-1">
-            <IvyCards chosen={look.id} onPick={tryIvy} />
-          </div>
-        </TsrModal>
-      )}
       {settings && (
         <TsrModal title="Settings" onClose={() => setSettings(false)} width={340}>
           <div className="flex flex-col gap-6 pb-1">
