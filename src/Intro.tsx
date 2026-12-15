@@ -81,8 +81,10 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
 // right and pushes the call over (it does not cover it), a card per avatar, two to a row. A card is pressed, or its
 // name (or place) said. The chosen one is marked.
 // v322 (UX-1356 item 5): `camera`, the block that makes an avatar from the candidate's camera, over the characters;
-// `bare`, no heading (the dialog that changes it later has its own title).
-export function AvatarPane({ options, chosen, onPick, camera, bare }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; bare?: boolean }) {
+// `bare`, no heading (the dialog that changes it later has its own title). `view` (v337): the camera's steps, in place
+// of all of it while they are open.
+export function AvatarPane({ options, chosen, onPick, camera, view, bare }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; view?: ReactNode; bare?: boolean }) {
+  if (view) return <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">{view}</div>
   return (
     <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
       {!bare && (
@@ -91,7 +93,7 @@ export function AvatarPane({ options, chosen, onPick, camera, bare }: { options:
           <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">Say its number, or click one.</p>
         </div>
       )}
-      <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 ${bare ? '' : 'px-5'}`}>
+      <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-0.5 ${bare ? '' : 'px-5'}`}>
       {camera}
       {camera && <h3 className="t-l2 -mb-1 text-[var(--tsr-text-body)]">Characters</h3>}
       <ul className="grid grid-cols-2 content-start gap-3">

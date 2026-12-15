@@ -27,7 +27,7 @@ import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
 import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, type IvyId, type IvyKind } from './ivys'
 import { IvyCards, IvyPane } from './IvyChoice'
-import { CameraAvatars, camUsable, styleFrom, useCameraAvatars } from './CameraAvatars'
+import { CameraCard, CameraView, camUsable, drawnFrom, useCameraAvatars, type CameraActs } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
 import { AvatarPane, ICEBREAKERS, trackFrom } from './Intro'
@@ -74,11 +74,24 @@ const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this
 const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right.'
 // v326: with the camera drawing on, she offers it too, and says what happens once they ask for it.
 const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a number, click one on the right, or say camera and I will draw you from your camera.'
-const CAM_DRAWING = 'Drawing you now, in six styles. It takes about half a minute. Say the style you like, or pick one.'
-const DRAW = '__draw__'
+// v337: the camera's steps, one line each (CameraAvatars.tsx). Saying it and pressing it do the same.
+const CAM_READY = 'Let us take your photo. Look into the camera, and say ready when you are, or press Take photo.'
+const CAM_AGAIN = 'Let us take another. Say ready when you are.'
+const CAM_COUNT = 'Three. Two. One.'
+const CAM_REVIEW = 'Here is your photo. Shall I use this one, or take another?'
+const CAM_DRAWING = 'Drawing you now, in six styles. It can take about half a minute. They are numbered: say a number, or click one to try it.'
+const CAM_FAILED = 'I could not draw you this time. Shall I try again, or will you pick a character?'
+const CAM_MISSED = 'That one did not come out. Pick another.'
+const CAM_PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not used to assess you.'
+const CAM_WHAT = { ready: 'Say ready, or press Take photo. Or say characters to go back.', review: 'Shall I use this photo, or take another?', styles: 'Say a number, or click one and confirm.', failed: 'Say try again, or characters to go back.' }
+const PICK_BACK = 'Back to the characters. Say a number, or click one.'
+// What a press on one of the camera's buttons answers with, if she is listening: the step it is at now says the rest.
+const CAM_STEP = '__camera__'
 const CAMERA_WORDS = /\b(camera|photo|picture|draw|myself)\b/i
-// v322: what a press on one of the camera's pictures answers with, and the choice it makes.
-const PHOTO = '__photo__'
+const CAM_BACK = /\b(back|characters?|never ?mind|cancel|skip|instead)\b/i
+const CAM_RETAKE = /\b(another|again|retake|redo|new photo|no|nope)\b/i
+const CAM_YES = /\b(ready|yes|yeah|yep|ok|okay|sure|go|now|use|keep|this|good|fine|perfect|great)\b/i
+const CAM_CONFIRM = /\b(confirm|keep|yes|this one|that one|perfect)\b/i
 const PHOTO_PICK: AvatarOption = { id: 'photo', name: 'You', words: /$^/ }
 const TRACK_FULL = '[cheerfully] Thanks, that helps a lot! From what you have told me, you get the full set: tasks 1 to 3, and task 4 as a stretch if you have time.'
 const TRACK_FOCUS = '[warmly] Thanks, that helps! Let us keep it focused: tasks 1 to 3. Task 4 is there only if you have time left.'
@@ -208,6 +221,11 @@ const LINES = [
   PICK_ASK,
   PICK_AGAIN,
   PICK_ASK_CAM,
+  PICK_BACK,
+  CAM_READY,
+  CAM_AGAIN,
+  CAM_COUNT,
+  CAM_REVIEW,
   CAM_DRAWING,
   ...PICKED_LINES,
   TRACK_FULL,
@@ -539,6 +557,41 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const cam = useCameraAvatars(selfView)
   const camRef = useRef(cam)
   camRef.current = cam
+  // v337: a drawing tried on but not confirmed yet, and whether it has been confirmed on the call.
+  const tried = useRef<string | null>(null)
+  const camConfirmed = useRef(false)
+  // The number on the picture in the count: three, two, one, nearly a second each, so there is time to look up. On the
+  // call she says them as it goes; the photo is taken when both are done.
+  const [countAt, setCountAt] = useState(3)
+  const countTimer = useRef(0)
+  const countDown = () =>
+    new Promise<void>((done) => {
+      const tick = (n: number) => {
+        setCountAt(n)
+        countTimer.current = window.setTimeout(() => (n > 1 ? tick(n - 1) : done()), 900)
+      }
+      tick(3)
+    })
+  const tryDrawing = (pic: string) => ((tried.current = pic), setPicture(pic), setChosen('photo'))
+  // On the call: the press is done at once; if she is still talking about the step before, she stops and goes with it.
+  const camPress = (label: string, act: () => void) => {
+    act()
+    track('Avatar Camera', { step: label })
+    if (listenResolve.current) listenResolve.current(CAM_STEP, label)
+    else (stopSpeaking(), add('you', label))
+  }
+  const callActs: CameraActs = {
+    back: () => camPress('Back to the characters', cam.close),
+    shoot: () => camPress('Take photo', cam.count),
+    retake: () => camPress('Retake', cam.retake),
+    use: () => camPress(cam.state === 'failed' ? 'Try again' : 'Use this photo', cam.use),
+    pick: tryDrawing,
+    confirm: () => camPress('This one', () => (camConfirmed.current = true)),
+  }
+  // None of the drawings came while she waits for a choice: she says so.
+  useEffect(() => {
+    if (cam.state === 'failed' && cam.step === 'styles') listenResolve.current?.(CAM_STEP, '')
+  }, [cam.state, cam.step])
   // Double-click to change (v322, UX-1356 item 4): which picker a double click asked for, if any.
   const change = useSyncExternalStore(onChangeAsked, changeAsked)
   // v330: how Ivy looks now, and whether her looks are on offer in the pane.
@@ -1137,6 +1190,27 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // A double click on her: the same looks in a dialog. A press tries one on her; Confirm keeps it and she says so;
   // closing the dialog puts back the look she had.
+  // v337: the candidate's own, the same way: a drawing is tried on in the dialog and Confirm keeps it; closing the
+  // dialog puts back the avatar they had.
+  const youBefore = useRef<{ chosen: AvatarId | null; picture: string | null }>({ chosen: null, picture: null })
+  const stopCount = () => window.clearTimeout(countTimer.current)
+  const closeYou = () => (stopCount(), cam.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture), askChange(null))
+  const dialogActs: CameraActs = {
+    back: () => (stopCount(), cam.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture)),
+    shoot: () => {
+      cam.count()
+      void countDown().then(() => camRef.current.shoot())
+    },
+    retake: cam.retake,
+    use: cam.use,
+    pick: tryDrawing,
+    confirm: () => (track('Avatar Changed', { avatar: 'photo' }), cam.close(), askChange(null)),
+  }
+  useEffect(() => {
+    if (change === 'you') youBefore.current = { chosen, picture }
+    // Only as the dialog opens: what is tried in it must not count as what they had.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [change])
   const ivyBefore = useRef<IvyId>('ivy')
   const tryIvy = (id: IvyId) => (setIvyLook(id), track('Ivy Tried', { ivy: id }))
   const changeIvy = async (id: IvyId) => {
@@ -1257,37 +1331,99 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         avatarPressed.current = null
         await say(camUsable(camRef.current.state) ? PICK_ASK_CAM : PICK_ASK)
         let pick: AvatarOption | null = null
-        let drew = false
+        tried.current = null
+        // v337: the camera's steps, until a drawing is confirmed (true) or they go back to the characters (false).
+        // She says a line as each step comes up, whether it was said or pressed, then takes the answer to it. What is
+        // asked here is answered here (`takeQuestion`), so "can you take another" is not looked up as a question.
+        const cameraTurn = async (): Promise<boolean> => {
+          let told = ''
+          let shot = false
+          camConfirmed.current = false
+          takeQuestion.current = true
+          for (;;) {
+            await wait(60)
+            const c = camRef.current
+            if (!on || skip.current || camConfirmed.current) break
+            const at = c.step === 'styles' && c.state === 'failed' ? ('failed' as const) : c.step
+            if (at === 'closed') break
+            if (at === 'count') {
+              told = at
+              shot = true
+              await Promise.all([say(CAM_COUNT), countDown()])
+              if (camRef.current.step === 'count') await camRef.current.shoot()
+              continue
+            }
+            if (told !== at) {
+              told = at
+              setHelloAt('greet')
+              await say(at === 'ready' ? (shot ? CAM_AGAIN : CAM_READY) : at === 'review' ? CAM_REVIEW : at === 'styles' ? CAM_DRAWING : CAM_FAILED)
+              continue
+            }
+            setHelloAt('ask')
+            const said = await listen(at === 'ready' ? 'I am ready.' : at === 'review' ? 'Use this one.' : at === 'styles' ? 'Number two, please.' : 'Try again.', 3400)
+            setHelloAt('greet')
+            if (!said || said === CAM_STEP) continue
+            const now = camRef.current
+            if (isQuestion(said) && /\b(where|stored?|saved?|delete|private|safe|openai|shared?|sees?|happens)\b/i.test(said)) await say(CAM_PRIVACY)
+            else if (CAM_BACK.test(said)) now.close()
+            else if (at === 'ready') {
+              if (/\b(not|wait|no)\b/i.test(said)) continue
+              if (CAM_YES.test(said)) now.count()
+              else await say(CAM_WHAT.ready)
+            } else if (at === 'review') {
+              if (CAM_RETAKE.test(said)) now.retake()
+              else if (CAM_YES.test(said)) now.use()
+              else await say(CAM_WHAT.review)
+            } else if (at === 'failed') {
+              if (CAM_RETAKE.test(said) || CAM_YES.test(said)) now.use()
+              else await say(CAM_WHAT.failed)
+            } else if (/\b(retake|(another|new) photo)\b/i.test(said)) now.retake()
+            else if (tried.current && CAM_CONFIRM.test(said)) camConfirmed.current = true
+            else {
+              // Named while still being drawn: she waits for it (up to 45 s). Said aloud, it counts as confirmed.
+              const id = drawnFrom(said)
+              for (let w = 0; id && camRef.current.pics[id] === undefined && camRef.current.state === 'making' && w < 90 && on && !skip.current; w++) await wait(500)
+              const pic = id ? camRef.current.pics[id] : null
+              if (pic) (tryDrawing(pic), (camConfirmed.current = true))
+              else await say(id ? CAM_MISSED : CAM_WHAT.styles)
+            }
+          }
+          takeQuestion.current = false
+          return camConfirmed.current && !!tried.current
+        }
         for (let i = 0; i < 2 && !pick && on && !skip.current; i++) {
           setHelloAt('ask')
           const held: string | null = avatarPressed.current
           avatarPressed.current = null
-          const said: string | null | undefined = held ?? (await listen('Number two, please.', 3400))
+          await wait(60)
+          // The camera card pressed while she was asking: straight to its steps.
+          const said: string | null | undefined = camRef.current.step !== 'closed' ? CAM_STEP : (held ?? (await listen('Number two, please.', 3400)))
           if (!on) return
-          // v326: "camera" said, or the camera card pressed (DRAW): she starts drawing, says so, and asks again.
-          if (said === DRAW || (!drew && camUsable(camRef.current.state) && said && said !== PHOTO && CAMERA_WORDS.test(said) && !styleFrom(said) && !avatarFrom(said, shown))) {
-            drew = true
-            if (said !== DRAW && camRef.current.state !== 'making') camRef.current.make()
-            setHelloAt('greet')
-            await say(CAM_DRAWING)
-            i--
+          // v326: "camera" said, or its card pressed.
+          if (said === CAM_STEP || (camUsable(camRef.current.state) && said && CAMERA_WORDS.test(said) && !avatarFrom(said, shown))) {
+            if (said !== CAM_STEP) camRef.current.open()
+            if (await cameraTurn()) pick = PHOTO_PICK
+            else if (on && !skip.current) {
+              tried.current = null
+              setPicture(null)
+              setChosen(null)
+              setHelloAt('greet')
+              await say(PICK_BACK)
+              i--
+            }
             continue
           }
-          // v322: their picture from the camera, pressed (PHOTO) or named by its style ("the anime one"). Named while
-          // still drawing: she waits for that style (up to 45 s).
-          const style = said && said !== PHOTO ? styleFrom(said) : null
-          for (let w = 0; style && camRef.current.pics[style] === undefined && camRef.current.state === 'making' && w < 90 && on; w++) await wait(500)
-          const styled = style ? camRef.current.pics[style] : null
-          if (styled) setPicture(styled)
-          pick = said === PHOTO || styled ? PHOTO_PICK : said ? avatarFrom(said, shown) : null
+          pick = said ? avatarFrom(said, shown) : null
           setHelloAt('greet')
           if (!pick && i === 0) await say(PICK_AGAIN)
         }
+        if (!pick && tried.current) pick = PHOTO_PICK
         pick ??= shown[0]
         setChosen(pick.id)
         track('Avatar Chosen', { avatar: pick.id })
         await wait(400)
         setChoices(null)
+        camRef.current.close()
         await say(pickedLine(pick.id))
       }
       skipped()
@@ -2735,8 +2871,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : undefined,
-                    me: (phase === 'hello' || phase === 'wrap') && chosen && !choices ? myAvatar : undefined,
-                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraAvatars cam={{ ...cam, make: () => (cam.make(), listenResolve.current?.(DRAW, 'Draw me from my camera')) }} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), listenResolve.current?.(PHOTO, 'From my camera'))} /> : undefined} /> : undefined,
+                    me: (phase === 'hello' || phase === 'wrap') && chosen && !choices ? myAvatar : choices && cam.step === 'styles' && picture ? <AvatarArt id="photo" photo={picture} /> : undefined,
+                    pane: phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
@@ -2797,14 +2933,15 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
 
       {/* Double-click to change (v322, UX-1356 item 4). The candidate's avatar: the same cards as on the call. */}
       {change === 'you' && (
-        <TsrModal title="Change your avatar" onClose={() => askChange(null)} width={440}>
-          <div data-change-avatar className="flex max-h-[min(70vh,640px)] flex-col">
+        <TsrModal title="Change your avatar" onClose={closeYou} width={440}>
+          <div data-change-avatar className="flex max-h-[min(64vh,640px)] flex-col">
             <AvatarPane
               bare
               options={AVATARS}
               chosen={chosen}
               onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
-              camera={camUsable(cam.state) ? <CameraAvatars cam={cam} chosen={chosen === 'photo' ? picture : null} onPick={(pic) => (setPicture(pic), setChosen('photo'), track('Avatar Changed', { avatar: 'photo' }), askChange(null))} /> : undefined}
+camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={cam.open} /> : undefined}
+              view={cam.step !== 'closed' ? <CameraView bare cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={dialogActs} /> : undefined}
             />
           </div>
         </TsrModal>

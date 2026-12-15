@@ -149,6 +149,19 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Draw me from my camera, step by step (v337)
+
+Prompt: "go ahead and build it with sample pictures" (Mani, 8 Dec: the candidate's avatar from their camera)
+
+- **The steps**, in the avatar pane in place of the characters (`src/CameraAvatars.tsx`, `CameraView`): **Take your photo** (their camera, large, with an oval for the face) → **three, two, one** → **Use this photo?** (Use this or Retake) → **Pick a style** (six, numbered, shown as each comes in) → Confirm. Nothing is sent before Use this. The arrow at the top goes back to the characters.
+- **Said or pressed.** Ivy says one line per step and takes "ready", "use this one", "take another", "number three", "the clay one", "back". A press made while she is talking moves on at once and she goes with it. A drawing pressed is tried on beside her; Confirm keeps it. A number said counts as confirmed.
+- **If it goes wrong:** a style that fails is marked "not drawn"; if none comes, she says so and offers Try again or the characters.
+- **Where the photo goes** is said under it: "Your photo goes to OpenAI to draw your avatar. It is not used to assess you." Wording to be approved by legal.
+- **Sample run.** With no `OPENAI_API_KEY` the prototype shows all of it with an invented person's pictures (`public/avatars/sample`), marked "Sample pictures", and sends nothing; with no camera the sample photo stands in for it. The application build does not offer it without a key. With a key it is the real thing, with nothing else to change.
+- The double-click dialog has the same steps; closing it puts back the avatar they had.
+- Storybook: Avatar from camera, 8 stories.
+- Not checked: a real camera, a real voice, and the image model itself (how good the drawings are and how long they take).
+
 ## Storybook link republished at v336
 
 The Storybook at https://ivy-candidate-stage-storybook.vercel.app is at v336 since 10 December 2026 (it was v272): 240 stories. Its voice and Tavus avatar still go through https://ivy-candidate-latest.vercel.app, which is also at v336.

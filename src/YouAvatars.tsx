@@ -39,11 +39,17 @@ export function avatarFrom(said: string, shown: AvatarOption[]): AvatarOption | 
   const t = said.toLowerCase()
   const byName = shown.find((a) => a.words.test(t))
   if (byName) return byName
-  // v332: the number is the main way now ("three", "number 3"). "One" alone counts only when no other number is said,
-  // so "the second one" is the second.
+  const i = numberFrom(said, shown.length)
+  return i === null ? null : shown[i]
+}
+// The place said ("three", "number 3", "the second one"), from 0, or null when none of `count` is named.
+// v332: the number is the main way now. "One" alone counts only when no other number is said, so "the second one" is
+// the second.
+export function numberFrom(said: string, count: number): number | null {
+  const t = said.toLowerCase()
   const hits = ORDINALS.map((o, k) => (new RegExp(`\\b(${o})\\b`).test(t) ? k : -1)).filter((k) => k >= 0)
   const i = hits.find((k) => k > 0 || !/\bone\b/.test(t) || hits.length === 1) ?? -1
-  return i >= 0 && i < shown.length ? shown[i] : null
+  return i >= 0 && i < count ? i : null
 }
 
 const Disc = ({ bg, children }: { bg: string; children: ReactNode }) => (
