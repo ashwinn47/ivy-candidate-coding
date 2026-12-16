@@ -27,7 +27,7 @@ export const styleFrom = (said: string) => STYLES.find((s) => new RegExp(`\\b${s
 export type CamState = 'checking' | 'off' | 'unset' | 'ready' | 'making' | 'made' | 'failed'
 // v337 (Aswin: "go ahead and build it with sample pictures"): the steps of it, each a view of the pane. Closed: the
 // characters. Ready: their camera, large, and Take photo. Count: three, two, one. Review: the photo, to use or take
-// again; nothing is sent before that. Styles: the drawings as they come, to try on and confirm.
+// again; nothing is sent before that. Styles: the drawings as they come, to try on; closing the pane keeps the one tried (v341).
 export type CamStep = 'closed' | 'ready' | 'count' | 'review' | 'styles'
 export type CamAvatars = {
   state: CamState
@@ -192,9 +192,9 @@ export function CameraCard({ cam, onOpen }: { cam: CamAvatars; onOpen: () => voi
 const TITLE: Record<Exclude<CamStep, 'closed'>, string> = { ready: 'Take your photo', count: 'Take your photo', review: 'Use this photo?', styles: 'Pick a style' }
 export const PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not used to assess you.'
 
-// The camera's view of the avatar pane: it takes the characters' place until it is confirmed or left. `at`: the
+// The camera's view of the avatar pane: it takes the characters' place until it is closed or left. `at`: the
 // number on the picture in the count. `onClose` (v338): the pane was opened by a double click, so it can be closed.
-export type CameraActs = { back: () => void; shoot: () => void; retake: () => void; use: () => void; pick: (pic: string) => void; confirm: () => void }
+export type CameraActs = { back: () => void; shoot: () => void; retake: () => void; use: () => void; pick: (pic: string) => void }
 export function CameraView({ cam, at, chosen, acts, onClose }: { cam: CamAvatars; at: number; chosen: string | null; acts: CameraActs; onClose?: () => void }) {
   const { step, state, pics, sample } = cam
   if (step === 'closed') return null
@@ -273,10 +273,7 @@ export function CameraView({ cam, at, chosen, acts, onClose }: { cam: CamAvatars
         ) : failed ? (
           <TsrButton type="primary" icon="o-arrow-path" data-act="camera-use" onClick={acts.use}>Try again</TsrButton>
         ) : (
-          <>
-            <TsrButton data-act="camera-retake" onClick={acts.retake}>Retake photo</TsrButton>
-            <TsrButton type="primary" data-act="camera-confirm" disabled={!chosen} onClick={acts.confirm}>Confirm</TsrButton>
-          </>
+          <TsrButton data-act="camera-retake" onClick={acts.retake}>Retake photo</TsrButton>
         )}
       </div>
     </div>

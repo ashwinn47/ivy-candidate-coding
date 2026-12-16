@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No Confirm in the avatar panes (v341)
+
+Prompt: "no need for confirm button. if the user selects and closes the side pane, its applied"
+
+- A press puts the avatar on at once, and closing the pane (its close button or Escape) keeps it. That is so for her avatars, for the candidate's characters and for the drawings from the camera, on the call and in the workspace.
+- Her video call moves to the new face as the pane closes, once she has finished her line. Changed again before that, only the last one counts.
+- During her offer on the call, closing the pane is the answer. "Keep" keeps the one that is on.
+- There is no undo: to go back, pick the earlier one.
+
 ## No "Ivy" in the flow, and names on the avatars (v340)
 
 Prompt: "no need to mention Ivy anywhere in the flow from landing page till the end. add names to the ivy avatars"

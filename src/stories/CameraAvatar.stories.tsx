@@ -16,7 +16,7 @@ function Pane({ cam, at = 3 }: { cam: Partial<CamAvatars>; at?: number }) {
   const [chosen, setChosen] = useState<string | null>(null)
   return (
     <aside className="flex h-screen w-[400px] flex-col border-r border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
-      <CameraView cam={{ ...base, ...cam }} at={at} chosen={chosen} acts={{ back: none, shoot: none, retake: none, use: none, pick: setChosen, confirm: none }} />
+      <CameraView cam={{ ...base, ...cam }} at={at} chosen={chosen} acts={{ back: none, shoot: none, retake: none, use: none, pick: setChosen }} onClose={cam.step === 'styles' ? none : undefined} />
     </aside>
   )
 }

@@ -1,6 +1,6 @@
 import { IVYS, type IvyId } from './ivys'
 import { OrbBall } from './alt/IvyOrb'
-import { TsrButton, TsrIconButton } from './tessera'
+import { TsrIconButton } from './tessera'
 
 // The looks Ivy can take (v330), offered on the call after she has introduced herself, and again on a double click on
 // her. One set of squares, two to a row (v338, Aswin: "no need to categorize people and voice. Show voice as an orb in
@@ -41,27 +41,21 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
 }
 
 // The same, as a push pane (as the candidate's own avatar pane, Intro.tsx AvatarPane), with its heading.
-// v336 (Aswin: "add confirm button ... the Ivy avatar in the flow should switch without disrupting the conversation"):
-// a press tries the look on Ivy at once, while she goes on; Confirm keeps it.
-// `onClose` (v338): opened by a double click, so it can be closed, which puts back the look she had. When she offers
-// her looks on the call there is none, and "keep" can be said.
-export function IvyPane({ chosen, onPick, onConfirm, onClose }: { chosen: IvyId; onPick: (id: IvyId) => void; onConfirm: () => void; onClose?: () => void }) {
+// A press puts the look on Ivy at once, while she goes on, and closing the pane is all there is to it (v341, Aswin: "no
+// need for confirm button. if the user selects and closes the side pane, its applied"; v336 to v340 had Confirm).
+// `offer`: she is offering her looks on the call, where "keep" can be said too.
+export function IvyPane({ chosen, onPick, onClose, offer }: { chosen: IvyId; onPick: (id: IvyId) => void; onClose: () => void; offer?: boolean }) {
   return (
     <div data-ivy-pane className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start gap-2 px-5 pb-3 pt-5">
         <div className="min-w-0 flex-1">
-          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{onClose ? 'Change avatar' : 'How I look'}</h2>
-          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{onClose ? 'Try one, then confirm.' : 'Try one, then confirm. Or say keep.'}</p>
+          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{offer ? 'How I look' : 'Change avatar'}</h2>
+          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{offer ? 'Click one, or say keep.' : 'Click one.'}</p>
         </div>
-        {onClose && <PaneClose onClose={onClose} />}
+        <PaneClose onClose={onClose} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-5 pb-5 pt-1">
         <IvyCards chosen={chosen} onPick={onPick} />
-      </div>
-      <div className="flex shrink-0 justify-end border-t border-[var(--tsr-border-subtle)] px-5 py-4">
-        <TsrButton type="primary" data-act="ivy-confirm" onClick={onConfirm}>
-          Confirm
-        </TsrButton>
       </div>
     </div>
   )

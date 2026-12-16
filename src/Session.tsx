@@ -58,7 +58,7 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 // v330: her other looks, offered once she has said who she is; why to choose and what it changes, in one line.
-const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Try one on the right and confirm, or say keep.'
+const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Pick one on the right and close the panel, or say keep.'
 const LOOK_KEPT = 'Good, I will stay as I am.'
 const IVY_CHANGED: Record<IvyKind, string> = {
   video: '[warmly] Still me, just a new look.',
@@ -79,11 +79,11 @@ const CAM_READY = 'Let us take your photo. Look into the camera, and say ready w
 const CAM_AGAIN = 'Let us take another. Say ready when you are.'
 const CAM_COUNT = 'Three. Two. One.'
 const CAM_REVIEW = 'Here is your photo. Shall I use this one, or take another?'
-const CAM_DRAWING = 'Drawing you now, in six styles. It can take about half a minute. They are numbered: say a number, or click one to try it.'
+const CAM_DRAWING = 'Drawing you now, in six styles. It can take about half a minute. They are numbered: say a number, or click one and close the panel.'
 const CAM_FAILED = 'I could not draw you this time. Shall I try again, or will you pick a character?'
 const CAM_MISSED = 'That one did not come out. Pick another.'
 const CAM_PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not used to assess you.'
-const CAM_WHAT = { ready: 'Say ready, or press Take photo. Or say characters to go back.', review: 'Shall I use this photo, or take another?', styles: 'Say a number, or click one and confirm.', failed: 'Say try again, or characters to go back.' }
+const CAM_WHAT = { ready: 'Say ready, or press Take photo. Or say characters to go back.', review: 'Shall I use this photo, or take another?', styles: 'Say a number, or click one and close the panel.', failed: 'Say try again, or characters to go back.' }
 const PICK_BACK = 'Back to the characters. Say a number, or click one.'
 // What a press on one of the camera's buttons answers with, if she is listening: the step it is at now says the rest.
 const CAM_STEP = '__camera__'
@@ -560,7 +560,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const cam = useCameraAvatars(selfView)
   const camRef = useRef(cam)
   camRef.current = cam
-  // v337: a drawing tried on but not confirmed yet, and whether it has been confirmed on the call.
+  // v337: the drawing tried on, and whether it has been taken on the call (the pane closed, or said; v341).
   const tried = useRef<string | null>(null)
   const camConfirmed = useRef(false)
   // The number on the picture in the count: three, two, one, nearly a second each, so there is time to look up. On the
@@ -589,8 +589,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     retake: () => camPress('Retake', cam.retake),
     use: () => camPress(cam.state === 'failed' ? 'Try again' : 'Use this photo', cam.use),
     pick: tryDrawing,
-    confirm: () => camPress('This one', () => (camConfirmed.current = true)),
   }
+  // The pane closed with the drawings up: the one tried is theirs; with none tried, back to the characters.
+  const closeDrawings = () => (tried.current ? camPress('This one', () => (camConfirmed.current = true)) : callActs.back())
   // None of the drawings came while she waits for a choice: she says so.
   useEffect(() => {
     if (cam.state === 'failed' && cam.step === 'styles') listenResolve.current?.(CAM_STEP, '')
@@ -1182,7 +1183,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // v322 (UX-1356 items 4 and 6), v330: Ivy in another look. When the voice changes too, the call with the old face
   // ends and one with the new face starts (a few seconds); her own face to voice only keeps the call. True once done.
-  // v336: the look is shown the moment it is tried (setIvyLook); confirming it moves her call to its face, once she
+  // v336: the look is shown the moment it is tried (setIvyLook); closing the pane (v341) moves her call to its face, once she
   // has finished the line she is on, so nothing she says is cut. True once the call has the new face.
   const applyIvy = async (id: IvyId): Promise<boolean> => {
     const v = ivyOf(id)
@@ -1193,15 +1194,16 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     return switchTavusFace(v.face)
   }
   // A double click on her: the same looks in a pane on the right (a dialog until v338; Aswin: "open the avatars in the
-  // side panel. no need for modal"). A press tries one on her; Confirm keeps it and she says so; closing the pane puts
-  // back the look she had.
-  // v337: the candidate's own, the same way: a drawing is tried on and Confirm keeps it; closing the pane puts back
-  // the avatar they had.
-  const youBefore = useRef<{ chosen: AvatarId | null; picture: string | null }>({ chosen: null, picture: null })
-  const stopCount = () => window.clearTimeout(countTimer.current)
-  const putYouBack = () => (stopCount(), camRef.current.close(), setChosen(youBefore.current.chosen), setPicture(youBefore.current.picture))
+  // side panel. no need for modal"), and the candidate's own the same way. What is pressed is on at once, and closing
+  // the pane is all it takes (v341); for Ivy that is when her call moves to the new face and she says so.
+  const photoBefore = useRef<string | null>(null)
+  const closeYou = () => {
+    window.clearTimeout(countTimer.current)
+    camRef.current.close()
+    if (picture !== photoBefore.current) track('Avatar Changed', { avatar: 'photo' })
+  }
   const paneActs: CameraActs = {
-    back: putYouBack,
+    back: () => (window.clearTimeout(countTimer.current), cam.close()),
     shoot: () => {
       cam.count()
       void countDown().then(() => camRef.current.shoot())
@@ -1209,19 +1211,31 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     retake: cam.retake,
     use: cam.use,
     pick: tryDrawing,
-    confirm: () => (track('Avatar Changed', { avatar: 'photo' }), cam.close(), askChange(null)),
   }
   const ivyBefore = useRef<IvyId>('ivy')
   const tryIvy = (id: IvyId) => (setIvyLook(id), track('Ivy Tried', { ivy: id }))
-  const changeIvy = async (id: IvyId) => {
-    askChange(null)
+  const settleIvy = async () => {
+    const id = ivyLook().id
     if (id === ivyBefore.current) return
-    if (await applyIvy(id)) cheer(`${IVY_CHANGED[ivyOf(id).kind]} Let us carry on.`)
+    // Changed again before she finished her line: only the last one moves her call.
+    while (lineOn.current > 0) await wait(200)
+    if (ivyLook().id !== id) return
+    if ((await applyIvy(id)) && joined) cheer(`${IVY_CHANGED[ivyOf(id).kind]} Let us carry on.`)
   }
-  const closeChange = () => (change === 'you' ? putYouBack() : setIvyLook(ivyBefore.current), askChange(null))
-  // As the pane opens, what they had is kept (what is tried in it must not count). A double click on the other one
-  // while it is open turns the pane over, and what was only tried goes back. While Ivy herself is offering the same
-  // choice on the call, that pane is already there.
+  // Her offer on the call, closed: the look that is on is the answer. If she is still offering, she stops there.
+  const closeOffer = () => {
+    setIvyOffer(false)
+    const id = ivyLook().id
+    if (listenResolve.current) listenResolve.current(IVY_PICK + id, pickSaid(id))
+    else {
+      ivyPressed.current = id
+      stopSpeaking()
+      add('you', pickSaid(id))
+    }
+  }
+  const closeChange = () => (change === 'you' ? closeYou() : void settleIvy(), askChange(null))
+  // A double click on the other one while the pane is open turns it over, and what was picked stands, as when it
+  // closes. While Ivy herself is offering the same choice on the call, that pane is already there.
   const filesShown = sideOpen && (roomy || !change)
   const changeWas = useRef<Change>(null)
   useEffect(() => {
@@ -1229,8 +1243,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     changeWas.current = change
     if (was === change) return
     if ((change === 'ivy' && (ivyOffer || !PICK_IVY)) || (change === 'you' && choices)) return askChange(null)
-    if (was && change) (was === 'you' ? putYouBack() : setIvyLook(ivyBefore.current))
-    if (change === 'you') youBefore.current = { chosen, picture }
+    if (was && change) was === 'you' ? closeYou() : void settleIvy()
+    if (change === 'you') photoBefore.current = picture
     if (change === 'ivy') ivyBefore.current = ivyLook().id
     if (change) changeEl.current?.focus({ preventScroll: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1328,20 +1342,20 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       // "keep"); anything else keeps her as she is. Asked once.
       if (PICK_IVY && start <= 2 && !skip.current && on) {
         ivyPressed.current = null
-        // Her looks were open from a double click: that pane gives way to this one, with nothing kept from it.
-        if (changeAsked() === 'ivy') (setIvyLook(ivyBefore.current), askChange(null))
-        const before = ivyLook().id
+        // Her looks were open from a double click: that pane gives way to this one, with what was picked still on.
+        const before = changeAsked() === 'ivy' ? ivyBefore.current : ivyLook().id
+        if (changeAsked() === 'ivy') askChange(null)
         setIvyOffer(true)
         await say(LOOK_OFFER)
         setHelloAt('ask')
-        // Confirm pressed while she was still offering: taken now. A look said aloud counts as confirmed.
+        // The pane closed while she was still offering: taken now. A look can be said as well.
         const said = ivyPressed.current ? IVY_PICK + ivyPressed.current : await listen('Keep this one.', 3400)
         if (!on) return
         setHelloAt('greet')
         setIvyOffer(false)
-        const pick = said?.startsWith(IVY_PICK) ? ivyOf(said.slice(IVY_PICK.length) as IvyId) : said ? ivyFrom(said) : null
-        track('Ivy Look Offered', { picked: pick?.id ?? before })
-        if (pick && pick.id !== before && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
+        const pick = said?.startsWith(IVY_PICK) ? ivyOf(said.slice(IVY_PICK.length) as IvyId) : ((said && ivyFrom(said)) || ivyLook())
+        track('Ivy Look Offered', { picked: pick.id })
+        if (pick.id !== before && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
         else (setIvyLook(before), await say(LOOK_KEPT))
       }
       if (start <= 2 && !skipped() && on) {
@@ -1403,7 +1417,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             } else if (/\b(retake|(another|new) photo)\b/i.test(said)) now.retake()
             else if (tried.current && CAM_CONFIRM.test(said)) camConfirmed.current = true
             else {
-              // Named while still being drawn: she waits for it (up to 45 s). Said aloud, it counts as confirmed.
+              // Named while still being drawn: she waits for it (up to 45 s). Said aloud, it is taken at once.
               const id = drawnFrom(said)
               for (let w = 0; id && camRef.current.pics[id] === undefined && camRef.current.state === 'making' && w < 90 && on && !skip.current; w++) await wait(500)
               const pic = id ? camRef.current.pics[id] : null
@@ -2436,12 +2450,12 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       className={`intro-in relative z-10 flex shrink-0 flex-col bg-[var(--tsr-bg-surface)] outline-none ${card ? 'my-2 mr-2 w-[320px] overflow-hidden rounded-[10px] border' : 'w-[400px] border-l max-[900px]:w-[320px]'} border-[var(--tsr-border-subtle)]`}
     >
       {change === 'ivy' ? (
-        <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => void changeIvy(look.id)} onClose={closeChange} />
+        <IvyPane chosen={look.id} onPick={tryIvy} onClose={closeChange} />
       ) : (
         <AvatarPane
           options={AVATARS}
           chosen={chosen}
-          onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }), askChange(null))}
+          onPick={(a) => (setChosen(a.id), track('Avatar Changed', { avatar: a.id }))}
           camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={cam.open} /> : undefined}
           view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={paneActs} onClose={closeChange} /> : undefined}
           onClose={closeChange}
@@ -2924,7 +2938,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : chosen ? 'Getting to know you' : undefined,
-                    pane: change ? undefined : phase === 'hello' && ivyOffer ? <IvyPane chosen={look.id} onPick={tryIvy} onConfirm={() => (listenResolve.current ? listenResolve.current(IVY_PICK + look.id, pickSaid(look.id)) : ((ivyPressed.current = look.id), add('you', pickSaid(look.id))))} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} /> : undefined} /> : undefined,
+                    pane: change ? undefined : phase === 'hello' && ivyOffer ? <IvyPane offer chosen={look.id} onPick={tryIvy} onClose={closeOffer} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} onClose={cam.step === 'styles' && cam.state !== 'failed' ? closeDrawings : undefined} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
