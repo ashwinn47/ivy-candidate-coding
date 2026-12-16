@@ -85,7 +85,7 @@ class BoardError extends Component<{ children: ReactNode; onRetry: () => void },
 }
 
 // The brief, as the README of the one workspace (v253): what the round is, each part, and a link to the board tab.
-const BRIEF = `# Whiteboard round\n\nSketch a small bookshelf app in ${PARTS.length} parts on the [whiteboard](tab:whiteboard), and talk Ivy through it as you go. Boxes, arrows and short labels are enough.\n\n${PARTS.map((p, i) => `## Part ${i + 1}: ${p.name}\n\n${p.ask}`).join('\n\n')}\n`
+const BRIEF = `# Whiteboard round\n\nSketch a small bookshelf app in ${PARTS.length} parts on the [whiteboard](tab:whiteboard), and talk it through as you go. Boxes, arrows and short labels are enough.\n\n${PARTS.map((p, i) => `## Part ${i + 1}: ${p.name}\n\n${p.ask}`).join('\n\n')}\n`
 
 export function WhiteboardSession() {
   // Which tab of the workspace is open: the board, or the brief (v253).

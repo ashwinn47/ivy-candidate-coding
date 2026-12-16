@@ -3,9 +3,9 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import type { BoardElements } from './alt/Board'
 import Editor, { DiffEditor, type OnMount } from '@monaco-editor/react'
 import { Fa, TsrButton, TsrPillTabs, type FaName } from './tessera'
-import { IvyMark } from './Ivy'
+import { CompanyMark } from './Brand'
 import { Preview, rememberIfItBuilds } from './Preview'
-import { CANDIDATE, STARTER, langOf, type File, type RunResult } from './task'
+import { CANDIDATE, COMPANY, STARTER, langOf, type File, type RunResult } from './task'
 import { compile } from './sandbox'
 import { Markdown, OpenFile, ProjectFiles } from './Markdown'
 import { ago, changes as gitChanges, diffLines, diffStat, makeCommit, snapshotOf, unified, type Commit } from './git'
@@ -521,7 +521,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
       at = wrote ?? lastEdit ?? Date.now()
     }
     const col = model.getLineMaxColumn(line)
-    const marks = [{ range: { startLineNumber: line, startColumn: col, endLineNumber: line, endColumn: col }, options: { showIfCollapsed: true, after: { content: `${who === 'ivy' ? 'Ivy' : CANDIDATE.name}, ${ago(at)}`, inlineClassName: 'blame-inline' } } }]
+    const marks = [{ range: { startLineNumber: line, startColumn: col, endLineNumber: line, endColumn: col }, options: { showIfCollapsed: true, after: { content: `${who === 'ivy' ? COMPANY : CANDIDATE.name}, ${ago(at)}`, inlineClassName: 'blame-inline' } } }]
     blameMarks.current.set(active, model.deltaDecorations(blameMarks.current.get(active) ?? [], marks))
   }, [pos, active, files, history, mounted])
 
@@ -1003,7 +1003,7 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
           )}
           {f.language !== 'markdown' && (
             <span className="ml-auto flex shrink-0 items-center gap-3 pr-2 t-p3 text-[var(--tsr-text-body)]" title="The bar beside each line shows who wrote it">
-              <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded-full bg-[var(--tsr-ai-purple)]" /> Ivy</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded-full bg-[var(--tsr-ai-purple)]" /> {COMPANY}</span>
               <span className="flex items-center gap-1.5"><span className="h-3 w-1 rounded-full bg-[var(--tsr-interactive-primary)]" /> You</span>
             </span>
           )}
@@ -1203,10 +1203,10 @@ export function Workspace({ files, active, setActive, onEdit, onFiles, onEvent, 
                 const exists = files.some((f) => f.name === file)
                 return (
                   <div key={e.id} data-hist={e.kind} className="flex items-start gap-2 border-b border-[var(--tsr-border-subtle)] py-2">
-                    {e.who === 'ivy' ? <IvyMark size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
+                    {e.who === 'ivy' ? <CompanyMark size={24} /> : <span className="t-l3 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--tsr-purple-surface)] text-[var(--tsr-purple-primary)]">{CANDIDATE.initials}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">
-                        <span className="font-medium">{e.who === 'ivy' ? 'Ivy' : 'You'}</span>{' '}
+                        <span className="font-medium">{e.who === 'ivy' ? COMPANY : 'You'}</span>{' '}
                         {e.kind === 'setup' ? 'set up the project' : e.kind === 'commit' ? 'committed' : e.kind === 'edit' ? 'edited' : e.kind === 'create' ? 'created' : e.kind === 'delete' ? 'deleted' : 'renamed'}
                       </span>
                       {e.kind === 'commit' ? (

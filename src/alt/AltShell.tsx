@@ -143,7 +143,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
         <span className="glass-text t-p3 opacity-60">Presenter</span>
         <KindSwitch />
       </span>
-      <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
+      <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute the voice' : 'Mute the voice'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
         <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
       </button>
       <button type="button" onClick={() => (setPaused(!paused), setPausedState(!paused))} title={paused ? 'Resume' : 'Pause'} aria-pressed={paused} className={`glass-btn ${paused ? 'is-on' : ''}`}>
@@ -238,7 +238,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
           {/* Ivy's chat: open from the start of the room to the end (v209); none in the conversation version. */}
           {chat && (
           <aside data-chat="in" className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1000px]:w-[300px]">
-            <ChatHeader title="Ivy" height={45} />
+            <ChatHeader title="AI agent" height={45} />
             {pinned && (
               <SelfCard recording={started}>
                 {picture}
@@ -248,7 +248,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
             <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
               <ChatInput
                 onSend={(t) => ivy.send(t, 'typed')}
-                placeholder={ivy.replying ? 'Ivy is answering' : ivy.waitingFor ? 'Say it, or type your answer' : ivy.canDictate ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                placeholder={ivy.replying ? 'Answering' : ivy.waitingFor ? 'Say it, or type your answer' : ivy.canDictate ? 'Talk, or type' : 'Ask anything'}
                 waiting={ivy.replying}
                 speaking={!!ivy.saying && !paused}
                 hearing={ivy.hearing}
@@ -275,7 +275,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
             </>
           }
         >
-          <p className="t-p2 text-[var(--tsr-text-body)]">What you have done so far is saved for the {COMPANY} team. Leaving ends the conversation with Ivy.</p>
+          <p className="t-p2 text-[var(--tsr-text-body)]">What you have done so far is saved for the {COMPANY} team. Leaving ends the conversation.</p>
         </TsrModal>
       )}
     </div>

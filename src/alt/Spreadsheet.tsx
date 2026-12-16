@@ -106,7 +106,7 @@ const LAST =
   "Last question, out loud: looking at these numbers, which store would you look into first, and why?";
 
 // The brief, as the README of the one workspace (v253): what the round is, each task, and a link to the sheet tab.
-const BRIEF = `# Spreadsheet round\n\nA small sheet of a bookshop chain's sales, six stores from January to March, is open in the [sheet](tab:sheet). Work in the sheet with numbers or formulas (SUM, AVERAGE, MIN, MAX, ROUND, cell references and + - * /), and talk Ivy through it as you go.\n\n${TASKS.map((t, i) => `## Task ${i + 1}: ${t.name}\n\n${t.ask}`).join("\n\n")}\n`;
+const BRIEF = `# Spreadsheet round\n\nA small sheet of a bookshop chain's sales, six stores from January to March, is open in the [sheet](tab:sheet). Work in the sheet with numbers or formulas (SUM, AVERAGE, MIN, MAX, ROUND, cell references and + - * /), and talk it through as you go.\n\n${TASKS.map((t, i) => `## Task ${i + 1}: ${t.name}\n\n${t.ask}`).join("\n\n")}\n`;
 
 export function SpreadsheetSession() {
   // Which tab of the workspace is open: the sheet, or the brief (v253).

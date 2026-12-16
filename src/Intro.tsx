@@ -5,7 +5,7 @@ import { Fa, type FaName } from './tessera'
 import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { AvatarArt, type AvatarId, type AvatarOption } from './YouAvatars'
-import { askChange } from './ivys'
+import { askChange, useAgentName } from './ivys'
 import { PaneClose } from './IvyChoice'
 
 // The opening call, built up on screen as Ivy talks (v254, Mani on 1 Dec: "put some visualization in front of
@@ -65,7 +65,7 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
     <div className="flex items-center justify-center gap-8">
       <figure className="flex flex-col items-center gap-2">
         <IvyOrb turn="ivy" speaking={false} size={ORB_SMALL} />
-        <figcaption className="t-l2 text-[var(--tsr-text-primary)]">Ivy</figcaption>
+        <figcaption className="t-l2 text-[var(--tsr-text-primary)]">{useAgentName()}</figcaption>
       </figure>
       <Fa name="o-arrows-right-left" size={16} className="text-[var(--tsr-text-subtle)]" />
       <figure className="flex flex-col items-center gap-2">

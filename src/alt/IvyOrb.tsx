@@ -85,7 +85,7 @@ export function OrbBall({ turn, speaking, size, level, nod, pulse }: IvyProps) {
           signal={signal}
           size={Math.round(size * room)}
           interactive={false}
-          aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}
+          aria-label={turn === 'ivy' ? 'Speaking' : turn === 'you' ? 'Listening' : 'Done'}
           theme={{ name: 'cloud', preset: 'calm', appearance: PALETTE[turn], geometry: { diameterRatio: 1 / room, listeningMinScale: small ? 0.7 : 0.8, speakingMaxScale: small ? 1.35 : 1.1 }, motion: LISTEN_MOTION }}
         />
       </span>

@@ -4,11 +4,11 @@ import { TsrButton, TsrIconButton } from './tessera'
 
 // The looks Ivy can take (v330), offered on the call after she has introduced herself, and again on a double click on
 // her. One set of squares, two to a row (v338, Aswin: "no need to categorize people and voice. Show voice as an orb in
-// a square same as avatars"): her own face first, a woman, a man, and her voice alone as the orb. No names on them:
-// every one of them is Ivy (Mani, 8 Dec). The chosen one is ringed.
+// a square same as avatars"): her own face first, a woman, a man, and her voice alone as the orb. Each has its name on
+// the foot (v340, Aswin and Mani on 16 Dec), as the candidate's own cards do. The chosen one is ringed.
 export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId) => void }) {
   return (
-    <div data-ivy-cards role="radiogroup" aria-label="How Ivy looks" className="grid grid-cols-2 content-start gap-3">
+    <div data-ivy-cards role="radiogroup" aria-label="Avatars" className="grid grid-cols-2 content-start gap-3">
       {IVYS.map((v, i) => {
         const on = chosen === v.id
         return (
@@ -17,8 +17,7 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={v.what}
-            title={v.what}
+            aria-label={v.name}
             data-act={`ivy-${v.id}`}
             onClick={() => onPick(v.id)}
             style={{ animationDelay: `${i * 40}ms` }}
@@ -27,8 +26,13 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
             {v.kind === 'video' ? (
               <img src={v.pic} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]" />
             ) : (
-              <OrbBall turn="ivy" speaking={false} size={96} />
+              <span className="mb-5 flex">
+                <OrbBall turn="ivy" speaking={false} size={72} />
+              </span>
             )}
+            <span className={`absolute inset-x-0 bottom-0 px-3 pb-2 pt-6 text-left ${v.kind === 'video' ? 'bg-gradient-to-t from-black/60 to-transparent' : ''}`}>
+              <span className={`t-l2 ${v.kind === 'video' ? 'text-white' : 'text-[var(--tsr-text-primary)]'}`}>{v.name}</span>
+            </span>
           </button>
         )
       })}
@@ -46,7 +50,7 @@ export function IvyPane({ chosen, onPick, onConfirm, onClose }: { chosen: IvyId;
     <div data-ivy-pane className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start gap-2 px-5 pb-3 pt-5">
         <div className="min-w-0 flex-1">
-          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{onClose ? 'How Ivy looks' : 'How I look'}</h2>
+          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{onClose ? 'Change avatar' : 'How I look'}</h2>
           <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{onClose ? 'Try one, then confirm.' : 'Try one, then confirm. Or say keep.'}</p>
         </div>
         {onClose && <PaneClose onClose={onClose} />}

@@ -19,7 +19,7 @@ export const Mark: Story = {
       <Row label="On her screen and in the chat header">
         <span className="flex items-center gap-2">
           <IvyMark size={24} />
-          <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
+          <span className="t-h5 text-[var(--tsr-text-primary)]">Mia</span>
           <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
         </span>
       </Row>

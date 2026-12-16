@@ -16,7 +16,7 @@ export function Phone({ checked = false }: { checked?: boolean }) {
       <button type="button" onClick={() => navigator.clipboard?.writeText(window.location.href)} className="t-l1 mb-3 h-11 w-full max-w-[320px] rounded-lg bg-[var(--tsr-interactive-primary)] text-[var(--tsr-text-on-primary)]">
         Copy the link
       </button>
-      <button type="button" onClick={() => window.open(`mailto:?subject=Ivy%20round%20link&body=${encodeURIComponent(window.location.href)}`)} className="t-l1 h-11 w-full max-w-[320px] rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)]">
+      <button type="button" onClick={() => window.open(`mailto:?subject=Interview%20link&body=${encodeURIComponent(window.location.href)}`)} className="t-l1 h-11 w-full max-w-[320px] rounded-lg border border-[var(--tsr-border-primary)] text-[var(--tsr-text-primary)]">
         Email it to myself
       </button>
       <p className="t-p3 mt-6 text-[var(--tsr-text-subtle)]">The link stays open until {inviteDay()}.</p>

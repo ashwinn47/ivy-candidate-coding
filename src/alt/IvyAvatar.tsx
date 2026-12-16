@@ -58,7 +58,7 @@ export function IvyAvatar({ turn, speaking, size, level, nod, pulse }: { turn: O
   const tint = TINT[turn]
   return (
     <span data-ivy-avatar={turn} className="relative flex shrink-0 items-center justify-center" style={{ width: box, height: box }}>
-      <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={turn === 'ivy' ? 'Ivy is speaking' : turn === 'you' ? 'Ivy is listening' : 'Done'}>
+      <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={turn === 'ivy' ? 'Speaking' : turn === 'you' ? 'Listening' : 'Done'}>
         <defs>
           <clipPath id="ivy-disc">
             <circle cx="100" cy="100" r="96" />

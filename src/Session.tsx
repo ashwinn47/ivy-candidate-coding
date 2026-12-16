@@ -25,7 +25,7 @@ import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMute
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
-import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, type Change, type IvyId, type IvyKind } from './ivys'
+import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, useAgentName, type Change, type IvyId, type IvyKind } from './ivys'
 import { IvyPane } from './IvyChoice'
 import { CameraCard, CameraView, camUsable, drawnFrom, useCameraAvatars, type CameraActs } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
@@ -61,14 +61,14 @@ const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
 const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Try one on the right and confirm, or say keep.'
 const LOOK_KEPT = 'Good, I will stay as I am.'
 const IVY_CHANGED: Record<IvyKind, string> = {
-  video: '[warmly] Still me, Ivy, just a new look.',
-  voice: 'Just my voice from here. Still me, Ivy.',
+  video: '[warmly] Still me, just a new look.',
+  voice: 'Just my voice from here. Still me.',
 }
 // A press in the pane reaches the listening loop as this, then the look's id; the chat shows it in words.
 const IVY_PICK = '__ivy__'
 const pickSaid = (id: IvyId) => {
   const v = ivyOf(id)
-  return id === 'ivy' ? 'Keep this look.' : v.kind === 'voice' ? 'Just your voice, please.' : `${v.what.replace(/^Ivy as an? /, 'The ')}, please.`
+  return id === 'ivy' ? 'Keep this look.' : v.kind === 'voice' ? 'Just your voice, please.' : `${v.name}, please.`
 }
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. They are numbered on the right: say a number, or click one.'
 const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right.'
@@ -599,6 +599,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const change = useSyncExternalStore(onChangeAsked, changeAsked)
   // v330: how Ivy looks now, and whether her looks are on offer in the pane.
   const look = useSyncExternalStore(onIvyLook, ivyLook)
+  const agent = useAgentName()
   const [ivyOffer, setIvyOffer] = useState(false)
   // A look pressed while she is still offering: kept until she listens.
   const ivyPressed = useRef<IvyId | null>(null)
@@ -1295,10 +1296,10 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // The presenter's Delight menu: each of the seven, on demand.
   const [delightOpen, setDelightOpen] = useState(false)
   const DELIGHT: [string, () => void][] = [
-    ['1 · Ivy reacts to your work', () => cheer(`Nice, "${last?.result.tests.find((t) => t.pass)?.name ?? 'search ignores case'}" just went green.`)],
-    ['2 · Ivy celebrates a task', () => cheer('[excited] Nice work, task one is done! Search works now.')],
+    ['1 · Reacts to your work', () => cheer(`Nice, "${last?.result.tests.find((t) => t.pass)?.name ?? 'search ignores case'}" just went green.`)],
+    ['2 · Celebrates a task', () => cheer('[excited] Nice work, task one is done! Search works now.')],
     ['3 · Your avatar everywhere', () => setChosen((c) => c ?? (AVATARS.find((a) => a.id !== 'photo')?.id ?? null))],
-    ['4 · Ivy remembers your answers', () => cheer(callbackLine(icebreak.current.length ? icebreak.current : [ICEBREAKERS[0].demo]))],
+    ['4 · Remembers your answers', () => cheer(callbackLine(icebreak.current.length ? icebreak.current : [ICEBREAKERS[0].demo]))],
     ['5 · A calm nudge', () => cheer(IDLE)],
     ['6 · A kind ending', () => (stopSpeaking(), setFed(true), setPhase('done'))],
     ['7 · Your choices', () => setSettings(true)],
@@ -2362,7 +2363,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             {/* Which version of the assessment: coding, conversation only, whiteboard, spreadsheet. */}
             <KindSwitch />
           </span>
-          <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-label={muted ? 'Unmute Ivy' : 'Mute Ivy'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
+          <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute the voice' : 'Mute the voice'} aria-label={muted ? 'Unmute the voice' : 'Mute the voice'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
             <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
           </button>
           <button type="button" onClick={() => pause(!paused)} title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} className={`glass-btn ${paused ? 'is-on' : ''}`}>
@@ -2417,7 +2418,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
       <TwoLines data-end-line lh={45} className="t-n1 w-full max-w-[900px] text-[var(--tsr-text-tertiary)]">
         {!endOn ? '' : ivy === 'speaking' && saying ? <Spoken text={saying} upto={caption.length} /> : caption || lines.filter((l) => l.who === 'ivy').pop()?.text || ''}
       </TwoLines>
-      <p data-end-status className="t-p2 h-5 text-[var(--tsr-text-body)]">{endOver ? '' : ivy === 'listening' ? 'Listening to you' : ivy === 'speaking' ? 'Ivy is speaking' : ''}</p>
+      <p data-end-status className="t-p2 h-5 text-[var(--tsr-text-body)]">{endOver ? '' : ivy === 'listening' ? 'Listening to you' : ivy === 'speaking' ? `${agent} is speaking` : ''}</p>
     </div>
   )
   // The opening call is held on the set-up's screen: it stays up until Ivy turns to the code.
@@ -2549,7 +2550,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // its row across from Send (v286; it was right of Send in v284).
   const historyButton = (
     <span data-act="chat-history" data-open={historyOpen || undefined} className="flex">
-      <TsrIconButton icon="o-clock" title={historyOpen ? 'Back to Ivy' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
+      <TsrIconButton icon="o-clock" title={historyOpen ? 'Close history' : 'Chat history'} selected={historyOpen} onClick={() => (track(historyOpen ? 'Chat History Closed' : 'Chat History Opened'), setHistoryOpen((v) => !v))} />
     </span>
   )
   // Coding 3's column (v277), top to bottom: who the assessment is from; Files with Progress under it (the
@@ -2715,7 +2716,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         {phase !== 'hello' && !side && <SessionBar inert={!joined} className="bg-[var(--tsr-bg-surface)]" timer={recording} media={selfBar} actions={submitButton} />}
         {offline && (
           <div className="flex h-8 shrink-0 items-center justify-center gap-2 bg-[var(--tsr-warning-surface)] t-p3 text-[var(--tsr-warning-strong)]">
-            <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. Ivy will pick up where you were.
+            <Fa name="o-signal-slash" size={13} /> Connection lost. Your work is saved up to a moment ago; reconnecting. You will carry on from where you were.
           </div>
         )}
         {/* One row for the whole session: the stage (the call) or the workspace on the left, the channel on the right.
@@ -2778,7 +2779,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               {/* The Chat Header: the spark and her name. It is the chat with Ivy and
                   nothing else (Progress is on the left, Leave is in the bar at the top). */}
               <ChatHeader
-                title="Ivy"
+                title={agent}
                 height={WORKSPACE_STRIP}
                 className={fr('call')}
                 actions={
@@ -2813,7 +2814,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   speaking={!!saying && !paused}
                   line={saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
                   onSend={sendTyped}
-                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                  placeholder={replying ? 'Answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk, or type' : 'Ask anything'}
                   waiting={replying}
                   hearing={hearing}
                   status={<TurnStatus turn={turnNow} />}
@@ -2831,7 +2832,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               <div data-chat-foot className="shrink-0 border-t border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)]">
                 <ChatInput
                   onSend={sendTyped}
-                  placeholder={replying ? 'Ivy is answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk to Ivy, or type' : 'Ask Ivy anything'}
+                  placeholder={replying ? 'Answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk, or type' : 'Ask anything'}
                   waiting={replying}
                   speaking={!!saying && !paused}
                   hearing={hearing}
@@ -2990,7 +2991,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
             {/* 7 (v298): the candidate's own choices. Ivy's voice on or off (her words still show), and the theme. */}
             <div data-choices className="flex flex-col gap-3 border-t border-[var(--tsr-border-subtle)] pt-4">
               <label className="flex cursor-pointer items-center justify-between gap-3 t-p2 text-[var(--tsr-text-primary)]">
-                Ivy's voice
+                Spoken voice
                 <button type="button" role="switch" aria-checked={!muted} data-act="choice-voice" onClick={() => (setMuted(!muted), setMutedState(!muted), track(muted ? 'Voice On' : 'Voice Off'))} className={`t-focus relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${!muted ? 'bg-[var(--tsr-interactive-primary)]' : 'bg-[var(--tsr-border-primary)]'}`}>
                   <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[var(--tsr-bg-surface)] shadow-sm transition-transform duration-150 ${!muted ? 'translate-x-5' : ''}`} />
                 </button>
@@ -3126,6 +3127,7 @@ export function Spotlight({ sel }: { sel: string | null }) {
 // brief (`corner`), in its top right corner, where there are no words to cover. It stays inside the window.
 export type IvyAt = { sel: string; ms: number; corner?: boolean; edge?: boolean }
 export function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
+  const name = useAgentName()
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const sel = at?.sel
   const corner = !!at?.corner
@@ -3160,7 +3162,7 @@ export function IvyPointer({ at, click }: { at: IvyAt | null; click: number }) {
       <svg width="26" height="32" viewBox="0 0 18 22" className="drop-shadow-md">
         <path d="M1 1v17l4.6-4.2 3 7 2.9-1.3-3-6.8H15L1 1z" fill="var(--tsr-ai-purple)" stroke="var(--tsr-bg-surface)" strokeWidth="1.25" strokeLinejoin="round" />
       </svg>
-      <span className={`ivy-ptr-tag ${up ? 'is-up' : ''}`}>Ivy</span>
+      <span className={`ivy-ptr-tag ${up ? 'is-up' : ''}`}>{name}</span>
     </div>
   )
 }
@@ -3207,7 +3209,7 @@ export function Done({ run, used, avatar, avatarName }: { run: RunResult | null;
         </ul>
         <h2 className="mb-2 t-l1 text-[var(--tsr-text-primary)]">What happens next</h2>
         <ol data-done-next className="flex flex-col gap-2 t-p2 text-[var(--tsr-text-secondary)]">
-          <li>1. The {COMPANY} team reviews your work and Ivy's notes.</li>
+          <li>1. The {COMPANY} team reviews your work and the notes from this session.</li>
           <li>2. You hear back within three working days.</li>
           <li>3. You can close this window now.</li>
         </ol>

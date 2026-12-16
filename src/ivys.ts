@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { KIND } from './kind'
 
 // How Ivy looks (v330, Mani on 8 Dec: "introduce yourself as normal Ivy and then say you can choose alternate";
@@ -9,14 +10,15 @@ import { KIND } from './kind'
 // themselves by name; v330 added six 3D emoji characters, removed in v331 at Aswin's ask.)
 export type IvyKind = 'video' | 'voice'
 export type IvyId = 'ivy' | 'woman' | 'man' | 'voice'
-// `what`: for screen readers and the reports, never shown as a name. `face`: the Tavus face whose voice (and, for
+// `name` (v340, Aswin: "no need to mention Ivy anywhere in the flow ... add names to the ivy avatars"; Mani on 16 Dec:
+// label them): on the card, and what she is called on screen while she has that look. `what`: for the reports. `face`: the Tavus face whose voice (and, for
 // video, picture) she uses. `pic`: the card's picture; `round`: the small round picture of her, if any.
-export type IvyOption = { id: IvyId; kind: IvyKind; what: string; face: string; words: RegExp; pic?: string; round?: string }
+export type IvyOption = { id: IvyId; kind: IvyKind; name: string; what: string; face: string; words: RegExp; pic?: string; round?: string }
 export const IVYS: IvyOption[] = [
-  { id: 'ivy', kind: 'video', what: 'Ivy as she is', face: 'r6aee61efd1c', words: /\b(keep|same|stay|as you are|this one|no thanks|fine)\b/, pic: '/ivys/card/ivy.jpg', round: '/ivys/ivy.jpg' },
-  { id: 'woman', kind: 'video', what: 'Ivy as a woman', face: 'rc2146c13e81', words: /\b(woman|female|lady|girl)\b/, pic: '/ivys/card/olivia.jpg', round: '/ivys/olivia.jpg' },
-  { id: 'man', kind: 'video', what: 'Ivy as a man', face: 'ra066ab28864', words: /\b(man|male|guy|gentleman)\b/, pic: '/ivys/card/raj.jpg', round: '/ivys/raj.jpg' },
-  { id: 'voice', kind: 'voice', what: 'Ivy as a voice only', face: 'r6aee61efd1c', words: /\b(voice|audio|no (video|picture|face)|just (talk|speak))\b/ },
+  { id: 'ivy', kind: 'video', name: 'Mia', what: 'as she is', face: 'r6aee61efd1c', words: /\b(mia|keep|same|stay|as you are|this one|no thanks|fine)\b/, pic: '/ivys/card/ivy.jpg', round: '/ivys/ivy.jpg' },
+  { id: 'woman', kind: 'video', name: 'Olivia', what: 'a woman', face: 'rc2146c13e81', words: /\b(olivia|woman|female|lady|girl)\b/, pic: '/ivys/card/olivia.jpg', round: '/ivys/olivia.jpg' },
+  { id: 'man', kind: 'video', name: 'Raj', what: 'a man', face: 'ra066ab28864', words: /\b(raj|man|male|guy|gentleman)\b/, pic: '/ivys/card/raj.jpg', round: '/ivys/raj.jpg' },
+  { id: 'voice', kind: 'voice', name: 'Voice only', what: 'a voice only', face: 'r6aee61efd1c', words: /\b(voice|audio|no (video|picture|face)|just (talk|speak))\b/ },
 ]
 export const ivyOf = (id: IvyId) => IVYS.find((v) => v.id === id) ?? IVYS[0]
 // What a spoken answer picks, if anything ("the woman", "just your voice"). Her own look last, as "keep" is the
@@ -31,6 +33,10 @@ let now: IvyOption = IVYS[0]
 const lookSubs = new Set<() => void>()
 export const ivyNow = () => now
 export const onIvyLook = (f: () => void) => (lookSubs.add(f), () => void lookSubs.delete(f))
+// What the candidate sees her called (v340): the name of the look she has; in voice only, and in the versions with no
+// looks to choose, what she is. "Ivy" is our name for her and is nowhere in the flow.
+export const agentName = () => (PICK_IVY && now.kind === 'video' ? now.name : 'AI agent')
+export const useAgentName = () => useSyncExternalStore(onIvyLook, agentName)
 export function setIvyLook(id: IvyId) {
   now = ivyOf(id)
   lookSubs.forEach((f) => f())

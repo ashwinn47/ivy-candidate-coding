@@ -27,14 +27,14 @@ export const Header: Story = {
   render: () => (
     <div className="flex flex-col gap-6">
       <Pane>
-        <ChatHeader title="Ivy" icon={<IvyMark size={16} />} height={45} actions={leave} />
+        <ChatHeader title="Mia" icon={<IvyMark size={16} />} height={45} actions={leave} />
       </Pane>
       <Pane>
-        <ChatHeader title="Ivy" icon={<IvyMark size={16} />} actions={leave} />
+        <ChatHeader title="Mia" icon={<IvyMark size={16} />} actions={leave} />
       </Pane>
       {/* Before the chat is in: the title is held back, Leave is there. */}
       <Pane>
-        <ChatHeader title="Ivy" icon={<IvyMark size={16} />} height={45} quiet actions={leave} />
+        <ChatHeader title="Mia" icon={<IvyMark size={16} />} height={45} quiet actions={leave} />
       </Pane>
     </div>
   ),

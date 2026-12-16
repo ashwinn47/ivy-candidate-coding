@@ -139,7 +139,7 @@ export function Landing({ onStart, closedDays, priorConsent }: { onStart: () => 
                   <p data-landing-ivy className="mt-3 flex items-center gap-2 t-p1 text-[var(--tsr-text-body)]">
                     {/* In the avatar versions, her face (v272, a still of the Tavus "Ivy" face: no call is started for it). */}
                     {LOOK === 'video' ? <img data-landing-ivy-face src={TAVUS_FACE ? '/ivy-face-coding4.jpg' : '/ivy-face.webp'} alt="" width={24} height={24} className="h-6 w-6 shrink-0 rounded-full object-cover" /> : <IvyMark size={24} />}
-                    With Ivy, an AI agent
+                    With an AI agent
                   </p>
                   {/* How long it takes, and the day the invitation runs out. Each says what it is in a quiet line
                       above, and each value is in one size and one weight from its first word to its last: no

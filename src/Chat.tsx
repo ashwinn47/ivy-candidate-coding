@@ -95,10 +95,10 @@ export function ChatNote({ tone, t, after = false, children }: { tone?: 'ok' | '
   )
 }
 
-// Ivy is about to answer: the three dots of the file's typing indicator (Loading tier 1), where her reply will be.
+// About to answer: the three dots of the file's typing indicator (Loading tier 1), where her reply will be.
 export function ChatTyping() {
   return (
-    <div data-typing role="status" aria-label="Ivy is about to answer" className="chat-typing mt-8 flex h-[33px] items-center gap-1.5 first:mt-0">
+    <div data-typing role="status" aria-label="About to answer" className="chat-typing mt-8 flex h-[33px] items-center gap-1.5 first:mt-0">
       <i />
       <i />
       <i />
@@ -131,7 +131,7 @@ export const CHAT_MAX = 500
 // `onLeaveEmpty`: the box was left (or Escape pressed) with nothing in it (v240).
 // `before`: something at the left end of the row, across from Send (Coding 3's chat history, v286; it was after
 // Send, `after`, in v284). `tight`: the row of buttons 8 from the sides, not 16 (Coding 3, v287).
-export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty, before, after, tight = false }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void; before?: ReactNode; after?: ReactNode; tight?: boolean }) {
+export function ChatInput({ onSend, placeholder = 'Ask anything', speaking = false, disabled = false, waiting = false, status, hearing = false, orb = true, autoFocus = false, onLeaveEmpty, before, after, tight = false }: { onSend: (text: string) => void; placeholder?: string; speaking?: boolean; disabled?: boolean; waiting?: boolean; status?: ReactNode; hearing?: boolean; orb?: boolean; autoFocus?: boolean; onLeaveEmpty?: () => void; before?: ReactNode; after?: ReactNode; tight?: boolean }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
@@ -166,7 +166,7 @@ export function ChatInput({ onSend, placeholder = 'Ask Ivy anything', speaking =
         maxLength={CHAT_MAX}
         disabled={disabled || waiting}
         placeholder={placeholder}
-        aria-label="Message to Ivy"
+        aria-label="Your message"
         onChange={(e) => setText(e.target.value)}
         autoFocus={autoFocus}
         onBlur={() => !text.trim() && onLeaveEmpty?.()}

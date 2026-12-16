@@ -59,7 +59,7 @@ export const PushPaneHeaders: Story = {
     <div className="flex flex-col gap-6">
       <div className="w-[328px] border border-[var(--tsr-border-subtle)]">
         <PushPaneHeader
-          title="Ivy"
+          title="Mia"
           height={45}
           actions={
             <TsrButton type="primary-destructive" icon="o-phone-down">

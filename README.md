@@ -149,6 +149,14 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No "Ivy" in the flow, and names on the avatars (v340)
+
+Prompt: "no need to mention Ivy anywhere in the flow from landing page till the end. add names to the ivy avatars"
+
+- The candidate no longer sees or hears "Ivy": the landing page, set-up, calls, workspace, help pages, the project's README, tooltips, the tab title and the end. She introduces herself as an AI agent. "Ivy" stays our name for her in the code and in the analytics events.
+- **Her avatars have names** on their cards: Mia (the default), Olivia, Raj, and Voice only. A name can be said to pick one. The name of the one she has is used where she has to be called something: the chat's title, "Raj is speaking", her pointer. In voice only, and in the versions with no avatars to choose, it is "AI agent" (`agentName` in `src/ivys.ts`).
+- Code that was there at the start is marked Northwind, not Ivy, in the file history and beside each line.
+
 ## Ivy alone in the conversation (v339)
 
 Prompt: "No need to show candidate avatar during only conversation"

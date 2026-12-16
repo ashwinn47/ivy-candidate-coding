@@ -74,7 +74,7 @@ function Loader() {
     </div>
   )
 }
-const SAYS: Record<string, string> = { coding: 'Setting up your workspace', coding2: 'Setting up your workspace', conversation: 'Getting Ivy ready', whiteboard: 'Opening your whiteboard', spreadsheet: 'Opening your spreadsheet' }
+const SAYS: Record<string, string> = { coding: 'Setting up your workspace', coding2: 'Setting up your workspace', conversation: 'Getting your interview ready', whiteboard: 'Opening your whiteboard', spreadsheet: 'Opening your spreadsheet' }
 function Entering() {
   return (
     <div data-entering={KIND} role="status" className="fade-in absolute inset-0 flex flex-col items-center justify-center gap-6 bg-[var(--tsr-bg-surface)]">

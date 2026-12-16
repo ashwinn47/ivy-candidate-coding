@@ -44,7 +44,7 @@ function Where({ at, label }: { at: Part; label: string }) {
         <line x1="92" y1="0" x2="92" y2="176" stroke={C.soft} />
         <line x1="330" y1="0" x2="330" y2="176" stroke={C.soft} />
         <rect x="330" y="0" width="110" height="176" fill={at === 'chat' ? C.pale : C.white} stroke={at === 'chat' ? C.blue : 'none'} strokeWidth="2" />
-        <text x="340" y="11" fontSize="8" fill={C.dim}>Chat with Ivy</text>
+        <text x="340" y="11" fontSize="8" fill={C.dim}>Chat</text>
         {[30, 52, 74].map((y) => <rect key={y} x="340" y={y} width="76" height="14" rx="4" fill={C.fill} />)}
         <rect x="340" y="150" width="90" height="20" rx="4" fill={C.white} stroke={C.line} />
         {/* tab strip, with Run tests at its right end */}

@@ -25,7 +25,7 @@ export const Thread: Story = {
         <IvyMark size={32} />
         <span className="flex min-w-0 flex-1 flex-col items-start">
           <span className="mb-1 flex items-baseline gap-2 t-p3">
-            <span className="font-medium">Ivy</span>
+            <span className="font-medium">Mia</span>
             <span className="text-[var(--tsr-text-subtle)]">10:20</span>
           </span>
           <TsrBubble from="recipient">Before we get to the code, tell me a little about yourself and the work you have been doing.</TsrBubble>
@@ -42,7 +42,7 @@ export const Thread: Story = {
         <IvyMark size={32} />
         <span className="flex min-w-0 flex-1 flex-col items-start">
           <span className="mb-1 flex items-baseline gap-2 t-p3">
-            <span className="font-medium">Ivy</span>
+            <span className="font-medium">Mia</span>
             <span className="text-[var(--tsr-text-subtle)]">10:21</span>
           </span>
           <TsrBubble from="recipient">
@@ -77,7 +77,7 @@ export const TypedAsSpoken: Story = {
             <IvyMark size={32} />
             <span className="flex min-w-0 flex-1 flex-col items-start">
               <span className="mb-1 flex items-baseline gap-2 t-p3">
-                <span className="font-medium">Ivy</span>
+                <span className="font-medium">Mia</span>
                 <span className="text-[var(--tsr-text-subtle)]">10:20</span>
               </span>
               <TsrBubble from="recipient">

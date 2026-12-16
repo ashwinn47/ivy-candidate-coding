@@ -63,7 +63,7 @@ export function IvyVideo(p: Props) {
   // v335 (Aswin: "in voice add the orb"): voice only is the orb, as in the orb versions, moving with her voice.
   if (look.kind === 'voice')
     return (
-      <span data-ivy-video={p.turn} data-ivy-look="voice" {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change Ivy', onDoubleClick: () => askChange('ivy') } : {})} className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`} style={{ width: box, height: box }}>
+      <span data-ivy-video={p.turn} data-ivy-look="voice" {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change avatar', onDoubleClick: () => askChange('ivy') } : {})} className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`} style={{ width: box, height: box }}>
         <OrbBall turn={p.turn} speaking={p.speaking} size={p.size} level={p.level} nod={p.nod} pulse={p.pulse} />
       </span>
     )
@@ -72,7 +72,7 @@ export function IvyVideo(p: Props) {
       data-ivy-video={live ? p.turn : 'waiting'}
       data-ivy-look={look.id}
       // v322 (UX-1356 item 4): in Coding 4 a double click on her opens the faces to change to.
-      {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change Ivy', onDoubleClick: () => askChange('ivy') } : {})}
+      {...(PICK_IVY ? { 'data-change': 'ivy', title: 'Double-click to change avatar', onDoubleClick: () => askChange('ivy') } : {})}
       className={`relative flex shrink-0 items-center justify-center ${PICK_IVY ? 'cursor-pointer' : ''}`}
       style={{ width: box, height: box }}
     >
@@ -83,7 +83,7 @@ export function IvyVideo(p: Props) {
         {stillPic && <img key={look.id} src={stillPic} alt="" draggable={false} className="intro-in absolute inset-0 h-full w-full object-cover" />}
         {live && look.kind === 'video' && !stillPic && (
           <span className="intro-in block h-full w-full">
-            <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback aria-label={p.turn === 'ivy' ? 'Ivy is speaking' : p.turn === 'you' ? 'Ivy is listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
+            <video ref={ref} autoPlay muted playsInline disablePictureInPicture disableRemotePlayback aria-label={p.turn === 'ivy' ? 'Speaking' : p.turn === 'you' ? 'Listening' : 'Done'} className="h-full w-full object-cover" style={{ transform: 'scale(1.3) translateY(11%)' }} />
           </span>
         )}
       </span>

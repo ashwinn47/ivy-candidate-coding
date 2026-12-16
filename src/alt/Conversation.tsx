@@ -126,7 +126,7 @@ export function ConversationSession() {
     setChecking(true)
     // v248 (Mani on 1 Dec): she asks for the name, keeps asking until she has it, welcomes them by it, and flags
     // a name that is not the invited one (the identity layer).
-    await ivy.say('[warmly] Hello, I am Ivy! A quick check before we start: can you hear me? Tell me your name.')
+    await ivy.say('[warmly] Hello, I am an AI agent! A quick check before we start: can you hear me? Tell me your name.')
     let said = await ivy.listen(`Yes, I can hear you. I am ${CANDIDATE.first}.`)
     if (/\b(no|not|can'?t|cannot|barely)\b/i.test(said) && !nameIn(said)) {
       await ivy.say('Check that your sound is on and turned up. Then tell me your name.')

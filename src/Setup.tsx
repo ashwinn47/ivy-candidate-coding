@@ -48,7 +48,7 @@ const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idl
 const say = (at: SetupAt): string => natural(written(at))
 const written = (at: SetupAt): string => {
   // She does not greet them by the invite's name before she has asked for it (v248).
-  if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : "I'm Ivy, an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
+  if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : "I'm an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Press Allow microphone, then choose Allow when your browser asks.'
@@ -373,7 +373,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
     if (at.step === 'ready') return onDone(camId, log)
   }
-  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who Ivy is' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : at.cam === 'on' && at.look !== 'seen' ? 'Seen' : 'All set') : 'Begin'
+  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who is calling' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : at.cam === 'on' && at.look !== 'seen' ? 'Seen' : 'All set') : 'Begin'
   // One move back: to the start of the check before this one. The first screen has nothing behind it.
   const backward = () => {
     if (at.step === 'ready') return go({ step: 'camera' })
@@ -540,12 +540,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    // Who is speaking: her orb (its light moving while she speaks), her name, and what she is. One row; her
+    // Who is speaking: her orb (its light moving while she speaks), and what she is. One row; her
     // line under it shows when she speaks.
     <div data-ivy-head className="flex items-center gap-2">
       <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
-      <span className="t-h5 text-[var(--tsr-text-primary)]">Ivy</span>
-      <span className="t-p3 text-[var(--tsr-text-body)]">AI agent</span>
+      <span className="t-h5 text-[var(--tsr-text-primary)]">AI agent</span>
     </div>
   )
   // The three checks: done, in hand, to come. They are not shown before the first check starts.
@@ -682,7 +681,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     (call.voice || call.state === 'listening' ? (
       <div data-listening="listening" className="flex items-start gap-2">
         <YouOrb size={16} speaking={!!call.you || !!call.voice} className="mt-px" />
-        <p className="t-p3 text-[var(--tsr-text-body)]">{call.voice || call.you ? 'Ivy is listening to you' : 'Ivy is listening'}</p>
+        <p className="t-p3 text-[var(--tsr-text-body)]">{call.voice || call.you ? 'Listening to you' : 'Listening'}</p>
       </div>
     ) : (
       <p data-listening={call.state} className="flex items-center gap-2 t-p3 text-[var(--tsr-text-body)]">

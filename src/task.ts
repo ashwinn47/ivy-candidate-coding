@@ -59,7 +59,7 @@ export const HELP_FILES: File[] = (
       page(
         'Help',
         `
-Short pages on how to use this workspace. Open one from here, ask Ivy in the chat, or press **Command K** and type what you need.
+Short pages on how to use this workspace. Open one from here, ask in the chat, or press **Command K** and type what you need.
 
 - [Install the dependencies](help/install.md)
 - [Start the app](help/run-the-app.md)
@@ -159,7 +159,7 @@ The tests are in \`src/App.test.jsx\`. You can add your own there, and they run 
 
 ![Submit is at the top right of the window](illustration:where/submit)
 
-After that Ivy asks four short questions about your work, and the session ends.
+After that come four short questions about your work, and the session ends.
 
 Submit is also how you finish early: there is no separate Leave.
 `,
@@ -223,7 +223,7 @@ export const STEPS: Step[] = [
   { id: 't1', title: 'Task 1: Search is too strict', hint: '`src/App.jsx`, then run the tests again', task: TASKS[0] },
   { id: 't2', title: "Task 2: Favorites don't work", hint: '`src/App.jsx`: the star and the count', task: TASKS[1] },
   { id: 't3', title: 'Task 3: Add sorting', hint: 'a labelled `<select>` above the list', task: TASKS[2] },
-  { id: 'submit', title: 'Submit', hint: 'At the top right; it runs the tests first, Ivy asks four questions after' },
+  { id: 'submit', title: 'Submit', hint: 'At the top right; it runs the tests first, then come four questions' },
 ]
 
 // The project map: the whole task as a checklist, in groups. Getting set up is its own block, the way a game keeps
