@@ -176,10 +176,18 @@ export async function elevenReady(): Promise<boolean> {
 // mute control in the presenter's strip (v) silences her, and turns her back on. (Until v269 the prototype started
 // her muted on every load.)
 let muted = false
+// Ducked (v342): while the candidate hears how one of her looks sounds, her line goes on in silence, its words showing.
+let ducked = false
+const volume = () => (muted || ducked ? 0 : 1)
+export function setDucked(v: boolean) {
+  ducked = v
+  setTavusVolume(paused ? 0 : volume())
+  if (audio) audio.volume = volume()
+}
 export function setMuted(v: boolean) {
   muted = v
-  setTavusVolume(v ? 0 : 1)
-  if (audio) audio.volume = v ? 0 : 1
+  setTavusVolume(volume())
+  if (audio) audio.volume = volume()
   if (v) window.speechSynthesis?.cancel()
 }
 export const isMuted = () => muted
@@ -207,7 +215,7 @@ export function setPaused(v: boolean) {
     pausedTotal += performance.now() - pausedAt
     paused = false
     hold?.resume()
-    setTavusVolume(muted ? 0 : 1)
+    setTavusVolume(volume())
     audio?.play().catch(() => {})
     resumers.splice(0).forEach((r) => r())
   }
@@ -259,7 +267,7 @@ function watchVoice(mine: number, onVoice: () => void): () => void {
       raf = requestAnimationFrame(loop)
       const dt = t - last
       last = t
-      if (paused || t - t0 < 500) return
+      if (paused || ducked || t - t0 < 500) return
       an.getFloatTimeDomainData(buf)
       let sum = 0
       for (const v of buf) sum += v * v
@@ -305,7 +313,7 @@ function viaTavus(voiced: string, onWord: ((upto: number) => void) | undefined, 
     let raf = 0
     let t0 = 0
     let last = -1
-    setTavusVolume(muted || paused ? 0 : 1)
+    setTavusVolume(paused ? 0 : volume())
     const unwatch = watchVoice(mine, () => {
       if (done || mine !== turn) return
       cut = true

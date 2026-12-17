@@ -27,6 +27,7 @@ import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
 import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, useAgentName, type Change, type IvyId, type IvyKind } from './ivys'
 import { IvyPane } from './IvyChoice'
+import { playSample, stopSample, useSample } from './sample'
 import { CameraCard, CameraView, camUsable, drawnFrom, useCameraAvatars, type CameraActs } from './CameraAvatars'
 import { spoken as asSaid } from './natural'
 import { TurnStatus, type Turn } from './alt/TurnStatus'
@@ -58,7 +59,7 @@ const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 // v330: her other looks, offered once she has said who she is; why to choose and what it changes, in one line.
-const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Pick one on the right and close the panel, or say keep.'
+const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Click one on the right to hear it, then close the panel. Or say keep.'
 const LOOK_KEPT = 'Good, I will stay as I am.'
 const IVY_CHANGED: Record<IvyKind, string> = {
   video: '[warmly] Still me, just a new look.',
@@ -390,7 +391,9 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // `talkRef`: the candidate is in the middle of saying something; her next scripted line waits for them.
   const talkRef = useRef(false)
   const canListen = joined && phase !== 'done' && !saying && !replying
-  const hearing = (ivy === 'listening' || (canDictate && canListen)) && !demo && micOn && !camHold
+  // How one of her looks sounds, being played (v342): she is speaking, and the microphone waits.
+  const sampling = useSample()
+  const hearing = !sampling && (ivy === 'listening' || (canDictate && canListen)) && !demo && micOn && !camHold
   // How loud the candidate is, while she hears them: shown in the input, so they can see it is working.
   const voiceLevel = useMicLevel(hearing, '', () => {})
   // Ivy on video (v255): the Tavus call ends with the session (left, or done), a moment after her last line, so it
@@ -1213,8 +1216,18 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     pick: tryDrawing,
   }
   const ivyBefore = useRef<IvyId>('ivy')
-  const tryIvy = (id: IvyId) => (setIvyLook(id), track('Ivy Tried', { ivy: id }))
+  // A press on a look: it is on her at once, and says the same line in its own voice (v342). On the call it answers her
+  // offer, so she stops there; in the workspace her line goes on in silence under it. A press starts the wait for an
+  // answer again, as a word heard does.
+  const tryIvy = (id: IvyId) => {
+    setIvyLook(id)
+    track('Ivy Tried', { ivy: id })
+    heardCount.current++
+    if (ivyOffer && saying) stopSpeaking()
+    playSample(id)
+  }
   const settleIvy = async () => {
+    stopSample()
     const id = ivyLook().id
     if (id === ivyBefore.current) return
     // Changed again before she finished her line: only the last one moves her call.
@@ -1224,6 +1237,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   }
   // Her offer on the call, closed: the look that is on is the answer. If she is still offering, she stops there.
   const closeOffer = () => {
+    stopSample()
     setIvyOffer(false)
     const id = ivyLook().id
     if (listenResolve.current) listenResolve.current(IVY_PICK + id, pickSaid(id))
@@ -1353,6 +1367,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         if (!on) return
         setHelloAt('greet')
         setIvyOffer(false)
+        stopSample()
         const pick = said?.startsWith(IVY_PICK) ? ivyOf(said.slice(IVY_PICK.length) as IvyId) : ((said && ivyFrom(said)) || ivyLook())
         track('Ivy Look Offered', { picked: pick.id })
         if (pick.id !== before && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
@@ -2678,7 +2693,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   // for the time under the last turn.
   // Whose turn it is, in words beside the orb (v248): speaking, waiting on the candidate, or hearing them.
 // The intro's card on the call, under Ivy's line (v254).
-    const turnNow: Turn = saying && !paused ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
+    const turnNow: Turn = (saying && !paused) || sampling ? 'ivy' : replying || owed ? null : voice || youSpeak ? 'hearing' : ivy === 'listening' ? 'you' : null
   const threadEl = (
     <div data-thread data-spot="chat" className="min-h-0 flex-1 overflow-auto bg-[var(--tsr-bg-surface)] px-4 pb-8 pt-4">
       {turns.map((turn, i) =>
@@ -2824,8 +2839,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   history={historyOpen ? threadEl : undefined}
                   // Orange while she speaks or is about to answer; blue the moment she is done, as the candidate's
                   // microphone (v243: "the orb is not pulsating or turning blue for candidate to respond").
-                  turn={(saying && !paused) || replying || owed ? 'ivy' : 'you'}
-                  speaking={!!saying && !paused}
+                  turn={(saying && !paused) || sampling || replying || owed ? 'ivy' : 'you'}
+                  speaking={(!!saying && !paused) || !!sampling}
                   line={saying || caption ? <Spoken text={saying || caption} upto={caption.length} /> : lines.filter((l) => l.who === 'ivy').pop()?.text ?? ''}
                   onSend={sendTyped}
                   placeholder={replying ? 'Answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk, or type' : 'Ask anything'}
@@ -2848,7 +2863,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                   onSend={sendTyped}
                   placeholder={replying ? 'Answering' : ivy === 'listening' ? 'Say it, or type your answer' : canDictate && !demo ? 'Talk, or type' : 'Ask anything'}
                   waiting={replying}
-                  speaking={!!saying && !paused}
+                  speaking={(!!saying && !paused) || !!sampling}
                   hearing={hearing}
                   // That she hears the candidate is the orb in the input's corner, blue and moving with their voice
                   // (v236). Beside it, whose turn it is in words (v248, Mani: "show some statuses").
@@ -2932,7 +2947,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                 ? {
                     line: phase === 'wrap' && !wrapOn ? '' : caption || lines.filter((l) => l.who === 'ivy').pop()?.text || '',
                     full: saying,
-                    ivy: paused ? 'quiet' : ivy,
+                    ivy: paused ? 'quiet' : sampling ? 'speaking' : ivy,
                     you: youSpeak && !paused,
                     voice: voice || heard,
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,

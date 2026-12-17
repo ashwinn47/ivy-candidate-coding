@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { IVYS, type IvyId } from './ivys'
+import { loadSamples, useSample } from './sample'
 import { OrbBall } from './alt/IvyOrb'
 import { TsrIconButton } from './tessera'
 
@@ -7,6 +9,8 @@ import { TsrIconButton } from './tessera'
 // a square same as avatars"): her own face first, a woman, a man, and her voice alone as the orb. Each has its name on
 // the foot (v340, Aswin and Mani on 16 Dec), as the candidate's own cards do. The chosen one is ringed.
 export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId) => void }) {
+  const heard = useSample()
+  useEffect(loadSamples, [])
   return (
     <div data-ivy-cards role="radiogroup" aria-label="Avatars" className="grid grid-cols-2 content-start gap-3">
       {IVYS.map((v, i) => {
@@ -27,7 +31,7 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
               <img src={v.pic} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]" />
             ) : (
               <span className="mb-5 flex">
-                <OrbBall turn="ivy" speaking={false} size={72} />
+                <OrbBall turn="ivy" speaking={heard === v.id} size={72} />
               </span>
             )}
             <span className={`absolute inset-x-0 bottom-0 px-3 pb-2 pt-6 text-left ${v.kind === 'video' ? 'bg-gradient-to-t from-black/60 to-transparent' : ''}`}>
@@ -41,7 +45,7 @@ export function IvyCards({ chosen, onPick }: { chosen: IvyId; onPick: (id: IvyId
 }
 
 // The same, as a push pane (as the candidate's own avatar pane, Intro.tsx AvatarPane), with its heading.
-// A press puts the look on Ivy at once, while she goes on, and closing the pane is all there is to it (v341, Aswin: "no
+// A press puts the look on Ivy at once and plays the same line in its voice (v342, src/sample.ts), and closing the pane is all there is to it (v341, Aswin: "no
 // need for confirm button. if the user selects and closes the side pane, its applied"; v336 to v340 had Confirm).
 // `offer`: she is offering her looks on the call, where "keep" can be said too.
 export function IvyPane({ chosen, onPick, onClose, offer }: { chosen: IvyId; onPick: (id: IvyId) => void; onClose: () => void; offer?: boolean }) {
@@ -50,7 +54,7 @@ export function IvyPane({ chosen, onPick, onClose, offer }: { chosen: IvyId; onP
       <div className="flex shrink-0 items-start gap-2 px-5 pb-3 pt-5">
         <div className="min-w-0 flex-1">
           <h2 className="t-h5 text-[var(--tsr-text-primary)]">{offer ? 'How I look' : 'Change avatar'}</h2>
-          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{offer ? 'Click one, or say keep.' : 'Click one.'}</p>
+          <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{offer ? 'Click one to hear it, or say keep.' : 'Click one to hear it.'}</p>
         </div>
         <PaneClose onClose={onClose} />
       </div>

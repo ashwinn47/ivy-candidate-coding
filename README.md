@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Hear each avatar (v342)
+
+Prompt: "start with the voices and deploy the link" (from the 16 Dec review: clicking an avatar repeats the same line in its own voice)
+
+- A press on one of her avatars plays the same line in its voice, at once: "Hi! This is how I'll sound during your assessment." Her picture and the status show her speaking while it plays, and the microphone waits, so the clip is not taken for an answer.
+- The clips (`public/ivys/voice`) are the Tavus voices themselves, recorded once from a call with each face, since joining a call takes seconds and costs minutes. Voice only is the default voice, so it plays Mia's. If a face or its voice changes, its clip has to be recorded again (`src/sample.ts`).
+- During her offer on the call, a press stops her line. In the workspace her line goes on in silence under the clip, its words showing.
+- Closing the pane stops the clip. Muted in the presenter's bar, nothing plays.
+
 ## No Confirm in the avatar panes (v341)
 
 Prompt: "no need for confirm button. if the user selects and closes the side pane, its applied"
