@@ -41,7 +41,6 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   const [waitingFor, setWaitingFor] = useState(false)
   // Cut short and listening for what the candidate has to say (v248): their turn, as when she waits for an answer.
   const [held, setHeld] = useState(false)
-  const demoAnswer = useRef('')
   const queue = useRef<Promise<void>>(Promise.resolve())
   const answerRef = useRef(answer)
   answerRef.current = answer
@@ -93,9 +92,8 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
   // A line of the script, in the queue after anything she is saying or answering.
   const say = useCallback((text: string) => (queue.current = queue.current.then(() => sayNow(text))), [])
 
-  // She waits for an answer. `demo` is what the presenter's Next sends for the candidate.
-  const listen = useCallback((demo = '') => {
-    demoAnswer.current = demo
+  // She waits for an answer. `_sample` is the kind of answer expected, for reading the script.
+  const listen = useCallback((_sample?: string) => {
     asked.current = lastSaid.current
     nudges.current = 0
     partial.current = ''
@@ -181,13 +179,7 @@ export function useIvy({ answer, listening, remark }: { answer: (q: string) => s
     return () => window.clearTimeout(t)
   }, [waitingFor, saying, replying, voice, say])
 
-  // The presenter's Next: the answer she waits for is given for the candidate, or the line she is on is cut.
-  const skip = useCallback(() => {
-    if (awaiting.current) return ((partial.current = ''), send(demoAnswer.current || 'Let us move on.', 'typed'))
-    stopSpeaking()
-  }, [send])
-
-  return { lines, add, ivy, saying, caption, voice, replying, waitingFor, held, hearing, say, listen, send, skip, alive, wait, canDictate }
+  return { lines, add, ivy, saying, caption, voice, replying, waitingFor, held, hearing, say, listen, send, alive, wait, canDictate }
 }
 export type IvyVoice = ReturnType<typeof useIvy>
 

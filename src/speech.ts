@@ -173,7 +173,7 @@ export async function elevenReady(): Promise<boolean> {
 
 // Mute keeps the pacing and captions but no sound: the clip plays silent, the browser voice is not started.
 // v270 ("keep the ivy audio on until muted on v toggle"): she speaks from the start everywhere; in the prototype the
-// mute control in the presenter's strip (v) silences her, and turns her back on. (Until v269 the prototype started
+// the switch in Settings silences her, and turns her back on. (Until v269 the prototype started
 // her muted on every load.)
 let muted = false
 // Ducked (v342): while the candidate hears how one of her looks sounds, her line goes on in silence, its words showing.

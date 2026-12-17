@@ -48,7 +48,6 @@ type Task = {
   ask: string;
   cells: string[];
   want: (id: string, v: Record<string, Value>) => number;
-  demo: (id: string) => string;
   near?: boolean;
 };
 const n = (v: Value | undefined) => (typeof v === "number" ? v : 0);
@@ -61,7 +60,6 @@ const TASKS: Task[] = [
       const r = id.slice(1);
       return n(v[`B${r}`]) + n(v[`C${r}`]) + n(v[`D${r}`]);
     },
-    demo: (id) => `=SUM(B${id.slice(1)}:D${id.slice(1)})`,
   },
   {
     name: "Totals by month",
@@ -76,7 +74,6 @@ const TASKS: Task[] = [
             : n(v[`${id[0]}${r}`])),
         0,
       ),
-    demo: (id) => `=SUM(${id[0]}2:${id[0]}7)`,
   },
   {
     name: "Growth",
@@ -86,7 +83,6 @@ const TASKS: Task[] = [
       const r = id.slice(1);
       return (n(v[`D${r}`]) - n(v[`B${r}`])) / n(v[`B${r}`]);
     },
-    demo: (id) => `=(D${id.slice(1)}-B${id.slice(1)})/B${id.slice(1)}`,
     near: true,
   },
 ];
@@ -177,19 +173,6 @@ export function SpreadsheetSession() {
       check();
     return true;
   };
-  // The presenter's Next while the candidate works: the task's cells filled with formulas, then Check.
-  const onNext = () => {
-    if (!checked.current || at < 0 || at >= TASKS.length) return false;
-    const t = TASKS[at];
-    setRaw((r) => ({
-      ...r,
-      ...Object.fromEntries(t.cells.map((id) => [id, t.demo(id)])),
-    }));
-    setSel(t.cells[t.cells.length - 1]);
-    window.setTimeout(check, 600);
-    return true;
-  };
-
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl;
     await ivy.say(
@@ -340,17 +323,7 @@ export function SpreadsheetSession() {
     <AltShell
       answer={answer}
       remark={remark}
-      onNext={onNext}
       run={run}
-      step={
-        at < 0
-          ? "Opening"
-          : at >= TASKS.length
-            ? over
-              ? "Closing"
-              : "Last question"
-            : `Task ${at + 1} of ${TASKS.length}`
-      }
       side={(ctl) => (
         <div
           data-sheet-task

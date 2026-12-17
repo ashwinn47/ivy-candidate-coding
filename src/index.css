@@ -117,19 +117,7 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 @keyframes ptr-click { from { transform: scale(0.4); opacity: 0.7; } to { transform: scale(1.6); opacity: 0; } }
 .ptr-click { animation: ptr-click 350ms ease-out both; }
 
-/* The presenter's bar: dark glass over the workspace, the same in light and dark mode. */
 .glass { background: color-mix(in srgb, var(--tsr-zinc-950, black) 62%, transparent); border: 1px solid color-mix(in srgb, white 16%, transparent); box-shadow: 0 8px 32px color-mix(in srgb, black 35%, transparent), inset 0 1px 0 color-mix(in srgb, white 12%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); color: white; }
-.glass-btn { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; border-radius: 8px; color: color-mix(in srgb, white 88%, transparent); transition: background-color 150ms; }
-.glass-btn:hover:not(:disabled) { background: color-mix(in srgb, white 14%, transparent); }
-.glass-btn:active:not(:disabled) { background: color-mix(in srgb, white 22%, transparent); }
-.glass-btn:focus-visible { outline: 2px solid white; outline-offset: 2px; }
-.glass-btn.is-on { background: color-mix(in srgb, white 24%, transparent); color: white; }
-.glass-btn:disabled { opacity: 0.5; }
-.glass-rule { margin: 0 4px; height: 20px; width: 1px; background: color-mix(in srgb, white 18%, transparent); }
-.glass-step { height: 8px; width: 10px; border-radius: 2px; background: color-mix(in srgb, white 18%, transparent); }
-.glass-step.is-done { background: white; }
-.glass-step.is-now { background: color-mix(in srgb, white 55%, transparent); }
-.glass-text { color: white; }
 
 /* Lobby icons are fixed dark glyphs from Figma; flip them on the dark theme. */
 :root.dark .lobby-icon, [data-theme='dark'] .lobby-icon { filter: invert(1); }
@@ -152,8 +140,6 @@ button:focus-visible:not(.t-focus):not(.t-focus-destructive):not(.t-focus-gray) 
 .ivy-ptr-tag.is-up { top: -24px; }
 .ivy-ptr-click { position: absolute; left: -18px; top: -18px; height: 36px; width: 36px; border-radius: 9999px; border: 2px solid var(--tsr-ai-purple); animation: ptr-click 500ms ease-out both; }
 
-/* The presenter's strip: under the app, never over it. Dark in both modes, so it is not taken for the product. */
-.presenter { background: var(--tsr-zinc-950, #09090b); }
 
 /* The tooltip comes and goes in 200, ease in and out. */
 .tsr-tip { animation: tip-in 200ms ease-in-out both; }

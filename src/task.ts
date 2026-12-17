@@ -324,30 +324,3 @@ export const DEMO_EDITS: { find: string; replace: string }[][] = [
     { find: '<BookList books={visibleBooks}', replace: '<BookList books={sortedBooks}' },
   ],
 ]
-
-// The same tasks as a candidate would really work them, for the flow control: a first attempt that is not right
-// yet, what the candidate says when the run shows it, and the edit that fixes it. Tasks 1 and 2 fail tests on
-// the first attempt; task 3 does not build. After `fix` the file is the same as after DEMO_EDITS.
-const T1_FIRST = 'books.filter((book) => book.title.includes(query.toLowerCase()));'
-const T2_FIRST = '    setFavorites([...favorites, id]);'
-export const DEMO_PLAY: { say: string; first: { find: string; replace: string }[]; oops: string; fix: { find: string; replace: string }[] }[] = [
-  {
-    say: 'Task one. The search compares the title with the query as typed. Lower casing the query.',
-    first: [{ find: DEMO_EDITS[0][0].find, replace: T1_FIRST }],
-    oops: 'Still failing, and the exact search broke too: the title keeps its capital letter. Lower casing both sides, trimming, and checking the author as well.',
-    fix: [{ find: T1_FIRST, replace: DEMO_EDITS[0][0].replace }],
-  },
-  {
-    say: 'Task two. toggleFavorite pushes into the state array, so React never sees a change. Setting a new array.',
-    first: [{ find: DEMO_EDITS[1][0].find, replace: T2_FIRST }],
-    oops: 'The star fills now, but a second click adds the book again. Removing it when it is already there.',
-    fix: [{ find: T2_FIRST, replace: DEMO_EDITS[1][0].replace }],
-  },
-  {
-    say: 'Task three. Adding a sort state, a labelled select above the list, and sorting a copy of the visible books.',
-    // The label is left open, so the file does not build.
-    first: DEMO_EDITS[2].map((e) => (e.replace.includes('</label>') ? { find: e.find, replace: e.replace.replace('      </label>\n', '') } : e)),
-    oops: 'It does not build: I left the label open. Closing it.',
-    fix: [{ find: '        </select>\n', replace: '        </select>\n      </label>\n' }],
-  },
-]

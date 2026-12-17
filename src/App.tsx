@@ -12,7 +12,7 @@ import { KIND, SHELL } from './kind'
 import { ConversationSession } from './alt/Conversation'
 import { TsrSpinner } from './tessera'
 
-// The versions beside coding (picked in the presenter's strip, see kind.ts). The whiteboard and the spreadsheet
+// The versions beside coding (picked in the address, see kind.ts). The whiteboard and the spreadsheet
 // load their own code only when they are picked (Excalidraw is large).
 const WhiteboardSession = lazy(() => import('./alt/Whiteboard').then((m) => ({ default: m.WhiteboardSession })))
 const SpreadsheetSession = lazy(() => import('./alt/Spreadsheet').then((m) => ({ default: m.SpreadsheetSession })))
@@ -71,15 +71,13 @@ export default function App() {
   // The application has no played session and no way in but the landing page.
   const demo = !LIVE && params.has('demo')
   const [narrow, setNarrow] = useState(window.innerWidth < 820)
-  // The flow control's Previous opens the session again at an earlier step; the clock carries over.
-  const [go, setGo] = useState<{ n: number; from?: number; clock?: number }>({ n: 0 })
   useEffect(() => {
     const on = () => setNarrow(window.innerWidth < 820)
     window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
   if (!LIVE && params.get('invite') === 'closed') return <div className="flex h-full min-h-screen flex-col"><SessionBar /><div className="relative min-h-0 flex-1"><Landing onStart={() => {}} closedDays={2} /></div></div>
-  // The landing page comes first, once: Previous in the flow control opens the session again, not this page.
+  // The landing page comes first, once.
   // `?demo` and `?at=` go past it.
   if (KIND !== 'coding' && KIND !== 'coding2' && !SHELL)
     return (
@@ -90,7 +88,7 @@ export default function App() {
   return (
     <Entrance skip={demo || (!LIVE && params.has('at'))}>
       {/* On a phone Ivy's set-up runs as it does anywhere; the coding part that follows needs a laptop, and says so. */}
-      {narrow ? <PhoneFlow /> : <Session key={go.n} demo={demo} from={go.from} t0={go.clock} onBack={(from, clock) => setGo((g) => ({ n: g.n + 1, from, clock }))} />}
+      {narrow ? <PhoneFlow /> : <Session demo={demo} />}
     </Entrance>
   )
 }

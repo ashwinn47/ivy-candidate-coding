@@ -187,7 +187,6 @@ export function ConversationSession() {
       setup={false}
       answer={answer}
       run={run}
-      step={at < 0 ? 'Opening' : at >= QUESTIONS.length ? 'Closing' : `Question ${at + 1} of ${QUESTIONS.length}`}
       main={(ctl) => {
         const { ivy } = ctl
         const lastIvy = [...ivy.lines].reverse().find((l) => l.who === 'ivy')?.text ?? ''

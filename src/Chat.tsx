@@ -287,7 +287,7 @@ function findOnScreen(q: string): { say: string; point: string[] } | null {
   if (!words.length) return null
   let best: { el: HTMLElement; label: string; score: number } | null = null
   for (const el of document.querySelectorAll<HTMLElement>('button, [role="tab"], a[href], input, textarea, select, [data-spot]')) {
-    if (el.closest('[data-thread], [data-presenter], [role="dialog"], .monaco-editor, [aria-hidden="true"]')) continue
+    if (el.closest('[data-thread], [role="dialog"], .monaco-editor, [aria-hidden="true"]')) continue
     const r = el.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0 || r.bottom < 0 || r.top > window.innerHeight) continue
     const label = (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || (el.innerText || '').split('\n')[0] || '').trim()

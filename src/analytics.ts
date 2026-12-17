@@ -26,7 +26,7 @@ const KEY = __POSTHOG_KEY__ || undefined
 // https://eu.i.posthog.com.
 const HOST = __POSTHOG_HOST__ || 'https://us.i.posthog.com'
 const WHO_KEY = 'ivy-tester'
-export const APP_VERSION = 'v346'
+export const APP_VERSION = 'v347'
 
 type Props = Record<string, string | number | boolean | null | string[] | undefined>
 type Sent = { event: string; props: Props; at: number }
@@ -103,8 +103,7 @@ export function trackOnce(event: string, props: Props = {}) {
   track(event, props)
 }
 
-// A fact about the whole visit, added to every event from here on (which walkthrough, that the presenter's
-// strip was opened).
+// A fact about the whole visit, added to every event from here on (which walkthrough).
 export function remember(props: Props) {
   if (on) posthog.register(props)
 }

@@ -43,5 +43,5 @@ export function TurnStatus({ turn, className = '', pill }: { turn: Turn; classNa
 }
 
 // The turn for the versions beside coding (useIvy): speaking, hearing the candidate, or waiting on an answer.
-export const turnOf = (ivy: { saying: string; replying: boolean; voice: string; waitingFor: boolean; held?: boolean }, paused = false): Turn =>
-  ivy.saying && !paused ? 'ivy' : ivy.replying ? null : ivy.voice ? 'hearing' : ivy.waitingFor || ivy.held ? 'you' : null
+export const turnOf = (ivy: { saying: string; replying: boolean; voice: string; waitingFor: boolean; held?: boolean }): Turn =>
+  ivy.saying ? 'ivy' : ivy.replying ? null : ivy.voice ? 'hearing' : ivy.waitingFor || ivy.held ? 'you' : null

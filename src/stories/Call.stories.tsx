@@ -14,7 +14,6 @@ export const Muted = at('The candidate is muted', 2, { click: '[title="Mute"]' }
 export const CameraOff = at('Camera off, Ivy asks for it', 5, { click: '[title="Turn the camera off"]' }, { wait: 7000 })
 export const Settings = at('Settings: devices', 5, { click: '[title="Settings"]' })
 export const ChatHidden = at('Chat hidden: Leave stays at the top right', 5, { click: '[title="Show or hide the chat with Ivy"]' })
-export const PresenterBar = at("Presenter's strip, under the app (press v)", 5, { wait: 1500, key: 'v' })
 // The candidate's own picture, pressed out of the top bar: kept in the corner as a tile of its own (v147).
 // Pointing at the small picture in the bar shows it large under the bar; that needs a real pointer.
 export const SelfPinned = at('Your camera, kept in the corner with its controls', 5, { wait: 1200, click: '[data-act="self-view"]' })

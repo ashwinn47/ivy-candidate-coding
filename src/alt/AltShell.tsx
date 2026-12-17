@@ -1,7 +1,7 @@
 import { agentName } from '../ivys'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TurnStatus, turnOf } from './TurnStatus'
-import { Setup, type SetupControl } from '../Setup'
+import { Setup } from '../Setup'
 import { SessionBar, SelfView, SelfCard, VideoTile, LeaveButton, useSelfPinned } from '../RealTime'
 import { SelfVideo } from '../SelfVideo'
 import { TimeLeft } from '../TimeLeft'
@@ -10,12 +10,10 @@ import { Spoken } from '../Ivy'
 import { Fa, TsrButton, TsrModal } from '../tessera'
 import { Feedback } from '../Feedback'
 import { IvyPointer, Spotlight, type IvyAt } from '../Session'
-import { KindSwitch } from '../KindSwitch'
-import { KIND, META, PRESENTER_OPEN } from '../kind'
+import { KIND, META } from '../kind'
 import { CANDIDATE, COMPANY } from '../task'
-import { setMuted, setPaused, stopSpeaking, wait } from '../speech'
+import { stopSpeaking, wait } from '../speech'
 import { track } from '../analytics'
-import { LIVE } from '../mode'
 import { useIvy, type IvyVoice } from './useIvy'
 
 // The shell the versions beside coding share (UX-1341: one layout family for every kind of section). The same
@@ -24,8 +22,7 @@ import { useIvy, type IvyVoice } from './useIvy'
 // with its red recording mark, Leave), the workspace of the version in the middle, a panel of the task on the
 // left if the version has one, and Ivy's chat on the right, open to the end. Ivy shows the room first (the
 // walkthrough), then announces that the assessment begins; the
-// timer and the recording start with her line (v198); the presenter's Next moves the walkthrough on (its own
-// Previous and Next widget went in v216). The end is the feedback page and then the close.
+// timer and the recording start with her line (v198). The end is the feedback page and then the close.
 export type Stop = { sel: string; say: string }
 export type Ctl = {
   ivy: IvyVoice
@@ -40,12 +37,11 @@ export type Ctl = {
   started: boolean
 }
 
-// `remark`: see useIvy. `onNext`: the version's own part for the presenter's Next (drawing on the board for the
-// candidate, filling the sheet); true when it has done something. `chat` false: no chat column (the conversation
+// `remark`: see useIvy. `chat` false: no chat column (the conversation
 // version, v215: Ivy's stage takes the whole width, and the candidate only talks).
 // `setup` false: no set-up, straight into the room after the loader; the microphone and camera are taken as
 // allowed already (the conversation version, v247: "assume the setup is done already").
-export function AltShell({ answer, remark, onNext, main, side, run, step, chat = true, setup = true }: { answer: (q: string) => string; remark?: (text: string) => boolean; onNext?: () => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; step: string; chat?: boolean; setup?: boolean }) {
+export function AltShell({ answer, remark, main, side, run, chat = true, setup = true }: { answer: (q: string) => string; remark?: (text: string) => boolean; main: (ctl: Ctl) => ReactNode; side?: (ctl: Ctl) => ReactNode; run: (ctl: Ctl) => Promise<void>; chat?: boolean; setup?: boolean }) {
   const [stage, setStage] = useState<'setup' | 'room' | 'feedback' | 'done'>(setup ? 'setup' : 'room')
   const [camId, setCamId] = useState('')
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -55,8 +51,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
   const [leaving, setLeaving] = useState(false)
   const [spot, setSpot] = useState<string | null>(null)
   const [pointer, setPointer] = useState<IvyAt | null>(null)
-  const [walkAt, setWalkAt] = useState(-1)
-  const move = useRef<0 | 1 | -1>(0)
   const pinned = useSelfPinned()
   const ivy = useIvy({ answer, remark, listening: stage === 'room' })
 
@@ -78,25 +72,15 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
   }, [started])
 
   const walk = async (stops: Stop[]) => {
-    let i = 0
-    while (i < stops.length && ivy.alive.current) {
-      setWalkAt(i)
-      setSpot(stops[i].sel)
-      setPointer({ sel: stops[i].sel, ms: 650 })
-      move.current = 0
-      await ivy.say(stops[i].say)
-      if (!move.current) await wait(450)
-      const m = move.current as 0 | 1 | -1
-      i = m === -1 ? Math.max(0, i - 1) : i + 1
+    for (const stop of stops) {
+      if (!ivy.alive.current) break
+      setSpot(stop.sel)
+      setPointer({ sel: stop.sel, ms: 650 })
+      await ivy.say(stop.say)
+      await wait(450)
     }
-    setWalkAt(-1)
     setSpot(null)
     setPointer(null)
-  }
-  const walkMove = (m: 1 | -1) => {
-    move.current = m
-    track('Walkthrough Moved', { how: m === 1 ? 'next' : 'back', kind: KIND })
-    stopSpeaking()
   }
   const begin = async (line: string) => {
     startedAt.current = Date.now()
@@ -117,53 +101,11 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage])
 
-  // The presenter's strip (v): the version dropdown, Ivy's sound, pause, and Next for the candidate's part.
-  const [bar, setBar] = useState(PRESENTER_OPEN)
-  const [muted, setMutedState] = useState(false)
-  const [paused, setPausedState] = useState(false)
-  const setupCtl = useRef<SetupControl | null>(null)
-  const next = () => (stage === 'setup' ? setupCtl.current?.next() : walkAt >= 0 ? walkMove(1) : ivy.waitingFor || ivy.saying || !onNext?.() ? ivy.skip() : undefined)
-  const nextRef = useRef(next)
-  nextRef.current = next
-  useEffect(() => {
-    if (LIVE) return
-    const key = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null
-      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || !!el.closest('.excalidraw'))
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'v') setBar((v) => !v)
-      if (e.key === 'n') nextRef.current()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [])
-  useEffect(() => () => (setPaused(false), setMuted(false)), [])
-  const barEl = bar && !LIVE && (
-    <div data-presenter className="presenter relative z-[60] flex h-11 shrink-0 items-center justify-center gap-1 px-3">
-      <span className="absolute left-4 flex items-center gap-3">
-        <span className="glass-text t-p3 opacity-60">Presenter</span>
-        <KindSwitch />
-      </span>
-      <button type="button" onClick={() => (setMuted(!muted), setMutedState(!muted))} title={muted ? 'Unmute the voice' : 'Mute the voice'} aria-pressed={muted} className={`glass-btn ${muted ? 'is-on' : ''}`}>
-        <Fa name={muted ? 'o-speaker-x-mark' : 'o-speaker-wave'} size={16} />
-      </button>
-      <button type="button" onClick={() => (setPaused(!paused), setPausedState(!paused))} title={paused ? 'Resume' : 'Pause'} aria-pressed={paused} className={`glass-btn ${paused ? 'is-on' : ''}`}>
-        <Fa name={paused ? 'o-play' : 'o-pause'} size={16} />
-      </button>
-      <span className="glass-rule" />
-      <span data-presenter-step className="glass-text whitespace-nowrap px-2 t-p3 font-medium">{stage === 'setup' ? 'Set-up' : stage === 'room' ? (walkAt >= 0 ? 'Walkthrough' : step) : 'End'}</span>
-      <button type="button" data-act="presenter-next" onClick={next} disabled={stage !== 'setup' && stage !== 'room'} title="Next: say or do the candidate's part (n)" className="glass-btn">
-        <Fa name="o-arrow-right" size={16} />
-      </button>
-    </div>
-  )
-
   if (stage === 'setup')
     return (
       <div className="flex h-full flex-col">
         <div className="relative min-h-0 flex-1">
           <Setup
-            control={setupCtl}
             orb
             onDone={(id) => {
               setCamId(id)
@@ -172,7 +114,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
             }}
           />
         </div>
-        {barEl}
       </div>
     )
   if (stage === 'feedback' || stage === 'done')
@@ -197,7 +138,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
             </div>
           )}
         </div>
-        {barEl}
       </div>
     )
 
@@ -251,9 +191,9 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
                 onSend={(t) => ivy.send(t, 'typed')}
                 placeholder={ivy.replying ? 'Answering' : ivy.waitingFor ? 'Say it, or type your answer' : ivy.canDictate ? 'Talk, or type' : 'Ask anything'}
                 waiting={ivy.replying}
-                speaking={!!ivy.saying && !paused}
+                speaking={!!ivy.saying}
                 hearing={ivy.hearing}
-                status={<TurnStatus turn={turnOf(ivy, paused)} />}
+                status={<TurnStatus turn={turnOf(ivy)} />}
               />
             </div>
           </aside>
@@ -262,7 +202,6 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
         <Spotlight sel={spot} />
         <IvyPointer at={pointer} click={0} />
       </div>
-      {barEl}
       {leaving && (
         <TsrModal
           title="Leave the session?"

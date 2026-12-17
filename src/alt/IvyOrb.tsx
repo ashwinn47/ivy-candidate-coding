@@ -30,7 +30,7 @@ const ROOM = 1.1
 const LISTEN_MOTION = { entranceHoldMs: 0, entranceGrowMs: 0, entranceSettleMs: 0, responseExponent: 0.65, activityRiseMs: 50, activityFallMs: 200, listeningSpeedRange: 1.8 }
 // The large orb where its screen is tall enough for it with nothing scrolling and 24 clear over the set-up's
 // row of checks, and wide enough (600 and up: a phone has the small one); the small one otherwise. Measured on
-// the screen itself, not the window (v231): the presenter's strip, when it is open, takes 44 of the window.
+// the screen itself, not the window (v231): the screen can be shorter than the window.
 // `minHeight`: the set-up's page 800, the room under its bar 736, so the two agree and one runs into the other.
 export function useOrbSize(ref: RefObject<HTMLElement | null>, minHeight: number) {
   const [size, setSize] = useState(() => (window.innerHeight >= minHeight && window.innerWidth >= 600 ? ORB_LARGE : ORB_SMALL))

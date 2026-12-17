@@ -85,9 +85,6 @@ const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '
 // `auto` plays the candidate's part (the recorded demo); `start` opens the set-up at a given point (for the stories);
 // `onDone` hands over the camera the candidate chose and the conversation they had with Ivy, for the session's chat.
 // `browser` picks whose pictures show when a device is blocked (read from the page when left out).
-// `control` and `onStep` are for the presenter's bar: one move forward or back through the set-up, and what the
-// moves on either side are called.
-export type SetupControl = { next: () => void; back: () => void }
 // The opening call, on this same screen. Once the set-up is done the session keeps the screen up and Ivy goes on
 // talking where she is: she greets the candidate and asks her first question, in the same large type, with the
 // candidate's picture still under her line. The session does the talking and the listening; this is what it
@@ -183,7 +180,7 @@ function TypeAnswer({ onSend }: { onSend: (text: string) => void }) {
 // `orb`: the conversation version's look (v221), as its room: a white page, a title, Ivy's orb (orange while she
 // speaks, blue on the candidate's turn and moving with the microphone in its check, green when all is set) and
 // her line under it in large type; the checks' controls under that, centred. No name row, no level bars.
-export function Setup({ onDone, auto = false, start, browser, control, onStep, call, dock, orb = false }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; control?: { current: SetupControl | null }; onStep?: (s: { next: string; prev: string | null }) => void; orb?: boolean }) {
+export function Setup({ onDone, auto = false, start, browser, call, dock, orb = false }: { onDone: (camId: string, talk: SetupTalk) => void; auto?: boolean; start?: Partial<SetupAt>; browser?: Browser; call?: SetupCall; dock?: SetupDock; orb?: boolean }) {
   const [at, setAt] = useState<SetupAt>({ ...START, ...start })
   // A move to another step, or to the next beat of the welcome, is not a cut: what is on screen fades out, the
   // change is made, and what comes next fades in. Everything else (a device answering, a setting opening) is at once.
@@ -359,8 +356,7 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
   }, [at.step, at.hi, said, calling])
 
   // One move forward, as a candidate for whom everything works would make it: start, hear, let the browser have
-  // each device, go on. The played candidate makes these moves on their own, and the presenter's bar makes one
-  // with Next. `nextIs` is what that move is called.
+  // each device, go on. The played candidate makes these moves on their own.
   const forward = () => {
     if (callRef.current) return
     hold.current = false
@@ -374,26 +370,6 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
     if (at.step === 'camera' && at.cam !== 'asking') return go({ step: 'ready' })
     if (at.step === 'ready') return onDone(camId, log)
   }
-  const nextIs = at.step === 'welcome' ? (at.hi === 'welcome' ? 'Who is calling' : 'Sound check') : at.step === 'sound' ? 'Microphone' : at.step === 'mic' ? (at.mic === 'idle' ? 'Allow the microphone' : at.mic === 'heard' ? 'Camera' : 'Heard') : at.step === 'camera' ? (at.cam === 'idle' ? 'Allow the camera' : at.cam === 'on' && at.look !== 'seen' ? 'Seen' : 'All set') : 'Begin'
-  // One move back: to the start of the check before this one. The first screen has nothing behind it.
-  const backward = () => {
-    if (at.step === 'ready') return go({ step: 'camera' })
-    if (at.step === 'camera') return go({ step: 'mic', mic: 'idle', name: undefined, asks: 0 })
-    if (at.step === 'mic') return go({ step: 'sound', sound: 'ask', mic: 'idle', name: undefined, asks: 0 })
-    // Back at the welcome she does not move on again by herself: it stays until Next.
-    if (at.step === 'sound') return ((hold.current = true), go({ step: 'welcome', hi: 'greet', sound: 'ask' }))
-  }
-  const prevIs = at.step === 'ready' ? 'Camera' : at.step === 'camera' ? 'Microphone' : at.step === 'mic' ? 'Sound check' : at.step === 'sound' ? 'Welcome' : null
-  // The presenter's bar steps through the set-up with these.
-  useEffect(() => {
-    if (!control) return
-    control.current = { next: forward, back: backward }
-    return () => void (control.current = null)
-  })
-  useEffect(() => {
-    onStep?.({ next: nextIs, prev: prevIs })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nextIs, prevIs])
   useEffect(() => {
     if (!auto || !said || calling) return
     const t = window.setTimeout(forward, 1200)

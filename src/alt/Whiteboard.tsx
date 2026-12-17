@@ -23,7 +23,6 @@ const PARTS = [
     ask: 'Draw the main screens of a bookshelf app: the list of books, a book’s own page, and favourites. Then show how a reader moves between them.',
     question: 'Which of these screens does a reader see first, and why that one?',
     noArrows: 'I do not see arrows between the screens yet. How does a reader get from one screen to the next?',
-    demo: ['Book list', 'Book page', 'Favourites'],
     demoAnswer: 'The book list, because most readers come to browse, and every other screen starts from a book in it.',
   },
   {
@@ -31,7 +30,6 @@ const PARTS = [
     ask: 'Now take the book list screen. Break it into components, and show which component owns which data.',
     question: 'Which component holds the list of books, and how does a child tell it that a book was picked?',
     noArrows: 'Show me with arrows which way the data goes between these components.',
-    demo: ['BookList', 'SearchBar', 'BookCard'],
     demoAnswer: 'BookList holds the books and the filter. BookCard gets a callback, and calls it with the book when it is picked.',
   },
   {
@@ -39,7 +37,6 @@ const PARTS = [
     ask: 'Last part. Show how a book gets from the server onto the screen: the request, any caching, and what the reader sees while it loads or when it fails.',
     question: 'What does the reader see while the books are loading, and what if the request fails?',
     noArrows: 'Draw the path of the request with arrows, from the screen to the server and back.',
-    demo: ['Screen', 'Cache', 'API /books'],
     demoAnswer: 'Grey placeholder cards while it loads. If it fails, a short message with a Try again button, and the cached list if there is one.',
   },
 ]
@@ -145,19 +142,6 @@ export function WhiteboardSession() {
     return () => window.clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawing])
-  // The presenter's Next while the candidate draws: a drawing for the part, then Done.
-  const onNext = () => {
-    if (!finished.current || !api.current || at < 0) return false
-    const els = api.current.getSceneElements().filter((e) => !e.isDeleted)
-    const below = els.length ? Math.max(...els.map((e) => e.y + e.height)) + 80 : 80
-    import('./Board').then((m) => {
-      if (!api.current) return
-      m.drawFor(api.current, PARTS[at].demo, below)
-      window.setTimeout(done, 700)
-    })
-    return true
-  }
-
   const run = async (ctl: Ctl) => {
     const { ivy } = ctl
     await ivy.say(`[warmly] Hello ${CANDIDATE.first}. This is your whiteboard round with ${COMPANY}, for the front-end developer role. You will sketch a small app in three parts, and talk me through it as you go.`)
@@ -202,9 +186,7 @@ export function WhiteboardSession() {
     <AltShell
       answer={answer}
       remark={remark}
-      onNext={onNext}
       run={run}
-      step={at < 0 ? 'Opening' : at >= PARTS.length ? 'Closing' : `Part ${at + 1} of ${PARTS.length}`}
       side={(ctl) => {
         // Ivy as she is now, for the still-board check (the `ivy` the script holds is from when it started).
         ivyRef.current = ctl.ivy

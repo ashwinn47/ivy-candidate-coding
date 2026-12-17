@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No presenter bar in the pull request (v347)
+
+Prompt: "remove the presenter toggle from the PR"
+
+- The bar that opened on `v` is out of this branch, with everything only it used: its keys (`v`, `n`, `p`), the list of versions (`KindSwitch.tsx`), Previous and Next, pause, the off-path switch, the Delight menu, Skip to the editor, and the moves it played for the candidate. It is out of the other versions too (`src/alt`).
+- A version is picked in the address: `?kind=coding4` (the one to look at), `coding`, `coding2`, `coding3`, `conversation`, `whiteboard`, `spreadsheet`; `&look=orb` or `&look=video` for Coding to Coding 3. The choice is no longer kept in the browser.
+- `?demo` (the session playing itself) and `?at=` are still there. So is the mute in the conversation's Settings.
+- Sections below that mention the bar are the record of earlier versions.
+
 ## v345 undone (v346)
 
 Prompt: "undo"

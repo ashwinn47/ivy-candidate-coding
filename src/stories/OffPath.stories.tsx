@@ -11,7 +11,7 @@ import { Desk, Screen, act, type Step } from './desk'
 // word (noted). Each time they get the same things: the terminal's own hint, a strip over the open pane, the
 // step lit in Progress, a line in the thread, and Ivy saying it once per kind.
 // The stories go from the whole to the parts to the real thing: how it works on one page, each part alone,
-// the notice standing on the workspace, every case in the real session, and the moments the presenter's bar plays.
+// the notice standing on the workspace, and every case in the real session.
 const meta = { title: 'Candidate app/Off the path', parameters: { layout: 'fullscreen' } } satisfies Meta
 export default meta
 type Story = StoryObj
@@ -150,28 +150,3 @@ export const BellBack = at('Closed: the bell brings the strip back', 5, ...type(
 export const TryAgain = at('Closed: trying again brings it back too', 5, ...type('npm test'), { wait: 600 }, CLOSE, { wait: 600 }, ...type('npm test'))
 // Back on the path: Show me, run the command, and the notice goes when the step is done.
 export const BackOnPath = at('Back on the path: the notice goes', 5, ...type('npm test'), { wait: 600 }, { click: '[data-act="back-on-path"]' }, { wait: 6500 }, { into: TERM, type: '{Enter}' })
-
-// Played by the presenter's bar (v, then Next): the candidate goes wrong first and comes back by the strip.
-// The bar and its off-path switch keep their setting between stories, so each story puts them where it needs them.
-const played = (name: string, from: number, detours = true): Story => ({
-  name,
-  render: () => <Screen from={from} />,
-  play: async (ctx: { canvasElement: HTMLElement }) => {
-    const doc = ctx.canvasElement.ownerDocument
-    const until = async (sel: string, ms = 8000) => {
-      for (let i = 0; i < ms / 100 && !doc.querySelector(sel); i++) await new Promise((r) => setTimeout(r, 100))
-      return doc.querySelector<HTMLElement>(sel)
-    }
-    await until(TAB)
-    await act({ wait: 600 })(ctx)
-    if (!doc.querySelector('[data-off-path]')) await act({ key: 'v' })(ctx)
-    const sw = await until('[data-off-path]', 3000)
-    if (sw && sw.dataset.offPath !== (detours ? 'on' : 'off')) await act({ click: '[data-off-path]' })(ctx)
-    await act({ wait: 300 }, { click: '[aria-label="Next step"]' })(ctx)
-  },
-})
-export const PlayedInstall = played('Played: install, after two wrong commands', 5)
-export const PlayedDev = played('Played: start the app, after Run tests too early', 6)
-export const PlayedRun = played('Played: run the tests, after Submit too early', 7)
-export const PlayedTasks = played('Played: task 2, after Submit with tasks open', 9)
-export const PlayedStraight = played('Played with the switch off: straight down the path', 5, false)
