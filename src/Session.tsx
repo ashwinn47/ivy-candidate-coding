@@ -69,21 +69,21 @@ const pickSaid = (id: IvyId) => {
   const v = ivyOf(id)
   return v.kind === 'voice' ? 'Just your voice, please.' : `${v.name}, please.`
 }
-const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. They are numbered on the right: say a number, or click one.'
-const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right.'
+const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. They are numbered on the right: say a number, or click one and confirm.'
+const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right and confirm.'
 // v326: with the camera drawing on, she offers it too, and says what happens once they ask for it.
-const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a number, click one on the right, or say camera and I will draw you from your camera.'
+const PICK_ASK_CAM = '[warmly] Before we start, pick an avatar for yourself for this session. Say a number, or click one on the right and confirm. Or say camera, and I will draw you from your camera.'
 // v337: the camera's steps, one line each (CameraAvatars.tsx). Saying it and pressing it do the same.
 const CAM_READY = 'Let us take your photo. Look into the camera, and say ready when you are, or press Take photo.'
 const CAM_AGAIN = 'Let us take another. Say ready when you are.'
 const CAM_COUNT = 'Three. Two. One.'
 const CAM_REVIEW = 'Here is your photo. Shall I use this one, or take another?'
-const CAM_DRAWING = 'Drawing you now, in six styles. It can take about half a minute. They are numbered: say a number, or click one and close the panel.'
+const CAM_DRAWING = 'Drawing you now, in six styles. It can take about half a minute. They are numbered: say a number, or click one and confirm.'
 const CAM_FAILED = 'I could not draw you this time. Shall I try again, or will you pick a character?'
 const CAM_MISSED = 'That one did not come out. Pick another.'
 const CAM_PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not used to assess you.'
-const CAM_WHAT = { ready: 'Say ready, or press Take photo. Or say characters to go back.', review: 'Shall I use this photo, or take another?', styles: 'Say a number, or click one and close the panel.', failed: 'Say try again, or characters to go back.' }
-const PICK_BACK = 'Back to the characters. Say a number, or click one.'
+const CAM_WHAT = { ready: 'Say ready, or press Take photo. Or say characters to go back.', review: 'Shall I use this photo, or take another?', styles: 'Say a number, or click one and confirm.', failed: 'Say try again, or characters to go back.' }
+const PICK_BACK = 'Back to the characters. Say a number, or click one and confirm.'
 // What a press on one of the camera's buttons answers with, if she is listening: the step it is at now says the rest.
 const CAM_STEP = '__camera__'
 const CAMERA_WORDS = /\b(camera|photo|picture|draw|myself)\b/i
@@ -591,8 +591,8 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     use: () => camPress(cam.state === 'failed' ? 'Try again' : 'Use this photo', cam.use),
     pick: tryDrawing,
   }
-  // The pane closed with the drawings up: the one tried is theirs; with none tried, back to the characters.
-  const closeDrawings = () => (tried.current ? camPress('This one', () => (camConfirmed.current = true)) : callActs.back())
+  // Confirm under the drawings on the call (v345): the one tried is theirs.
+  const confirmDrawing = () => tried.current && camPress('This one', () => (camConfirmed.current = true))
   // None of the drawings came while she waits for a choice: she says so.
   useEffect(() => {
     if (cam.state === 'failed' && cam.step === 'styles') listenResolve.current?.(CAM_STEP, '')
@@ -607,6 +607,24 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
   const ivyPressed = useRef<IvyId | null>(null)
   // v333: an avatar card pressed while she is still asking, kept until she listens (it was lost before).
   const avatarPressed = useRef<string | null>(null)
+  // The character ringed on the call but not confirmed yet (v345); "this one" takes it, as Confirm does.
+  const avatarTried = useRef<AvatarOption | null>(null)
+  const tryAvatar = (a: AvatarOption) => {
+    avatarTried.current = a
+    heardCount.current++
+    setChosen(a.id)
+  }
+  const confirmAvatar = () => {
+    const a = avatarTried.current
+    if (!a) return
+    if (listenResolve.current) listenResolve.current(a.name)
+    else {
+      // Still asking: she stops there and takes it.
+      avatarPressed.current = a.name
+      stopSpeaking()
+      add('you', a.name)
+    }
+  }
   const [helloAt, setHelloAt] = useState<'greet' | 'ask' | 'brief'>(start === 2 ? 'ask' : start === 3 ? 'brief' : 'greet')
   const [heard, setHeard] = useState('')
   const lastActivity = useRef(Date.now())
@@ -1379,6 +1397,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         setChoices(shown)
         setChosen(null)
         avatarPressed.current = null
+        avatarTried.current = null
         await say(camUsable(camRef.current.state) ? PICK_ASK_CAM : PICK_ASK)
         let pick: AvatarOption | null = null
         tried.current = null
@@ -1457,18 +1476,21 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
               tried.current = null
               setPicture(null)
               setChosen(null)
+              avatarTried.current = null
               setHelloAt('greet')
               await say(PICK_BACK)
               i--
             }
             continue
           }
-          pick = said ? avatarFrom(said, shown) : null
+          // "This one" is the card that is ringed, not number one.
+          const named = said ? avatarFrom(said.replace(/\b(this|that) one\b/gi, ''), shown) : null
+          pick = named ?? (said && CAM_CONFIRM.test(said) ? avatarTried.current : null)
           setHelloAt('greet')
           if (!pick && i === 0) await say(PICK_AGAIN)
         }
         if (!pick && tried.current) pick = PHOTO_PICK
-        pick ??= shown[0]
+        pick ??= avatarTried.current ?? shown[0]
         setChosen(pick.id)
         track('Avatar Chosen', { avatar: pick.id })
         await wait(400)
@@ -2951,7 +2973,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
                     state: ivy === 'listening' && !voice && !heard ? (camHold ? 'camera' : micOn ? 'listening' : 'muted') : null,
                     stream: selfStream,
                     title: phase === 'wrap' ? (debriefOn ? 'How it went' : 'About your work') : chosen ? 'Getting to know you' : undefined,
-                    pane: change ? undefined : phase === 'hello' && ivyOffer ? <IvyPane offer chosen={look.id} onPick={tryIvy} onClose={closeOffer} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={(a) => (listenResolve.current ? listenResolve.current(a.name) : ((avatarPressed.current = a.name), setChosen(a.id), add('you', a.name)))} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} onClose={cam.step === 'styles' && cam.state !== 'failed' ? closeDrawings : undefined} /> : undefined} /> : undefined,
+                    pane: change ? undefined : phase === 'hello' && ivyOffer ? <IvyPane offer chosen={look.id} onPick={tryIvy} onClose={closeOffer} /> : phase === 'hello' && choices ? <AvatarPane options={choices} chosen={chosen} onPick={tryAvatar} onConfirm={confirmAvatar} camera={camUsable(cam.state) ? <CameraCard cam={cam} onOpen={() => camPress('Draw me from my camera', cam.open)} /> : undefined} view={cam.step !== 'closed' ? <CameraView cam={cam} at={countAt} chosen={chosen === 'photo' ? picture : null} acts={callActs} onConfirm={confirmDrawing} /> : undefined} /> : undefined,
                     camOn,
                     micOn,
                     timer: recording,
