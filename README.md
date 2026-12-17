@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## No "With an AI agent" on the landing page (v343)
+
+Prompt: "Remove this?" (on the round picture and "With an AI agent" under the title)
+
+- The landing page has the title, how long it takes, when the invitation expires, and Start. The candidate is told it is an AI agent in her greeting. The two still pictures only this line used are gone.
+
 ## Hear each avatar (v342)
 
 Prompt: "start with the voices and deploy the link" (from the 16 Dec review: clicking an avatar repeats the same line in its own voice)
