@@ -195,7 +195,7 @@ export const PRIVACY = 'Your photo goes to OpenAI to draw your avatar. It is not
 // The camera's view of the avatar pane: it takes the characters' place until it is closed or left. `at`: the
 // number on the picture in the count. `onClose` (v338): the pane was opened by a double click, so it can be closed.
 export type CameraActs = { back: () => void; shoot: () => void; retake: () => void; use: () => void; pick: (pic: string) => void }
-export function CameraView({ cam, at, chosen, acts, onClose, onConfirm }: { cam: CamAvatars; at: number; chosen: string | null; acts: CameraActs; onClose?: () => void; onConfirm?: () => void }) {
+export function CameraView({ cam, at, chosen, acts, onClose }: { cam: CamAvatars; at: number; chosen: string | null; acts: CameraActs; onClose?: () => void }) {
   const { step, state, pics, sample } = cam
   if (step === 'closed') return null
   const failed = step === 'styles' && state === 'failed'
@@ -273,11 +273,7 @@ export function CameraView({ cam, at, chosen, acts, onClose, onConfirm }: { cam:
         ) : failed ? (
           <TsrButton type="primary" icon="o-arrow-path" data-act="camera-use" onClick={acts.use}>Try again</TsrButton>
         ) : (
-          <>
-            <TsrButton data-act="camera-retake" onClick={acts.retake}>Retake photo</TsrButton>
-            {/* On the call the drawings wait for Confirm, as the characters do (v345). */}
-            {onConfirm && <TsrButton type="primary" data-act="camera-confirm" disabled={!chosen} onClick={onConfirm}>Confirm</TsrButton>}
-          </>
+          <TsrButton data-act="camera-retake" onClick={acts.retake}>Retake photo</TsrButton>
         )}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CompanyMark } from './Brand'
 import { natural } from './natural'
-import { Fa, TsrButton, type FaName } from './tessera'
+import { Fa, type FaName } from './tessera'
 import { IvyOrb, ORB_SMALL } from './alt/IvyOrb'
 import { CANDIDATE, COMPANY, ROLE } from './task'
 import { AvatarArt, type AvatarId, type AvatarOption } from './YouAvatars'
@@ -83,9 +83,8 @@ export function IntroYou({ you, picture }: { you: AvatarId; picture: string | nu
 // name (or place) said. The chosen one is marked.
 // v322 (UX-1356 item 5): `camera`, the block that makes an avatar from the candidate's camera, over the characters;
 // `view` (v337): the camera's steps, in place of all of it while they are open. `onClose` (v338): opened by a double
-// click to change it, so it can be closed. `onConfirm` (v345, Aswin: "add confirm in this tab"): on the call, where
-// the pane waits for an answer, a press only rings a card and Confirm takes it.
-export function AvatarPane({ options, chosen, onPick, camera, view, onClose, onConfirm }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; view?: ReactNode; onClose?: () => void; onConfirm?: () => void }) {
+// click to change it, so it can be closed.
+export function AvatarPane({ options, chosen, onPick, camera, view, onClose }: { options: AvatarOption[]; chosen: AvatarId | null; onPick: (a: AvatarOption) => void; camera?: ReactNode; view?: ReactNode; onClose?: () => void }) {
   if (view) return <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">{view}</div>
   return (
     <div data-avatar-pane className="flex min-h-0 flex-1 flex-col">
@@ -127,11 +126,6 @@ export function AvatarPane({ options, chosen, onPick, camera, view, onClose, onC
         })}
       </ul>
       </div>
-      {onConfirm && (
-        <div className="flex shrink-0 justify-end border-t border-[var(--tsr-border-subtle)] px-5 py-4">
-          <TsrButton type="primary" data-act="avatar-confirm" disabled={!chosen} onClick={onConfirm}>Confirm</TsrButton>
-        </div>
-      )}
     </div>
   )
 }

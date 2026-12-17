@@ -149,15 +149,11 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
-## Confirm in "Choose your avatar" (v345)
+## v345 undone (v346)
 
-Prompt: "add confirm in this tab" (the candidate's avatar pane on the opening call)
+Prompt: "undo"
 
-- A press on a character rings it, and another can be pressed; **Confirm**, at the foot of the pane, takes it and the call goes on. It is off until one is pressed. Before this a press took it at once.
-- The drawings from the camera have the same Confirm beside Retake photo, in place of the close button they had there.
-- Said aloud, a number or a name is taken at once, as before. "This one", "yes" or "confirm" takes the ringed card ("this one" is no longer heard as number one).
-- Confirm pressed while she is still asking stops her line.
-- The panes opened by a double click are unchanged: a press applies, closing keeps it. So is the pane for choosing her.
+v345 (a Confirm button in the candidate's "Choose your avatar" pane on the call) is taken out: the app is as it was at v344.
 
 ## Storybook link republished at v344
 
