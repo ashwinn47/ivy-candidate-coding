@@ -149,6 +149,15 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Each introduces themselves by name (v344)
+
+Prompt: "don't say AI agent. give avatar names and let them introduce themselves by their name"
+
+- "AI agent" is not shown or said anywhere. The set-up opens with "I'm Mia", and the chat's title and the status show the name. The voice alone, and the versions with no avatars to choose, are Mia as well.
+- Each avatar's clip opens with its name ("Hi, I'm Raj. This is how I'll sound during your assessment."), recorded again from the Tavus calls. Once chosen, they say "Hi, I'm Raj." and go on.
+- The offer is now to choose who takes the candidate through it; the pane's heading is "Choose your guide".
+- **Asked outright** whether she is an AI or a person, she says she is software and not a person (`ivyAnswer` in `src/Chat.tsx`). Nothing else in the flow tells the candidate, so whether it has to be said before consent is for legal to decide.
+
 ## No "With an AI agent" on the landing page (v343)
 
 Prompt: "Remove this?" (on the round picture and "With an AI agent" under the title)

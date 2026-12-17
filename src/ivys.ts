@@ -33,9 +33,10 @@ let now: IvyOption = IVYS[0]
 const lookSubs = new Set<() => void>()
 export const ivyNow = () => now
 export const onIvyLook = (f: () => void) => (lookSubs.add(f), () => void lookSubs.delete(f))
-// What the candidate sees her called (v340): the name of the look she has; in voice only, and in the versions with no
-// looks to choose, what she is. "Ivy" is our name for her and is nowhere in the flow.
-export const agentName = () => (PICK_IVY && now.kind === 'video' ? now.name : 'AI agent')
+// What the candidate sees her called, and how she introduces herself (v344, Aswin: "don't say AI agent. give avatar
+// names and let them introduce themselves by their name"): the name of the look she has. Her voice alone, and the
+// versions with no looks to choose, are Mia. "Ivy" is our name for her and is nowhere in the flow.
+export const agentName = () => (PICK_IVY && now.kind === 'video' ? now.name : IVYS[0].name)
 export const useAgentName = () => useSyncExternalStore(onIvyLook, agentName)
 export function setIvyLook(id: IvyId) {
   now = ivyOf(id)

@@ -1,3 +1,4 @@
+import { agentName } from './ivys'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Fa } from './tessera'
 import { SHELL } from './kind'
@@ -323,6 +324,9 @@ export function ivyAnswer(text: string): { say: string; open?: string; point?: s
   if (/\bhint\b|\bstuck\b|the answer|solution|solve it|fix it for|do it for|what is wrong|what's wrong/.test(q)) return { say: 'I cannot give you the fix. Run the tests: the name of each failing test says what is expected, and the task in the README says the same in words.' }
   if (/how long|how much time|time left|\bminutes\b|deadline|\bclock\b|\btimer\b/.test(q)) return { say: `The session is ${INVITE.minutes} minutes. The timer in the middle of the top bar shows how much of it has gone.` }
   if (/\bgoogle\b|\bsearch the web\b|\bdocs?\b|\bmdn\b|stack ?overflow|look (it|things) up/.test(q)) return { say: 'Yes. The browser, the console, the React docs and MDN are all fine to use.' }
+  // v344: she gives her name and is never called an AI agent, so asked outright what she is, she says it plainly.
+  if (/\bare you (an? |really |actually )*(real|human|person|ai|bot|robot|machine|computer|software)\b|\bam i (talking|speaking) (to|with)\b|\bwhat are you\b(?! (doing|looking|asking|waiting))/.test(q)) return { say: `I am ${agentName()}. I am not a person: I am software that takes you through this assessment.` }
+  if (/\bwho are you\b|\bwhat('s| is) your name\b|\byour name\b/.test(q)) return { say: `I am ${agentName()}. I take you through this assessment.` }
   if (/chatgpt|copilot|\bclaude\b|\bgemini\b|\bai\b|assistant/.test(q)) return { say: 'Work it out yourself here. At the end I will ask whether you used any tool, and what you kept from it.' }
   // Turning the microphone off: it cannot be, and she says so (it stays on for the whole assessment).
   if (/\b(un)?mute\b|(turn|switch|shut) (off|on) (my |the )?(mic|microphone)|(mic|microphone) (off|on)|(turn|switch|shut) (my |the )?(mic|microphone) (off|on)/.test(q)) return { say: 'Your microphone stays on for the whole assessment, and it cannot be turned off. I hear you whenever I am not speaking myself.' }

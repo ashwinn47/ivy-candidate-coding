@@ -1,3 +1,4 @@
+import { agentName } from '../ivys'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TurnStatus, turnOf } from './TurnStatus'
 import { Setup, type SetupControl } from '../Setup'
@@ -238,7 +239,7 @@ export function AltShell({ answer, remark, onNext, main, side, run, step, chat =
           {/* Ivy's chat: open from the start of the room to the end (v209); none in the conversation version. */}
           {chat && (
           <aside data-chat="in" className="flex w-[328px] shrink-0 flex-col border-l border-[var(--tsr-border-subtle)] bg-[var(--tsr-bg-surface)] max-[1000px]:w-[300px]">
-            <ChatHeader title="AI agent" height={45} />
+            <ChatHeader title={agentName()} height={45} />
             {pinned && (
               <SelfCard recording={started}>
                 {picture}

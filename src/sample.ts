@@ -3,8 +3,8 @@ import type { IvyId } from './ivys'
 import { isMuted, isPaused, setDucked } from './speech'
 
 // How each look sounds (v342, Mani on 16 Dec: "repeat the same line in its own voice"): a press on one plays the same
-// line in its voice, at once. The clips are the Tavus voices themselves, recorded once from a call with each face
-// ("Hi! This is how I'll sound during your assessment."), as joining a call takes seconds and costs minutes. Voice only
+// line in its voice, at once, opening with its name (v344). The clips are the Tavus voices themselves, recorded once from a call with each face
+// ("Hi, I'm Raj. This is how I'll sound during your assessment."), as joining a call takes seconds and costs minutes. Voice only
 // is her own voice, so it has Mia's. A face with another voice needs its clip recorded again.
 const CLIP: Record<IvyId, string> = { ivy: '/ivys/voice/mia.m4a', woman: '/ivys/voice/olivia.m4a', man: '/ivys/voice/raj.m4a', voice: '/ivys/voice/mia.m4a' }
 const ready = new Map<string, HTMLAudioElement>()

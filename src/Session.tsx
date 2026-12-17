@@ -25,7 +25,7 @@ import { elevenReady, isMuted, isPaused, plain, prefetchAll, setBargeIn, setMute
 import { dictationSupported, useDictation, useVoiceEnd } from './dictation'
 import { trailsOff } from './names'
 import { endTavus, switchTavusFace, tavusFace } from './tavus'
-import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, useAgentName, type Change, type IvyId, type IvyKind } from './ivys'
+import { PICK_IVY, askChange, changeAsked, ivyFrom, ivyNow as ivyLook, ivyOf, onChange as onChangeAsked, onIvyLook, setIvyLook, useAgentName, type Change, type IvyId, type IvyOption } from './ivys'
 import { IvyPane } from './IvyChoice'
 import { playSample, stopSample, useSample } from './sample'
 import { CameraCard, CameraView, camUsable, drawnFrom, useCameraAvatars, type CameraActs } from './CameraAvatars'
@@ -55,21 +55,19 @@ const SILENT = true
 // v251: cues in square brackets are for the voice (ElevenLabs v3), never shown.
 const GREET = `[cheerfully] Good, ${CANDIDATE.first}. This is your coding assessment with ${COMPANY}, for the ${ROLE.toLowerCase()} role.`
 // She runs the assessment, not the code: the candidate does that. So she says what she does, not "I run it".
-const AI_NOTE = 'I am an AI agent, and I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
+const AI_NOTE = 'I will take you through it. You work in a real workspace, and I ask you a few questions along the way.'
 const THANKS = `[warmly] Thank you, ${CANDIDATE.first}. Good to have you here.`
  // v254, the intro on the call: the picture, and what the icebreakers set. Cues in brackets are for the voice.
 // v330: her other looks, offered once she has said who she is; why to choose and what it changes, in one line.
-const LOOK_OFFER = '[warmly] One thing first: I can look different if you like. Another face, or just my voice. It changes nothing in your assessment. Click one on the right to hear it, then close the panel. Or say keep.'
-const LOOK_KEPT = 'Good, I will stay as I am.'
-const IVY_CHANGED: Record<IvyKind, string> = {
-  video: '[warmly] Still me, just a new look.',
-  voice: 'Just my voice from here. Still me.',
-}
+const LOOK_OFFER = '[warmly] One thing first: you can choose who takes you through it, or have just a voice. It changes nothing in your assessment. Click one on the right to meet them, then close the panel. Or say keep.'
+const LOOK_KEPT = 'Good, I will stay with you.'
+// v344: each introduces themselves by their name.
+const introOf = (v: IvyOption) => (v.kind === 'voice' ? 'Just my voice from here.' : v.id === 'ivy' ? `[warmly] It's ${v.name} again.` : `[warmly] Hi, I'm ${v.name}.`)
 // A press in the pane reaches the listening loop as this, then the look's id; the chat shows it in words.
 const IVY_PICK = '__ivy__'
 const pickSaid = (id: IvyId) => {
   const v = ivyOf(id)
-  return id === 'ivy' ? 'Keep this look.' : v.kind === 'voice' ? 'Just your voice, please.' : `${v.name}, please.`
+  return v.kind === 'voice' ? 'Just your voice, please.' : `${v.name}, please.`
 }
 const PICK_ASK = '[warmly] Before we start, pick an avatar for yourself for this session. They are numbered on the right: say a number, or click one.'
 const PICK_AGAIN = 'I did not catch which one. Say a number, like three, or click one on the right.'
@@ -1233,7 +1231,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
     // Changed again before she finished her line: only the last one moves her call.
     while (lineOn.current > 0) await wait(200)
     if (ivyLook().id !== id) return
-    if ((await applyIvy(id)) && joined) cheer(`${IVY_CHANGED[ivyOf(id).kind]} Let us carry on.`)
+    if ((await applyIvy(id)) && joined) cheer(`${introOf(ivyOf(id))} Let us carry on.`)
   }
   // Her offer on the call, closed: the look that is on is the answer. If she is still offering, she stops there.
   const closeOffer = () => {
@@ -1370,7 +1368,7 @@ export function Session({ demo, from, t0, onBack, walk: fixedWalk }: { demo: boo
         stopSample()
         const pick = said?.startsWith(IVY_PICK) ? ivyOf(said.slice(IVY_PICK.length) as IvyId) : ((said && ivyFrom(said)) || ivyLook())
         track('Ivy Look Offered', { picked: pick.id })
-        if (pick.id !== before && (await applyIvy(pick.id))) await say(IVY_CHANGED[pick.kind])
+        if (pick.id !== before && (await applyIvy(pick.id))) await say(introOf(pick))
         else (setIvyLook(before), await say(LOOK_KEPT))
       }
       if (start <= 2 && !skipped() && on) {

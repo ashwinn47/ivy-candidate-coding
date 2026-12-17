@@ -53,7 +53,7 @@ export function IvyPane({ chosen, onPick, onClose, offer }: { chosen: IvyId; onP
     <div data-ivy-pane className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start gap-2 px-5 pb-3 pt-5">
         <div className="min-w-0 flex-1">
-          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{offer ? 'How I look' : 'Change avatar'}</h2>
+          <h2 className="t-h5 text-[var(--tsr-text-primary)]">{offer ? 'Choose your guide' : 'Change avatar'}</h2>
           <p className="t-p3 mt-1 text-[var(--tsr-text-body)]">{offer ? 'Click one to hear it, or say keep.' : 'Click one to hear it.'}</p>
         </div>
         <PaneClose onClose={onClose} />

@@ -1,3 +1,4 @@
+import { agentName } from './ivys'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IvyMark, Spoken, YouOrb } from './Ivy'
 import { BARS, DEVICE_ICON, DeviceSelect, chime, useDevices, useMicLevel } from './Devices'
@@ -48,7 +49,7 @@ const START: SetupAt = { step: 'welcome', hi: 'welcome', sound: 'ask', mic: 'idl
 const say = (at: SetupAt): string => natural(written(at))
 const written = (at: SetupAt): string => {
   // She does not greet them by the invite's name before she has asked for it (v248).
-  if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : "I'm an AI agent. I will get your sound, microphone and camera ready, then we begin your assessment."
+  if (at.step === 'welcome') return at.hi === 'welcome' ? '[warmly] Hi, welcome!' : `I'm ${agentName()}. I will get your sound, microphone and camera ready, then we begin your assessment.`
   if (at.step === 'sound') return at.sound === 'ask' ? 'First, your sound. I am playing two notes. Can you hear me?' : 'Let us pull up your sound settings. Pick your speaker, then play the notes again.'
   if (at.step === 'mic') {
     if (at.mic === 'idle' || at.mic === 'asking') return 'Good. Now your microphone. Press Allow microphone, then choose Allow when your browser asks.'
@@ -540,11 +541,11 @@ export function Setup({ onDone, auto = false, start, browser, control, onStep, c
 
   // The pieces the screen is made of.
   const head = (
-    // Who is speaking: her orb (its light moving while she speaks), and what she is. One row; her
+    // Who is speaking: her orb (its light moving while she speaks), and her name. One row; her
     // line under it shows when she speaks.
     <div data-ivy-head className="flex items-center gap-2">
       <IvyMark size={24} state={call ? call.ivy : speaking ? 'speaking' : listening ? 'listening' : 'quiet'} />
-      <span className="t-h5 text-[var(--tsr-text-primary)]">AI agent</span>
+      <span className="t-h5 text-[var(--tsr-text-primary)]">{agentName()}</span>
     </div>
   )
   // The three checks: done, in hand, to come. They are not shown before the first check starts.
