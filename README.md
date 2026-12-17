@@ -149,6 +149,12 @@ Where the link in the invitation email opens (`src/Landing.tsx`). It is the firs
 
 What it was before, for the record: v105 put an illustration on the left and the consent to recording in one custom line; v106 and v107 took the lines from under three numbers (60 min, 3 tasks, 5 days left) and set the reading order; v118 and v119 made it right on a phone.
 
+## Storybook link republished at v344
+
+Prompt: "update the PR notes and deploy Storybook"
+
+The Storybook at https://ivy-candidate-stage-storybook.vercel.app is at v344 since 17 December 2026 (it was v336): 251 stories, with three new ones for the guide pane ("Choose your guide"). Its voice and Tavus avatar still go through https://ivy-candidate-latest.vercel.app, which is also at v344.
+
 ## Each introduces themselves by name (v344)
 
 Prompt: "don't say AI agent. give avatar names and let them introduce themselves by their name"
